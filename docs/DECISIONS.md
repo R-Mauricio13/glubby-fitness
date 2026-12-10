@@ -58,3 +58,8 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **`docs/PRD.md` is the source of truth** for the spec, not the Claude Doc, so any session working in the repo can read and update it.
 - **Releases are published by RJ** on GitHub (Claude's sandbox can't create tags or releases); the workflow attaches the APK on `release: published`.
 - **Docs-only pushes skip the APK build** (`paths-ignore`) to save ~18 minutes of CI per docs change.
+- **Live testing uses Expo Go, not a dev build** (2026-12-10): every native module the app uses ships in Expo Go, so
+  no build is needed. The dev server runs on RJ's computer (Claude's sandbox can't be reached from his phone);
+  `scripts/live.mjs` pulls the `live` branch every 8 s so Claude's pushes reach the phone in seconds.
+  If we add a native library Expo Go lacks, switch to a dev build (`expo-dev-client`, separate package id) built once in Actions.
+- **Day-to-day work goes to the `live` branch**; `main` gets merged only when RJ wants an APK (pushing to main builds one).

@@ -28,6 +28,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Show program-level cues (`program_exercises.cue`) on the logger (exercise-level cue already shows)
 - [ ] Workout duration + total volume on the review page (needed for posts)
 - [x] Set `expo.version` to match the release (0.1.0)
+- [x] Live testing with Expo Go + `scripts/live.mjs` auto-pull from the `live` branch (`docs/LIVE-TESTING.md`)
+- [ ] RJ: first live-testing run on his phone (setup in `docs/LIVE-TESTING.md`)
 
 ## Phase 1b · Accounts and sync
 - [ ] RJ creates a free Supabase project; app reads URL + anon key from app config

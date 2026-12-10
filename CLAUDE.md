@@ -50,6 +50,13 @@ The browser build checks screens and logic only; real-device behaviour needs the
 - A fresh clone has no `node_modules`: run `npm ci` first (tsconfig extends `expo/tsconfig.base`).
 - Ask RJ before pushing to `main` (every push to main builds an APK).
 
+## Live testing (RJ's phone)
+- RJ runs `node scripts/live.mjs --branch live` on his computer; Expo Go on his phone reloads on every push to `live`
+  (~10–20 s). Setup: `docs/LIVE-TESTING.md`.
+- Push work in progress to `live` freely (no APK build). Merge to `main` only when RJ asks for an APK.
+- Before adding a dependency, check it runs in Expo Go (docs: "Included in Expo Go"). If not, ask RJ: it means a dev build.
+- His errors come as Expo Go red screens or terminal logs; ask for a screenshot.
+
 ## Build and release
 - Every push to `main` builds a signed release APK (~18 min), downloadable from the run's Artifacts.
 - RJ publishes a GitHub release (tag `vX.Y.Z`) → the workflow attaches `glubby-fitness-<version>-<sha>.apk`.
