@@ -47,6 +47,7 @@ The browser build checks screens and logic only; real-device behaviour needs the
 - Claude can push branches but **not tags, releases or secrets**, and the Actions API is blocked.
   Build status is readable: `gh api repos/R-Mauricio13/glubby-fitness/commits/<sha>/check-runs`.
 - No Android SDK here: APKs are built only by GitHub Actions.
+- A fresh clone has no `node_modules`: run `npm ci` first (tsconfig extends `expo/tsconfig.base`).
 - Ask RJ before pushing to `main` (every push to main builds an APK).
 
 ## Build and release

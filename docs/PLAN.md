@@ -15,6 +15,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] 12 themes, lb/kg
 - [x] RJ Program backup import; JSON backup export/restore
 - [x] GitHub Actions: signed release APK on every push to main; APK attached to published releases
+- [x] Session handoff kit: CLAUDE.md, docs/, grill-me and handoff skills
 
 ## Phase 1a · still to do (before friends beta)
 - [ ] **RJ to test v0.1.0 on a real phone** and report bugs (first real-device run; nothing verified on Android yet)
@@ -26,7 +27,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Exercise library to ~200 entries
 - [ ] Show program-level cues (`program_exercises.cue`) on the logger (exercise-level cue already shows)
 - [ ] Workout duration + total volume on the review page (needed for posts)
-- [ ] Set `expo.version` to match each release (now 0.1.0)
+- [x] Set `expo.version` to match the release (0.1.0)
 
 ## Phase 1b · Accounts and sync
 - [ ] RJ creates a free Supabase project; app reads URL + anon key from app config

@@ -53,3 +53,8 @@ Add new decisions at the bottom of the right section with the date; never silent
 - APKs build in **GitHub Actions** (public repo = free minutes), not EAS, so there's no Expo account dependency.
 - Release signing via a config plugin reading env vars, so `android/` stays generated (Continuous Native Generation).
 - Builds target `arm64-v8a` and `armeabi-v7a` only (real phones), roughly halving build time.
+
+## 2026-12-10 · Repo and workflow
+- **`docs/PRD.md` is the source of truth** for the spec, not the Claude Doc, so any session working in the repo can read and update it.
+- **Releases are published by RJ** on GitHub (Claude's sandbox can't create tags or releases); the workflow attaches the APK on `release: published`.
+- **Docs-only pushes skip the APK build** (`paths-ignore`) to save ~18 minutes of CI per docs change.
