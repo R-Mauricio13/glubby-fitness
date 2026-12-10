@@ -1,0 +1,122 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { RJ_DAYS } from '@/data/rjProgram';
+import { createCustomExercise, findExerciseByName, setSetting, updateExercise } from '@/db/repo';
+import { uid } from './util';
+
+const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
+
+/** Everything on this phone as one JSON document. */
+export async function exportBackup(db: SQLiteDatabase) {
+  const tables: Record<string, unknown[]> = {};
+  for (const t of TABLES) tables[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
+  return JSON.stringify({ format: 'chaddify-backup', version: 1, exportedAt: Date.now(), tables });
+}
+
+/** Replaces everything on this phone with a Chaddify backup. */
+export async function restoreBackup(db: SQLiteDatabase, json: { tables: Record<string, Record<string, unknown>[]> }) {
+  await db.withTransactionAsync(async () => {
+    for (const t of TABLES) {
+      await db.runAsync(`DELETE FROM ${t}`);
+      for (const row of json.tables[t] ?? []) {
+        const cols = Object.keys(row);
+        if (!cols.every(c => /^[a-z_]+$/.test(c))) continue;
+        await db.runAsync(`INSERT INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
+          ...cols.map(c => row[c] as string | number | null));
+      }
+    }
+  });
+}
+
+type OldEntry = { slot?: string; ex: string; top?: { w: number | ''; r: number | '' }; back?: { w: number | ''; r: number | '' } };
+type OldBackup = {
+  unit?: 'lb' | 'kg'; block?: number; theme?: string;
+  choices?: Record<string, string>; cues?: Record<string, string>; notes?: Record<string, string>;
+  plates?: Record<string, { base?: number; both?: boolean; on?: boolean }>;
+  sessions?: { id: string; date: string; block: number; week: number; dayId: string; entries: OldEntry[] }[];
+  weighins?: { t: string; w: number }[];
+};
+
+export const isRJBackup = (o: unknown): o is OldBackup =>
+  !!o && typeof o === 'object' && Array.isArray((o as OldBackup).sessions) && !('tables' in (o as object));
+
+/** Imports a backup from the original RJ Program web app as a program with its full history. */
+export async function importRJBackup(db: SQLiteDatabase, old: OldBackup) {
+  const now = Date.now();
+  const exId = new Map<string, string>();
+  const ensure = async (name: string, muscle: string) => {
+    const key = name.toLowerCase();
+    if (exId.has(key)) return exId.get(key)!;
+    const found = await findExerciseByName(db, name);
+    const id = found ? found.id : await createCustomExercise(db, name, muscle, 'machine', false);
+    exId.set(key, id);
+    return id;
+  };
+  const muscleOf = (slot?: string) => RJ_DAYS.flatMap(d => d.slots).find(s => s.id === slot)?.muscle ?? 'chest';
+  let counts = { sessions: 0, weighins: 0 };
+
+  await db.withTransactionAsync(async () => {
+    const programId = uid();
+    await db.runAsync('UPDATE programs SET active = 0 WHERE active = 1');
+    await db.runAsync('INSERT INTO programs (id,name,schedule,weeks,block,active,updated_at) VALUES (?,?,?,?,?,1,?)',
+      programId, 'RJ Program', 'rotation', 4, old.block ?? 1, now);
+    const dayIds: Record<string, string> = {};
+    const peIds: Record<string, string> = {};
+    for (const [di, d] of RJ_DAYS.entries()) {
+      const dayId = uid(); dayIds[d.id] = dayId;
+      await db.runAsync('INSERT INTO program_days (id,program_id,name,position,updated_at) VALUES (?,?,?,?,?)', dayId, programId, d.name, di, now);
+      for (const [si, s] of d.slots.entries()) {
+        const name = old.choices?.[s.id] ?? s.ex;
+        const eid = await ensure(name, s.muscle);
+        const peId = uid(); peIds[s.id] = peId;
+        await db.runAsync('INSERT INTO program_exercises (id,day_id,exercise_id,position,scheme,cue,updated_at) VALUES (?,?,?,?,?,?,?)',
+          peId, dayId, eid, si, JSON.stringify({ type: 'topback', backPct: 85 }), s.cue, now);
+      }
+    }
+    for (const s of old.sessions ?? []) {
+      const t = Date.parse(s.date) || now;
+      const sid = uid();
+      const day = RJ_DAYS.find(d => d.id === s.dayId);
+      await db.runAsync('INSERT INTO sessions (id,program_id,day_id,block,week,name,started_at,finished_at,share,updated_at) VALUES (?,?,?,?,?,?,?,?,1,?)',
+        sid, programId, dayIds[s.dayId] ?? null, s.block, s.week, day?.name ?? 'Workout', t, t, now);
+      for (const [i, e] of s.entries.entries()) {
+        const eid = await ensure(e.ex, muscleOf(e.slot));
+        const seid = uid();
+        await db.runAsync('INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,program_exercise_id,updated_at) VALUES (?,?,?,?,?,?,?)',
+          seid, sid, eid, i, JSON.stringify({ type: 'topback', backPct: 85 }), e.slot ? peIds[e.slot] ?? null : null, now);
+        const add = async (idx: number, kind: string, v?: { w: number | ''; r: number | '' }) => {
+          if (!v || v.r === '' || v.r == null) return;
+          await db.runAsync('INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,updated_at) VALUES (?,?,?,?,?,?,?)',
+            `${seid}:${idx}`, seid, idx, kind, v.w === '' ? null : +v.w, +v.r, now);
+        };
+        await add(0, 'top', e.top);
+        await add(1, 'back', e.back);
+      }
+      counts.sessions++;
+    }
+    for (const w of old.weighins ?? []) {
+      const t = Date.parse(w.t);
+      if (!t || !(w.w > 0)) continue;
+      await db.runAsync('INSERT INTO weighins (id,ts,weight,updated_at) VALUES (?,?,?,?)', uid(), t, w.w, now);
+      counts.weighins++;
+    }
+  });
+
+  for (const [name, note] of Object.entries(old.notes ?? {})) {
+    const e = await findExerciseByName(db, name);
+    if (e) await updateExercise(db, e.id, { note });
+  }
+  for (const [name, cue] of Object.entries(old.cues ?? {})) {
+    const e = await findExerciseByName(db, name);
+    if (e) await updateExercise(db, e.id, { cue });
+  }
+  for (const [name, p] of Object.entries(old.plates ?? {})) {
+    const e = await findExerciseByName(db, name);
+    if (!e) continue;
+    await updateExercise(db, e.id, {
+      plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true }),
+      ...(p.on != null ? { uses_plates: p.on ? 1 : 0 } : {}),
+    });
+  }
+  if (old.unit) await setSetting(db, 'unit', old.unit);
+  return counts;
+}

@@ -1,0 +1,296 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
+import { e1rm, uid } from '@/lib/util';
+
+type DB = SQLiteDatabase;
+const now = () => Date.now();
+
+/* ---------- types ---------- */
+export type Exercise = {
+  id: string; name: string; muscle: string; equipment: string; is_custom: number; uses_plates: number;
+  cue: string | null; note: string | null; plate_setup: string | null;
+};
+export type Program = { id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null };
+export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null };
+export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null };
+export type Session = {
+  id: string; program_id: string | null; day_id: string | null; block: number | null; week: number | null;
+  name: string; started_at: number; finished_at: number | null; caption: string | null; share: number;
+};
+export type SessionExercise = { id: string; session_id: string; exercise_id: string; position: number; scheme: string; program_exercise_id: string | null };
+export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null };
+export type Weighin = { id: string; ts: number; weight: number };
+
+/* ---------- settings ---------- */
+export async function getSetting<T>(db: DB, key: string, fallback: T): Promise<T> {
+  const r = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  if (!r) return fallback;
+  try { return JSON.parse(r.value) as T; } catch { return fallback; }
+}
+export const setSetting = (db: DB, key: string, value: unknown) =>
+  db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
+
+/* ---------- exercises ---------- */
+export const listExercises = (db: DB) =>
+  db.getAllAsync<Exercise>('SELECT * FROM exercises WHERE deleted = 0 ORDER BY name COLLATE NOCASE');
+export const getExercise = (db: DB, id: string) => db.getFirstAsync<Exercise>('SELECT * FROM exercises WHERE id = ?', id);
+export async function findExerciseByName(db: DB, name: string) {
+  return db.getFirstAsync<Exercise>('SELECT * FROM exercises WHERE deleted = 0 AND name = ? COLLATE NOCASE', name.trim());
+}
+export async function createCustomExercise(db: DB, name: string, muscle: string, equipment: string, usesPlates: boolean) {
+  const id = uid();
+  await db.runAsync(
+    'INSERT INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,1,?,?)',
+    id, name.trim(), muscle, equipment, usesPlates ? 1 : 0, now(),
+  );
+  return id;
+}
+export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup'>>) {
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  if (!keys.length) return;
+  await db.runAsync(
+    `UPDATE exercises SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+    ...keys.map(k => (patch[k] ?? null) as string | number | null), now(), id,
+  );
+}
+export const plateSetupOf = (ex: Pick<Exercise, 'plate_setup' | 'equipment'>): PlateSetup => {
+  try { const v = JSON.parse(ex.plate_setup ?? ''); if (v && typeof v.base === 'number') return v; } catch {}
+  return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? 45 : 0, both: true };
+};
+
+/* ---------- programs ---------- */
+export const listPrograms = (db: DB) =>
+  db.getAllAsync<Program>('SELECT * FROM programs WHERE deleted = 0 ORDER BY active DESC, updated_at DESC');
+export const getActiveProgram = (db: DB) =>
+  db.getFirstAsync<Program>('SELECT * FROM programs WHERE deleted = 0 AND active = 1');
+
+export async function createProgram(db: DB, name: string, schedule: Program['schedule'] = 'rotation', weeks = 4) {
+  const id = uid();
+  const hasActive = await getActiveProgram(db);
+  await db.runAsync(
+    'INSERT INTO programs (id,name,schedule,weeks,block,active,updated_at) VALUES (?,?,?,?,1,?,?)',
+    id, name.trim() || 'My program', schedule, weeks, hasActive ? 0 : 1, now(),
+  );
+  return id;
+}
+export async function updateProgram(db: DB, id: string, patch: Partial<Pick<Program, 'name' | 'schedule' | 'weeks' | 'block' | 'notes'>>) {
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  if (!keys.length) return;
+  await db.runAsync(
+    `UPDATE programs SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+    ...keys.map(k => (patch[k] ?? null) as string | number | null), now(), id,
+  );
+}
+export async function setActiveProgram(db: DB, id: string) {
+  const t = now();
+  await db.runAsync('UPDATE programs SET active = 0, updated_at = ? WHERE active = 1', t);
+  await db.runAsync('UPDATE programs SET active = 1, updated_at = ? WHERE id = ?', t, id);
+}
+export const deleteProgram = (db: DB, id: string) =>
+  db.runAsync('UPDATE programs SET deleted = 1, active = 0, updated_at = ? WHERE id = ?', now(), id);
+
+export async function addDay(db: DB, programId: string, name: string) {
+  const r = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM program_days WHERE program_id = ? AND deleted = 0', programId);
+  const id = uid();
+  await db.runAsync('INSERT INTO program_days (id,program_id,name,position,updated_at) VALUES (?,?,?,?,?)', id, programId, name, r?.n ?? 0, now());
+  return id;
+}
+export async function updateDay(db: DB, id: string, patch: Partial<Pick<Day, 'name' | 'weekday'>>) {
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  await db.runAsync(
+    `UPDATE program_days SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+    ...keys.map(k => (patch[k] ?? null) as string | number | null), now(), id,
+  );
+}
+export const deleteDay = (db: DB, id: string) => db.runAsync('UPDATE program_days SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+
+export async function addProgramExercise(db: DB, dayId: string, exerciseId: string, scheme: Scheme) {
+  const r = await db.getFirstAsync<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM program_exercises WHERE day_id = ? AND deleted = 0', dayId);
+  const id = uid();
+  await db.runAsync(
+    'INSERT INTO program_exercises (id,day_id,exercise_id,position,scheme,updated_at) VALUES (?,?,?,?,?,?)',
+    id, dayId, exerciseId, r?.n ?? 0, JSON.stringify(scheme), now(),
+  );
+  return id;
+}
+export const updateProgramExercise = (db: DB, id: string, scheme: Scheme) =>
+  db.runAsync('UPDATE program_exercises SET scheme = ?, updated_at = ? WHERE id = ?', JSON.stringify(scheme), now(), id);
+export const removeProgramExercise = (db: DB, id: string) =>
+  db.runAsync('UPDATE program_exercises SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+export async function moveProgramExercise(db: DB, dayId: string, id: string, dir: -1 | 1) {
+  const rows = await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', dayId);
+  const i = rows.findIndex(r => r.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= rows.length) return;
+  const t = now();
+  await db.runAsync('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?', j, t, rows[i].id);
+  await db.runAsync('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?', i, t, rows[j].id);
+  for (let k = 0; k < rows.length; k++) if (k !== i && k !== j && rows[k].position !== k)
+    await db.runAsync('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?', k, t, rows[k].id);
+}
+
+export type FullProgram = {
+  program: Program;
+  days: { day: Day; items: { pe: ProgramExercise; ex: Exercise; scheme: Scheme }[] }[];
+};
+export async function getProgramFull(db: DB, id: string): Promise<FullProgram | null> {
+  const program = await db.getFirstAsync<Program>('SELECT * FROM programs WHERE id = ? AND deleted = 0', id);
+  if (!program) return null;
+  const days = await db.getAllAsync<Day>('SELECT * FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', id);
+  const out: FullProgram['days'] = [];
+  for (const day of days) {
+    const rows = await db.getAllAsync<ProgramExercise & { x_id: string }>(
+      'SELECT pe.*, e.id AS x_id FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id WHERE pe.day_id = ? AND pe.deleted = 0 ORDER BY pe.position', day.id);
+    const items = [];
+    for (const pe of rows) {
+      const ex = await getExercise(db, pe.exercise_id);
+      if (ex) items.push({ pe, ex, scheme: parseScheme(pe.scheme) });
+    }
+    out.push({ day, items });
+  }
+  return { program, days: out };
+}
+
+/** Where a program stands: the current week of its block and which days are done in it. */
+export async function programProgress(db: DB, p: Program) {
+  const days = await db.getAllAsync<Day>('SELECT * FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', p.id);
+  const done = await db.getAllAsync<{ day_id: string; week: number; finished_at: number; id: string }>(
+    'SELECT id, day_id, week, finished_at FROM sessions WHERE program_id = ? AND block = ? AND finished_at IS NOT NULL AND deleted = 0', p.id, p.block);
+  const doneIn = (w: number) => new Set(done.filter(s => s.week === w).map(s => s.day_id));
+  let week = p.weeks + 1;
+  for (let w = 1; w <= p.weeks; w++) if (days.some(d => !doneIn(w).has(d.id))) { week = w; break; }
+  const blockDone = days.length > 0 && week > p.weeks;
+  const w = Math.min(week, p.weeks);
+  let next: Day | null = null;
+  if (!blockDone) {
+    if (p.schedule === 'weekdays') {
+      const today = new Date().getDay();
+      next = days.find(d => d.weekday === today && !doneIn(w).has(d.id)) ?? days.find(d => !doneIn(w).has(d.id)) ?? null;
+    } else next = days.find(d => !doneIn(w).has(d.id)) ?? null;
+  }
+  return { days, week: w, blockDone, next, doneIn, sessions: done };
+}
+
+/* ---------- sessions ---------- */
+export const getOpenSession = (db: DB) =>
+  db.getFirstAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NULL AND deleted = 0 ORDER BY started_at DESC');
+
+export async function startProgramSession(db: DB, program: Program, day: Day, week: number) {
+  const id = uid(), t = now();
+  const pes = await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', day.id);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO sessions (id,program_id,day_id,block,week,name,started_at,share,updated_at) VALUES (?,?,?,?,?,?,?,1,?)',
+      id, program.id, day.id, program.block, week, day.name, t, t,
+    );
+    for (const [i, pe] of pes.entries())
+      await db.runAsync(
+        'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,program_exercise_id,updated_at) VALUES (?,?,?,?,?,?,?)',
+        uid(), id, pe.exercise_id, i, pe.scheme, pe.id, t,
+      );
+  });
+  return id;
+}
+export async function startQuickSession(db: DB) {
+  const id = uid(), t = now();
+  await db.runAsync('INSERT INTO sessions (id,name,started_at,share,updated_at) VALUES (?,?,?,1,?)', id, 'Quick workout', t, t);
+  return id;
+}
+export async function addSessionExercise(db: DB, sessionId: string, exerciseId: string, scheme: Scheme) {
+  const r = await db.getFirstAsync<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM session_exercises WHERE session_id = ? AND deleted = 0', sessionId);
+  const id = uid();
+  await db.runAsync(
+    'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,updated_at) VALUES (?,?,?,?,?,?)',
+    id, sessionId, exerciseId, r?.n ?? 0, JSON.stringify(scheme), now(),
+  );
+  return id;
+}
+/** Swap today's exercise; with `permanent`, the program's slot changes too. Logged sets are cleared. */
+export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseId: string, permanent: boolean) {
+  const t = now();
+  await db.runAsync('UPDATE session_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.id);
+  await db.runAsync('UPDATE session_sets SET deleted = 1, updated_at = ? WHERE session_exercise_id = ?', t, se.id);
+  if (permanent && se.program_exercise_id)
+    await db.runAsync('UPDATE program_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.program_exercise_id);
+}
+export const removeSessionExercise = (db: DB, id: string) =>
+  db.runAsync('UPDATE session_exercises SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+
+/** One row per (exercise in session, set number): a fixed id makes rapid edits overwrite, never duplicate. */
+export async function upsertSet(db: DB, seId: string, index: number, kind: string, weight: number | null, reps: number | null) {
+  await db.runAsync(
+    `INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,updated_at,deleted) VALUES (?,?,?,?,?,?,?,0)
+     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, weight = excluded.weight, reps = excluded.reps,
+       updated_at = excluded.updated_at, deleted = 0`,
+    `${seId}:${index}`, seId, index, kind, weight, reps, now(),
+  );
+}
+
+export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; scheme: Scheme; sets: SetRow[] }[] };
+export async function getSessionFull(db: DB, id: string): Promise<FullSession | null> {
+  const session = await db.getFirstAsync<Session>('SELECT * FROM sessions WHERE id = ?', id);
+  if (!session) return null;
+  const ses = await db.getAllAsync<SessionExercise>('SELECT * FROM session_exercises WHERE session_id = ? AND deleted = 0 ORDER BY position', id);
+  const items: FullSession['items'] = [];
+  for (const se of ses) {
+    const ex = await getExercise(db, se.exercise_id);
+    if (!ex) continue;
+    const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 ORDER BY set_index', se.id);
+    items.push({ se, ex, scheme: parseScheme(se.scheme), sets });
+  }
+  return { session, items };
+}
+export const finishSession = (db: DB, id: string, caption: string, share: boolean) =>
+  db.runAsync('UPDATE sessions SET finished_at = ?, caption = ?, share = ?, updated_at = ? WHERE id = ?', now(), caption || null, share ? 1 : 0, now(), id);
+export const deleteSession = (db: DB, id: string) =>
+  db.runAsync('UPDATE sessions SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+
+export const listFinishedSessions = (db: DB, limit = 100) =>
+  db.getAllAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NOT NULL AND deleted = 0 ORDER BY finished_at DESC LIMIT ?', limit);
+
+/* ---------- history ---------- */
+export type LoggedSet = SetRow & { finished_at: number; session_id: string };
+/** Sets from the most recent finished session that included this exercise. */
+export async function lastSetsFor(db: DB, exerciseId: string, excludeSession?: string) {
+  const s = await db.getFirstAsync<{ id: string; seid: string }>(
+    `SELECT s.id, se.id AS seid FROM sessions s JOIN session_exercises se ON se.session_id = s.id
+     WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
+     ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, excludeSession ?? '');
+  if (!s) return [];
+  return db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
+}
+
+/** Best set (by estimated 1RM) per finished session, oldest first. */
+export async function bestSetSeries(db: DB, exerciseId: string) {
+  const rows = await db.getAllAsync<LoggedSet>(
+    `SELECT ss.*, s.finished_at, s.id AS session_id FROM session_sets ss
+     JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
+     WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
+       AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId);
+  const by = new Map<string, LoggedSet>();
+  for (const r of rows) {
+    const b = by.get(r.session_id);
+    if (!b || e1rm(r.weight!, r.reps!) > e1rm(b.weight!, b.reps!)) by.set(r.session_id, r);
+  }
+  return [...by.values()].map(r => ({ t: r.finished_at, w: r.weight!, r: r.reps!, e: e1rm(r.weight!, r.reps!) }));
+}
+
+export const exercisesWithHistory = (db: DB) =>
+  db.getAllAsync<Exercise & { n: number; last: number }>(
+    `SELECT e.*, COUNT(DISTINCT s.id) AS n, MAX(s.finished_at) AS last FROM exercises e
+     JOIN session_exercises se ON se.exercise_id = e.id AND se.deleted = 0
+     JOIN sessions s ON s.id = se.session_id AND s.finished_at IS NOT NULL AND s.deleted = 0
+     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0
+     GROUP BY e.id ORDER BY last DESC`);
+
+export const trainingDays = (db: DB, since: number) =>
+  db.getAllAsync<{ finished_at: number }>('SELECT finished_at FROM sessions WHERE finished_at >= ? AND deleted = 0', since);
+
+/* ---------- weigh-ins ---------- */
+export const listWeighins = (db: DB) => db.getAllAsync<Weighin>('SELECT id, ts, weight FROM weighins WHERE deleted = 0 ORDER BY ts');
+export async function addWeighin(db: DB, ts: number, weight: number) {
+  await db.runAsync('INSERT INTO weighins (id,ts,weight,updated_at) VALUES (?,?,?,?)', uid(), ts, weight, now());
+}
+export const deleteWeighin = (db: DB, id: string) => db.runAsync('UPDATE weighins SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+
+/* ---------- derived ---------- */
+export const slotsOf = (scheme: Scheme) => slotsFor(scheme);
