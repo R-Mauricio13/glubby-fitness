@@ -44,9 +44,10 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
 ## Phase 1b · Accounts and sync
-- [ ] **RJ: create the Supabase project** (`docs/SUPABASE.md`, steps 1–3), then Google (step 4); values go in `.env`
+- [x] Supabase project created and connected (`docs/SUPABASE.md`, steps 1–3; values in `.env`)
+- [ ] **RJ: Google sign-in** (`docs/SUPABASE.md`, step 4)
 - [x] Sign-in: email/password, password reset by code, Google through a browser page; @handle and units at signup
-  - [ ] Try both on RJ's phone against the real project (Google is untested until then)
+  - [ ] Try both on RJ's phone (email works against the real project in the browser; Google is untested until step 4)
   - [ ] Google native one-tap (needs a dev build)
   - [ ] Email service (SMTP): needed for password reset (hidden until then, `RESET_READY`) and for email confirmation before a public launch
 - [x] Postgres schema mirroring the SQLite tables, row-level security per user (`supabase/migrations/0001…`)

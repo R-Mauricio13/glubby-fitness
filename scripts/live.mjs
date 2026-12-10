@@ -50,7 +50,7 @@ const lockHash = () => createHash('sha1').update(readFileSync(lockFile)).digest(
 // Metro reads these only at startup (e.g. turning on React Compiler), so a change needs a restart.
 const configHash = () => {
   const h = createHash('sha1');
-  for (const f of ['app.json', 'babel.config.js', 'metro.config.js']) if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
+  for (const f of ['app.json', 'babel.config.js', 'metro.config.js', '.env']) if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
   return h.digest('hex');
 };
 

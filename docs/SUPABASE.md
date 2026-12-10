@@ -1,6 +1,6 @@
 # Setting up accounts (Supabase)
 
-The app's accounts and sync are built. They switch on once a Supabase project exists and its address is in `.env`.
+Steps 1–3 are done (2026-12-10) and accounts are on. Left to do: Google (step 4).
 Steps 1–3 take about 10 minutes and are enough for email sign-in. Step 4 adds Google.
 
 ## 1. Create the project

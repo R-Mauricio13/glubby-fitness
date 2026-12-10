@@ -12,7 +12,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 
 ## Stack
 - Expo SDK 58 (React Native), Expo Router, TypeScript strict, `expo-sqlite` as the on-device source of truth.
-- Supabase (auth, Postgres, row-level security) for accounts and sync: built, off until `.env` has the project (`docs/SUPABASE.md`).
+- Supabase (auth, Postgres, row-level security) for accounts and sync, live; the project's public address and key are in the committed `.env` (`docs/SUPABASE.md`).
 - Sync rule: latest edit wins per row. Every synced table has `id` (UUID), `updated_at` (ms), `deleted` (soft delete).
 
 ## Map

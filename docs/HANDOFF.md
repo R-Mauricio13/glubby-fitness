@@ -33,11 +33,13 @@ Update this at the end of every session: what changed, where things stand, what 
   The program builder still uses arrows.
 - **Exercise library is now 224** (database v3). `addMissingLibrary` in `schema.ts` adds built-ins a phone lacks, by name; it runs on
   upgrade and after a backup restore. To add more exercises later: extend `src/data/exercises.ts` and add a migration step that calls it.
-- **Phase 1b built, waiting for RJ's Supabase project** (`docs/SUPABASE.md`). Off until `.env` has the two values; Profile then shows sign-in.
+- **Phase 1b built and connected to RJ's Supabase project** (`.env`, on `live`, not in an APK yet). Google is still off there (step 4 of `docs/SUPABASE.md`).
   - Database v4: triggers list changed rows in `sync_queue`; built-in exercises got fixed ids (`lib-…`); `settings.updated_at`.
   - `src/lib/sync.ts` (engine), `auth.ts`, `supabase.ts`, `src/app/account.tsx` (sign-in steps), `src/components/AccountCard.tsx`.
   - Tested in the browser with three "phones" against the real SQL in PGlite behind a small stand-in server: upgrade from v3, offline,
-    edits both ways, restore while signed in, sign out, delete. **Not tested:** a real Supabase project, Google, password reset, a phone.
+    edits both ways, restore while signed in, sign out, delete.
+  - Tested in the browser against the real project with two throwaway accounts (since deleted): sign-up, first upload, sync both ways,
+    taken username, accounts can't see or write each other's rows, delete account. **Not tested:** Google, password reset, a phone.
   - RJ's C: drive had 3.3 GB free: too little for Supabase's local Docker images.
 - Restoring a backup now applies its unit and theme straight away.
 - **0.2.0 APK built** from `d9636d3` (before accounts); RJ still has to try it.
