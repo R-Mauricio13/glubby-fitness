@@ -85,7 +85,7 @@ export default function Progress() {
       <Sheet open={!!platesFor} onClose={() => setPlatesFor(null)} title={platesFor ? `${fw(platesFor.w)} ${unit} on the bar` : ''}>
         {platesFor && ex ? <>
           <Txt k="mute">{ex.name} · {fmtDate(platesFor.t, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
-          <PlateLine total={platesFor.w} setup={plateSetupOf(ex)} />
+          <PlateLine total={platesFor.w} setup={plateSetupOf(ex, unit)} />
           <Txt k="small">Worked out from this exercise’s bar or sled setting.</Txt>
         </> : null}
       </Sheet>

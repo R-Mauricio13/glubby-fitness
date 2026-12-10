@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { deleteSet, lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
-import { slotsFor, warmupSets, type Scheme } from '@/lib/training';
+import { PLATES, platesFor, slotsFor, warmupSets, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
 import { IconNote, IconSwap } from './icons';
+import { PlateCalc } from './PlateCalc';
 import { PlateLine } from './Plates';
 import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
 
@@ -29,7 +30,9 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
   const prefilled = useRef(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(ex.note ?? '');
-  const setup = plateSetupOf(ex);
+  // Kept here so plates redraw as you load the bar, without reloading the workout.
+  const [setup, setSetup] = useState<PlateSetup>(() => plateSetupOf(ex, unit));
+  const [calc, setCalc] = useState<{ open: boolean; slot: SetSlot }>(() => ({ open: false, slot: slots[0] }));
   const step = stepOf(unit);
 
   // Start each weight from last time once history has loaded (once per page).
@@ -76,6 +79,24 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
     setVals(next);
     onLogged(seId, countLogged(next));
     onScheme({ ...scheme, extra: Math.max(0, (scheme.extra ?? 0) - 1) });
+  };
+
+  const openCalc = (slot: SetSlot) => {
+    // Start from the set's weight when plates can make it, otherwise from the plates last loaded.
+    const w = +(vals[slot.index]?.w || 0);
+    const r = platesFor(w, setup, unit);
+    const fits = w > 0 && !r.under && r.left < 0.01;
+    setSetup(s => ({ ...s, stack: fits ? r.stack : (s.stack ?? []).filter(p => PLATES[unit].includes(p)) }));
+    setCalc({ open: true, slot });
+  };
+  const saveSetup = (s: PlateSetup) => {
+    setSetup(s);
+    updateExercise(db, ex.id, { plate_setup: JSON.stringify(s) });
+  };
+  const applyPlates = async (total: number) => {
+    change(calc.slot.index, 'w', fw(total));
+    setCalc(c => ({ ...c, open: false }));
+    if (!ex.uses_plates) { await updateExercise(db, ex.id, { uses_plates: 1 }); bump(); }
   };
 
   const first = +(vals[0]?.w || 0);
@@ -158,11 +179,19 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
               <Txt k="mute">×</Txt>
               <Stepper value={v.r} onChange={x => change(s.index, 'r', x)} step={1} unit="reps" placeholder={prev?.reps ? String(prev.reps) : '0'} />
             </Row>
-            {plates && +v.w > 0 ? <PlateLine total={+v.w} setup={setup} /> : null}
+            {plates && +v.w > 0 ? (
+              <Pressable onPress={() => openCalc(s)} accessibilityRole="button" accessibilityLabel={`Change plates for ${s.label}`}>
+                <PlateLine total={+v.w} setup={setup} />
+              </Pressable>
+            ) : null}
+            {s.index === 0 ? <Btn small title="Plate calculator" onPress={() => openCalc(s)} style={{ alignSelf: 'flex-end' }} /> : null}
             {prev ? <Txt k="small" num>Beat {fw(prev.weight)} × {prev.reps}: one more rep or a bit more weight</Txt> : null}
           </Card>
         );
       })}
+      <PlateCalc open={calc.open} onClose={() => setCalc(c => ({ ...c, open: false }))} exName={ex.name} setup={setup} onChange={saveSetup}
+        target={calc.slot.kind === 'top' ? 'as top set' : calc.slot.kind === 'back' ? 'as backdown' : `for ${calc.slot.label.toLowerCase()}`}
+        onUse={applyPlates} />
       <Btn title="+ Add a set" onPress={addSet} />
       <Txt k="small" style={[NUM]}>Added sets are for today only. Sets without reps count as skipped.</Txt>
     </View>

@@ -73,10 +73,18 @@ export function sessionTotals(items: { sets: { weight: number | null; reps: numb
 }
 
 /* ---------- plates ---------- */
-export type PlateSetup = { base: number; both: boolean };
+/** How an exercise is loaded: bar or sled weight, whether plates go on both sides, and the plates last put on in the calculator. */
+export type PlateSetup = { base: number; both: boolean; stack?: number[] };
+/** A standard Olympic bar. */
+export const barFor = (unit: Unit) => (unit === 'kg' ? 20 : 45);
+export const stackTotal = (s: PlateSetup) =>
+  Math.round((s.base + (s.stack ?? []).reduce((a, b) => a + b, 0) * (s.both ? 2 : 1)) * 100) / 100;
 export const PLATES: Record<Unit, number[]> = { lb: [45, 35, 25, 10, 5, 2.5], kg: [25, 20, 15, 10, 5, 2.5, 1.25] };
 
+/** Plates that make a weight: the ones you loaded yourself if they add up to it, otherwise the fewest. */
 export function platesFor(total: number, setup: PlateSetup, unit: Unit) {
+  if (setup.stack?.length && Math.abs(stackTotal(setup) - total) < 0.01)
+    return { stack: [...setup.stack].sort((a, b) => b - a), left: 0, under: false };
   let rem = (total - setup.base) / (setup.both ? 2 : 1);
   const stack: number[] = [];
   if (rem < 0) return { stack, left: 0, under: true };

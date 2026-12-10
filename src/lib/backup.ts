@@ -35,7 +35,7 @@ type OldEntry = { slot?: string; ex: string; top?: { w: number | ''; r: number |
 type OldBackup = {
   unit?: 'lb' | 'kg'; block?: number; theme?: string;
   choices?: Record<string, string>; cues?: Record<string, string>; notes?: Record<string, string>;
-  plates?: Record<string, { base?: number; both?: boolean; on?: boolean }>;
+  plates?: Record<string, { base?: number; both?: boolean; on?: boolean; stack?: number[] }>;
   sessions?: { id: string; date: string; block: number; week: number; dayId: string; entries: OldEntry[] }[];
   weighins?: { t: string; w: number }[];
 };
@@ -117,7 +117,7 @@ export async function importRJBackup(db: SQLiteDatabase, old: OldBackup) {
     const e = await findExerciseByName(db, name);
     if (!e) continue;
     await updateExercise(db, e.id, {
-      plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true }),
+      plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true, stack: p.stack ?? [] }),
       ...(p.on != null ? { uses_plates: p.on ? 1 : 0 } : {}),
     });
   }

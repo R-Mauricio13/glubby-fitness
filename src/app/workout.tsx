@@ -14,7 +14,7 @@ import {
 import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
-import { fmtDuration, fw } from '@/lib/util';
+import { fw } from '@/lib/util';
 
 export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,10 +23,7 @@ export default function Workout() {
   // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
   const [rev, setRev] = useState(0);
   const reload = () => setRev(r => r + 1);
-  const data = useData(async d => {
-    const full = await getSessionFull(d, id);
-    return full && { ...full, loadedAt: Date.now() }; // opening the review page reloads, so its duration is current
-  }, [id, rev]);
+  const data = useData(d => getSessionFull(d, id), [id, rev]);
   // Sets with reps per exercise (keyed by slot + exercise, so a swap starts fresh) as you type, so the progress bar is live without a reload.
   const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -37,7 +34,7 @@ export default function Workout() {
   const [share, setShare] = useState(true);
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
-  const { session, items, loadedAt } = data;
+  const { session, items } = data;
   const totals = sessionTotals(items);
   const quick = !session.program_id;
   const pages = items.length + (quick ? 1 : 0) + 1; // exercises, [add page], review
@@ -100,7 +97,6 @@ export default function Workout() {
           <Txt k="h2">{logged.length} of {items.length} logged</Txt>
           <Card style={{ flexDirection: 'row' }}>
             {[
-              ['Duration', fmtDuration((session.finished_at ?? loadedAt) - session.started_at)],
               ['Volume', `${Math.round(totals.volume).toLocaleString()} ${unit}`],
               ['Sets', String(totals.sets)],
             ].map(([label, value]) => (

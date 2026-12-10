@@ -22,15 +22,16 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Rest timer (design: PRD + DECISIONS 2026-12-10)
   - [x] Schema v2: `exercises.rest_seconds`, remembered rest length (backups copy all columns, so it's covered)
   - [x] Bar above Back / Next: length, −15 / +15, Start / Skip, count-up at zero; survives swiping and leaving the workout
+  - [x] Tap the time to type an exact length
   - [x] Vibration, sound switch in Profile, local notification (`expo-notifications`), exact-alarm prompt on first timer
   - [ ] RJ: check screen-off timing on his phone, in Expo Go and in an APK
 - [ ] Reminders: workout-day and weigh-in notifications
 - [ ] Excel export: one tab per program day, a block per week, set columns in order (generalized RJ layout)
-- [ ] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
+- [x] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
 - [ ] Edit home: drag handles instead of arrows
 - [ ] Exercise library to ~200 entries
 - [x] Show program-level cues (`program_exercises.cue`) on the logger; the exercise's own cue wins when both exist
-- [x] Workout duration, total volume and set count on the review page (`sessionTotals`, reuse for posts)
+- [x] Total volume and set count on the review page (duration removed at RJ's request) (`sessionTotals`, reuse for posts)
 - [x] Set `expo.version` to match the release (0.1.0)
 - [x] Live testing with Expo Go + `scripts/live.mjs` auto-pull from the `live` branch (`docs/LIVE-TESTING.md`)
 - [x] RJ: first live-testing run on his phone

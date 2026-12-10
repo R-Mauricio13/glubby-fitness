@@ -16,8 +16,8 @@ export type Rest = { endsAt: number; total: number; exerciseId: string; exercise
 
 export const REST_DEFAULT = 120;
 export const REST_STEP = 15;
-const REST_MAX = 15 * 60;
-export const clampRest = (s: number) => Math.min(REST_MAX, Math.max(REST_STEP, s));
+const REST_MIN = 5, REST_MAX = 60 * 60;
+export const clampRest = (s: number) => Math.min(REST_MAX, Math.max(REST_MIN, Math.round(s)));
 
 const ID = 'rest-timer';
 const PATTERN = [0, 400, 200, 400];

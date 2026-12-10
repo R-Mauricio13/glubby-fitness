@@ -73,6 +73,14 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **Exact-alarm permission is asked for on the first timer**, with the reason. Android 14+ denies it by default, and
   without it screen-off alerts can be late. If declined, the timer still works.
 - **`expo-notifications`, local notifications only**: still available in Expo Go on Android (only push was removed).
+- **Exact lengths can be typed** (tap the time), besides ±15 s. RJ asked for this; the default stays 2:00.
+
+## 2026-12-10 · Plate calculator and review page (RJ)
+- **Plate calculator copies the RJ Program web app**: tap plates to load a drawn bar, tap one on the bar to remove it.
+  Plates are drawn wider than on the web so they're easy to hit. It works for any set, since not every scheme has a top set.
+- **The plates you loaded are kept** (`plate_setup.stack`) and drawn when they match the weight, instead of the fewest plates.
+- **No workout duration on the review page**: RJ doesn't need it. Volume and sets stay. Whether feed posts still show
+  duration (PRD → Post content) is open.
 
 ## 2026-12-10 · Sets, warm-ups and speed (RJ, after first phone run)
 - **Warm-ups are per exercise and off by default**, any scheme; a % of the first working set × reps. Old schemes

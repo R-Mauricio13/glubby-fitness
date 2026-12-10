@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
-import { e1rm, uid } from '@/lib/util';
+import { barFor, parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
+import { e1rm, uid, type Unit } from '@/lib/util';
 
 type DB = SQLiteDatabase;
 const now = () => Date.now();
@@ -53,9 +53,9 @@ export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exe
     ...keys.map(k => (patch[k] ?? null) as string | number | null), now(), id,
   );
 }
-export const plateSetupOf = (ex: Pick<Exercise, 'plate_setup' | 'equipment'>): PlateSetup => {
+export const plateSetupOf = (ex: Pick<Exercise, 'plate_setup' | 'equipment'>, unit: Unit): PlateSetup => {
   try { const v = JSON.parse(ex.plate_setup ?? ''); if (v && typeof v.base === 'number') return v; } catch {}
-  return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? 45 : 0, both: true };
+  return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? barFor(unit) : 0, both: true };
 };
 
 /* ---------- programs ---------- */

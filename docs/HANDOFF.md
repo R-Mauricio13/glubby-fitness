@@ -6,7 +6,7 @@ Update this at the end of every session: what changed, where things stand, what 
 
 ### Latest session (2026-12-10, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
-  permanent swap clears the slot's cue). Review page shows duration, volume and sets.
+  permanent swap clears the slot's cue). Review page shows volume and sets.
 - Tab labels no longer clipped when the phone reports no bottom inset.
 - Checks: tsc, eslint, web build, Playwright in Edge (import → workout → review → swap). Not yet seen on the phone.
 - RJ's feedback: the app feels faster but still a bit clunky; he chose to move on for now.
@@ -14,6 +14,8 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Rest timer built** (`src/lib/restTimer.ts`, `src/components/RestBar.tsx`). Browser-tested in Edge: v1 → v2 database
   upgrade, start / ±15 / skip / clear, swiping, reopening the app, remembered lengths, sound switch saved.
   **Not tested on Android**: notifications, sound, the permission prompts and screen-off timing.
+- **Plate calculator built** (`src/components/PlateCalc.tsx`), copied from the RJ Program web app; typed rest times; duration
+  removed from the review page. Barbell exercises now default to a 20 kg bar in kg (was 45). Browser-tested, not on a phone.
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 
@@ -47,10 +49,13 @@ Update this at the end of every session: what changed, where things stand, what 
 4. When RJ wants an APK for testers: merge `live` into `main`, bump `expo.version`, he publishes release `v0.1.x`.
 
 ## Open questions for RJ
+- Should feed posts still show workout duration, now that the review page doesn't?
 See `docs/PRD.md` → Open questions (custom set as % of another set, comments on private accounts, Supabase tier,
 account deletion flow).
 
 ## Gotchas
+- Browser build only: after "+ Add exercise" in a quick workout the page stays on Add while the header says 1/2 (browser
+  scroll anchoring). Check on the phone before treating it as a bug.
 - `expo-notifications` logs a "not fully supported in Expo Go" warning on Android. Expected: only push is missing there.
 - Importing a backup fails in the browser build ("That file isn’t a backup"): expo-file-system's `File` can't read there.
   For browser tests, patch the exported bundle to use `fetch(uri)`; phones aren't affected.
