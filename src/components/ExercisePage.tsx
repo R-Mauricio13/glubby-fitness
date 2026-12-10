@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
+import { useApp, useData } from '@/lib/store';
+import { slotsFor, warmups, type Scheme } from '@/lib/training';
+import { fw, roundTo, stepOf } from '@/lib/util';
+import { IconNote, IconSwap } from './icons';
+import { PlateLine } from './Plates';
+import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
+
+type Vals = Record<number, { w: string; r: string }>;
+
+/** One exercise in a workout: note, warm-ups, then each working set as weight × reps. */
+export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemove }: {
+  seId: string; sessionId: string; ex: Exercise; scheme: Scheme; sets: SetRow[];
+  onSwap: () => void; onRemove: () => void;
+}) {
+  const { db, unit, theme: t, bump } = useApp();
+  const slots = slotsFor(scheme);
+  const last = useData(d => lastSetsFor(d, ex.id, sessionId), [ex.id, sessionId]);
+  const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => [s.set_index, { w: s.weight == null ? '' : fw(s.weight), r: s.reps == null ? '' : String(s.reps) }])));
+  const backEdited = useRef(sets.some(s => s.kind === 'back' && s.weight != null));
+  const prefilled = useRef(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState(ex.note ?? '');
+  const setup = plateSetupOf(ex);
+  const step = stepOf(unit);
+
+  // Start each weight from last time once history has loaded.
+  useEffect(() => {
+    if (!last || prefilled.current) return;
+    prefilled.current = true;
+    setVals(v => {
+      const next = { ...v };
+      for (const s of slots) {
+        if (next[s.index]?.w) continue;
+        const prev = last.find(x => x.set_index === s.index) ?? last.find(x => x.kind === s.kind);
+        if (prev?.weight != null) next[s.index] = { w: fw(prev.weight), r: next[s.index]?.r ?? '' };
+      }
+      if (scheme.type === 'topback' && next[0]?.w && !backEdited.current)
+        next[1] = { w: fw(roundTo(+next[0].w * scheme.backPct / 100, step)), r: next[1]?.r ?? '' };
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [last]);
+
+  const write = (index: number, kind: string, w: string, r: string) =>
+    upsertSet(db, seId, index, kind, w === '' ? null : +w, r === '' ? null : Math.round(+r));
+
+  const change = (index: number, field: 'w' | 'r', value: string) => {
+    const v = vals;
+    const cur = { w: v[index]?.w ?? '', r: v[index]?.r ?? '', [field]: value };
+    const next: Vals = { ...v, [index]: cur };
+    write(index, slots[index].kind, cur.w, cur.r);
+    if (scheme.type === 'topback' && index === 0 && field === 'w' && !backEdited.current) {
+      const bw = value === '' ? '' : fw(roundTo(+value * scheme.backPct / 100, step));
+      next[1] = { w: bw, r: v[1]?.r ?? '' };
+      if (v[1]?.r) write(1, 'back', bw, v[1].r);
+    }
+    if (scheme.type === 'topback' && index === 1 && field === 'w') backEdited.current = true;
+    setVals(next);
+  };
+
+  const top = +(vals[0]?.w || 0);
+  const plates = !!ex.uses_plates;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4 }}>
+        <Txt k="small">{ex.muscle} · {ex.equipment}</Txt>
+        <Txt k="h2">{ex.name}</Txt>
+        {ex.cue ? <Txt style={{ color: t.acc }}>• {ex.cue}</Txt> : null}
+      </View>
+
+      {noteOpen ? (
+        <View style={{ gap: 8 }}>
+          <TextInput value={note} onChangeText={setNote} multiline autoFocus placeholder="Machine, seat, settings…" placeholderTextColor={t.dim}
+            style={{ minHeight: 64, borderRadius: 12, borderWidth: 1, borderColor: t.acc, backgroundColor: t.well, color: t.ink, padding: 12, fontSize: 16 }} />
+          <Row>
+            <Btn small title="Cancel" onPress={() => { setNote(ex.note ?? ''); setNoteOpen(false); }} style={{ flex: 1 }} />
+            <Btn small kind="primary" title="Save note" style={{ flex: 1 }} onPress={async () => {
+              await updateExercise(db, ex.id, { note: note.trim() || null }); setNoteOpen(false); bump();
+            }} />
+          </Row>
+        </View>
+      ) : (
+        <Pressable onPress={() => setNoteOpen(true)} accessibilityRole="button"
+          style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12, borderWidth: 1,
+            borderStyle: ex.note ? 'solid' : 'dashed', borderColor: t.line, backgroundColor: ex.note ? t.s1 : 'transparent' }}>
+          <IconNote color={ex.note ? t.acc : t.mute} size={18} />
+          <Txt k={ex.note ? 'body' : 'mute'} style={{ flex: 1 }}>{ex.note || 'Add a note: machine, seat, setting…'}</Txt>
+        </Pressable>
+      )}
+
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Pressable onPress={onSwap} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.s1 }}>
+          <IconSwap color={t.ink} size={18} /><Txt>Swap</Txt>
+        </Pressable>
+        <Btn small kind="ghost" title="Remove from today" onPress={onRemove} />
+      </Row>
+
+      {scheme.type === 'topback' ? (
+        <Card style={{ gap: 6 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt k="label">Warm-up · from your top set</Txt>
+            <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+          </Row>
+          {top > 0 ? warmups(top, unit).map((w, i) => (
+            <View key={i} style={{ gap: 2, borderTopWidth: i ? 1 : 0, borderColor: t.line, paddingTop: i ? 8 : 0 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt k="dim" num>W{i + 1} · {w.pct}%</Txt>
+                <Txt k="h3" num>{fw(w.weight)} {unit}</Txt>
+                <Txt k="mute" num>× {w.reps}</Txt>
+              </Row>
+              {plates ? <PlateLine total={w.weight} setup={setup} /> : null}
+            </View>
+          )) : <Txt k="dim">Enter your top set weight below and your warm-ups fill in here.</Txt>}
+        </Card>
+      ) : (
+        <Row style={{ justifyContent: 'flex-end' }}>
+          <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+        </Row>
+      )}
+
+      {slots.map(s => {
+        const prev = last?.find(x => x.set_index === s.index) ?? last?.find(x => x.kind === s.kind);
+        const v = vals[s.index] ?? { w: '', r: '' };
+        return (
+          <Card key={s.index} style={{ gap: 8 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt k="label">{s.label}{s.target && scheme.type !== 'topback' ? ` · ${s.target}` : ''}</Txt>
+              <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>
+            </Row>
+            <Row>
+              <Stepper value={v.w} onChange={x => change(s.index, 'w', x)} step={step} unit={unit} accent />
+              <Txt k="mute">×</Txt>
+              <Stepper value={v.r} onChange={x => change(s.index, 'r', x)} step={1} unit="reps" placeholder={prev?.reps ? String(prev.reps) : '0'} />
+            </Row>
+            {plates && +v.w > 0 ? <PlateLine total={+v.w} setup={setup} /> : null}
+            {prev ? <Txt k="small" num>Beat {fw(prev.weight)} × {prev.reps}: one more rep or a bit more weight</Txt> : null}
+          </Card>
+        );
+      })}
+      <Txt k="small" style={[NUM]}>Sets without reps count as skipped.</Txt>
+    </View>
+  );
+}

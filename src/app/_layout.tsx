@@ -1,0 +1,36 @@
+import { Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { migrate } from '@/db/schema';
+import { AppProvider, useTheme } from '@/lib/store';
+
+function Nav() {
+  const t = useTheme();
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack screenOptions={{
+        headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
+        contentStyle: { backgroundColor: t.bg }, headerTitleStyle: { fontWeight: '600' },
+      }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
+        <Stack.Screen name="edit-home" options={{ title: 'Edit home', presentation: 'modal' }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <SQLiteProvider databaseName="glubby.db" onInit={migrate}>
+        <AppProvider>
+          <Nav />
+        </AppProvider>
+      </SQLiteProvider>
+    </SafeAreaProvider>
+  );
+}

@@ -1,0 +1,21 @@
+import type { ColorValue } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+type P = { color: ColorValue; size?: number };
+const S = ({ size = 24, color, children }: P & { children: React.ReactNode }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    {children}
+  </Svg>
+);
+
+export const IconHome = (p: P) => <S {...p}><Path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z" /></S>;
+export const IconFeed = (p: P) => <S {...p}><Rect x="4" y="4" width="16" height="6" rx="2" /><Rect x="4" y="14" width="16" height="6" rx="2" /></S>;
+export const IconTrain = (p: P) => <S {...p}><Path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /></S>;
+export const IconProgress = (p: P) => <S {...p}><Path d="M4 19h16M5 15l4-4 3 3 7-7" /></S>;
+export const IconProfile = (p: P) => <S {...p}><Circle cx="12" cy="8" r="4" /><Path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></S>;
+export const IconNote = (p: P) => <S {...p}><Path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><Path d="M14 3v5h5M9 13h6M9 17h4" /></S>;
+export const IconSwap = (p: P) => <S {...p}><Path d="M7 7h12l-3-3M17 17H5l3 3" /></S>;
+export const IconClose = (p: P) => <S {...p}><Path d="M6 6l12 12M18 6L6 18" /></S>;
+export const IconPlus = (p: P) => <S {...p}><Path d="M12 5v14M5 12h14" /></S>;
+export const IconUp = (p: P) => <S {...p}><Path d="M6 15l6-6 6 6" /></S>;
+export const IconDown = (p: P) => <S {...p}><Path d="M6 9l6 6 6-6" /></S>;

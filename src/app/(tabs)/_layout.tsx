@@ -1,0 +1,38 @@
+import { Tabs } from 'expo-router';
+import { View } from 'react-native';
+import { IconFeed, IconHome, IconProfile, IconProgress, IconTrain } from '@/components/icons';
+import { useTheme } from '@/lib/store';
+import { alpha } from '@/theme/themes';
+
+/** Feed · Train · Home · Progress · Profile, with Home in the center and opening first. */
+export default function TabsLayout() {
+  const t = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: t.acc,
+        tabBarInactiveTintColor: t.dim,
+        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 64, paddingTop: 6 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
+        sceneStyle: { backgroundColor: t.bg },
+      }}>
+      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color }) => <IconFeed color={color} /> }} />
+      <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: ({ color }) => <IconTrain color={color} /> }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={{ width: 44, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: focused ? alpha(t.acc, 0.15) : 'transparent' }}>
+              <IconHome color={color} />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color }) => <IconProgress color={color} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color }) => <IconProfile color={color} /> }} />
+    </Tabs>
+  );
+}

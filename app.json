@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Glubby Fitness",
+    "slug": "glubby-fitness",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0c0e",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.glubbyfitness",
+      "backgroundColor": "#0b0c0e"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      "expo-sharing",
+      "./plugins/withReleaseSigning"
+    ],
+    "scheme": "glubby",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "backgroundColor": "#0b0c0e",
+    "splash": {
+      "backgroundColor": "#0b0c0e"
+    }
+  }
+}
