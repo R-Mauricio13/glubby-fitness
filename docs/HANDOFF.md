@@ -19,6 +19,9 @@ Update this at the end of every session: what changed, where things stand, what 
   removed from the review page. Barbell exercises now default to a 20 kg bar in kg (was 45). Browser-tested, not on a phone.
 - **Reminders built**. Scheduling rules checked with a script (days, skips, clock change), Profile screen and restore checked in
   the browser; actual delivery not tested on a phone.
+- **Animation pass** (RJ asked for it before the next step): bottom sheets (`Sheet` in `ui.tsx`) slide up, follow the finger and
+  close on a swipe down; switches and segmented pickers glide. Color themes moved into a sheet opened from a button in Profile.
+  Touch-tested in the browser; not yet seen on the phone. RJ confirmed reminders switch on in Expo Go after the channel fix.
 - Found, not fixed: restoring a backup doesn't apply its unit and theme until the app restarts.
 - **Next in the plan: Excel export.**
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with

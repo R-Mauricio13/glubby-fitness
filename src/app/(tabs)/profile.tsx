@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { RemindersCard } from '@/components/RemindersCard';
-import { Btn, Card, Row, Screen, Seg, Toggle, Txt } from '@/components/ui';
+import { Btn, Card, Row, Screen, Seg, Sheet, Toggle, Txt } from '@/components/ui';
 import { exportBackup, importRJBackup, isRJBackup, restoreBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
@@ -13,6 +13,7 @@ import { THEMES } from '@/theme/themes';
 export default function Profile() {
   const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
+  const [theming, setTheming] = useState(false);
   const restSound = useData(d => getSetting(d, 'restSound', true));
 
   const pickJson = async () => {
@@ -69,7 +70,20 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Txt k="h3">Color theme</Txt>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt k="h3">Color theme</Txt>
+          <Btn small title={THEMES[themeId]?.name ?? 'Choose'} onPress={() => setTheming(true)} />
+        </Row>
+      </Card>
+
+      <Card>
+        <Txt k="h3">Your data</Txt>
+        <Txt k="mute">Import a backup from the original RJ Program app to bring over your program, workouts, weigh-ins, notes and plate setups.</Txt>
+        <Btn kind="primary" title="Import a backup" onPress={importFile} />
+        <Btn title="Export a backup" onPress={exportFile} />
+        {msg ? <Txt style={{ color: t.acc }}>{msg}</Txt> : null}
+      </Card>
+      <Sheet open={theming} onClose={() => setTheming(false)} title="Color theme">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(THEMES).map(([id, th]) => (
             <Pressable key={id} onPress={() => setTheme(id)} accessibilityRole="button" accessibilityState={{ selected: id === themeId }}
@@ -83,15 +97,7 @@ export default function Profile() {
             </Pressable>
           ))}
         </View>
-      </Card>
-
-      <Card>
-        <Txt k="h3">Your data</Txt>
-        <Txt k="mute">Import a backup from the original RJ Program app to bring over your program, workouts, weigh-ins, notes and plate setups.</Txt>
-        <Btn kind="primary" title="Import a backup" onPress={importFile} />
-        <Btn title="Export a backup" onPress={exportFile} />
-        {msg ? <Txt style={{ color: t.acc }}>{msg}</Txt> : null}
-      </Card>
+      </Sheet>
     </Screen>
   );
 }
