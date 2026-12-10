@@ -13,6 +13,7 @@ import {
 } from '@/db/repo';
 import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
+import { useMe } from '@/lib/social';
 import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
 import { fw } from '@/lib/util';
 
@@ -32,6 +33,7 @@ export default function Workout() {
   const [swapChoice, setSwapChoice] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
   const [caption, setCaption] = useState('');
   const [share, setShare] = useState(true);
+  const me = useMe();
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
   const { session, items } = data;
@@ -49,7 +51,7 @@ export default function Workout() {
   const reviewIdx = pages - 1;
 
   const finish = async () => {
-    await finishSession(db, session.id, caption.trim(), share);
+    await finishSession(db, session.id, caption.trim(), share && !!me);
     stopRest(db);
     bump(); router.back();
   };
@@ -118,8 +120,8 @@ export default function Workout() {
           <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={t.dim} multiline
             style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, padding: 12, fontSize: 16 }} />
           <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}><Txt>Share to feed</Txt><Txt k="small">Your followers see it once the feed launches.</Txt></View>
-            <Toggle value={share} onChange={setShare} />
+            <View style={{ flex: 1 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
+            <Toggle value={share && !!me} onChange={v => me && setShare(v)} />
           </Row>
           <Btn kind="primary" title="Finish workout" onPress={finish} disabled={!logged.length} />
           <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />

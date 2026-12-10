@@ -47,6 +47,11 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Import on the phone, real cause**: RJ's file imports fine (6 workouts, 9 weigh-ins). Expo Go on Android can't read `expo-document-picker`'s cache copy
   (expo/expo#54988, "Missing 'READ' permission"; APKs aren't affected), so Android now reads the picked `content://` file directly. The browser
   tests replace this step, so it needs RJ's phone to confirm.
+- RJ: import works on his phone now.
+- **Phase 2, first version built** (follow, feed, kudos, private accounts, block): `supabase/migrations/0002…`, `src/lib/social.ts`, `src/components/Post.tsx`,
+  `src/app/people.tsx`, `src/app/person/[id].tsx`, Feed tab, Friends' activity card. Social data is online only, with the last answer cached (`socialCache.ts`).
+  Tested with three browser "phones" against the real SQL in PGlite. **RJ still has to run 0002 in Supabase**; not tested on the real project or a phone.
+- **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.
 - **Consistency card** is now a labelled five-week calendar (RJ: the 12-week square grid "doesn't make sense").
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.
 - **Passwords**: change it in Profile → Manage; "Forgot password?" emails a link that opens `src/app/auth.tsx` (PKCE, same phone only).

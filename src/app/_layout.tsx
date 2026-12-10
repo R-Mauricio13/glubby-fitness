@@ -19,6 +19,8 @@ function Nav() {
         <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
+        <Stack.Screen name="people" options={{ title: 'People' }} />
+        <Stack.Screen name="person/[id]" options={{ title: '' }} />
         <Stack.Screen name="auth" options={{ headerShown: false }} />
         <Stack.Screen name="edit-home" options={{ title: 'Edit home', presentation: 'modal' }} />
       </Stack>

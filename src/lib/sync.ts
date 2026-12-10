@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
 import { addMissingLibrary, PLATE_EQUIPMENT } from '@/db/schema';
 import { stopRest } from './restTimer';
+import { clearSocial } from './socialCache';
 import { supabase } from './supabase';
 
 /**
@@ -233,6 +234,7 @@ export const eraseData = (db: SQLiteDatabase) => alone(async () => {
 export const leaveAccount = (db: SQLiteDatabase) => alone(async () => {
   await clearPhone(db);
   setStatus({ state: 'idle', at: null });
+  clearSocial();
   await supabase?.auth.signOut({ scope: 'local' }).catch(() => {});
 });
 
@@ -241,5 +243,6 @@ export const deleteAccount = (db: SQLiteDatabase) => alone(async () => {
   await call('delete_account');
   await clearPhone(db);
   setStatus({ state: 'idle', at: null });
+  clearSocial();
   await supabase?.auth.signOut({ scope: 'local' }).catch(() => {});
 });

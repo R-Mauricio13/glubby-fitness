@@ -47,7 +47,10 @@ weight stays private unless the user chooses to share it.
 | Profile privacy | Public by default; a private account approves each new follower |
 | Usernames | Unique @handle chosen at signup |
 | Posting | Finished workouts post automatically; the finish screen has a Share to feed switch (on) and an optional caption |
-| Post content | Exercises with top sets; summary stats (duration, total volume, set count, program name and week); optional photo and caption |
+| Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration |
+| What gets posted | Workouts finished after joining, with Share to feed on. Imported and earlier workouts never post. A post can be taken off the feed; the workout stays in the history |
+| Profile page | Username, follower counts and their posts |
+| Who can see | Only signed-in people. Private accounts: approved followers only. Blocking hides both from each other |
 | Not in posts | PR badges are not shown on posts in v1 |
 | Reactions | Kudos and comments |
 | Finding people | Username search; profile link and QR code |
@@ -86,7 +89,8 @@ to the feed.
 | Exercise library | About 200 built-in exercises tagged by muscle and equipment, searchable, plus the user's own custom exercises |
 | Equipment tag | Barbell, Smith and plate-loaded equipment turns the Plates switch on automatically |
 | Swaps mid-workout | One-time swap to any library or custom exercise; logged as that exercise today; option to make it permanent in the program |
-| Quick workout | Empty session: add exercises from the library or custom list as you go, then finish and post |
+| Quick workout | "Start new workout" on Train (a small button when there's a program): add exercises from the library or custom list as you go, then finish and post |
+| One at a time | Starting another workout while one is in progress asks first: resume it, finish it (saved, not posted) or discard it |
 | Programs are personal | Each user's program is theirs; copying a friend's program is on the later list |
 
 **Units:** each user picks lb or kg at signup (defaulting from the phone's region) and can change it in settings;

@@ -117,3 +117,11 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **"+ Add a set" in the logger is for that workout only** (`extra` on the session's scheme copy); the program is unchanged.
 - **Speed**: writes bump an external data version that only `useData` listens to; hidden screens catch up on focus.
   React Compiler is on (`experiments.reactCompiler`).
+
+## 2026-12-10 · Feed (RJ)
+- First version: **follow, feed, kudos** (plus private accounts and block). Comments, reports, photos, QR and weigh-in sharing later.
+- Old workouts: **only new ones post**. The server enforces it: after `profiles.posts_from`, and never imports (they start and end at the same moment).
+- **No duration** on posts, as on the review page.
+- Profile page: **just their posts**, with name and counts.
+- Posts aren't a separate table: the server builds them from the synced workout, so edits, erasing and un-sharing need no extra step.
+- Train: RJ found "Resume quick workout" next to "Resume workout" confusing (same workout). Now one resume button and a small **Start new workout**.

@@ -176,6 +176,18 @@ export async function programProgress(db: DB, p: Program) {
 export const getOpenSession = (db: DB) =>
   db.getFirstAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NULL AND deleted = 0 ORDER BY started_at DESC');
 
+/** Sets with reps in a workout. */
+export const loggedSets = async (db: DB, id: string) => (await db.getFirstAsync<{ n: number }>(
+  `SELECT COUNT(*) AS n FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id
+   WHERE se.session_id = ? AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0`, id))?.n ?? 0;
+/** Put away a workout that was left open: saved as of its last set and not posted, or removed when nothing was logged. */
+export async function closeSession(db: DB, id: string) {
+  if (!(await loggedSets(db, id))) { await deleteSession(db, id); return; }
+  await db.runAsync(
+    `UPDATE sessions SET share = 0, updated_at = ?, finished_at = (SELECT MAX(ss.updated_at) FROM session_sets ss
+       JOIN session_exercises se ON se.id = ss.session_exercise_id WHERE se.session_id = sessions.id AND ss.deleted = 0 AND ss.reps > 0) WHERE id = ?`, now(), id);
+}
+
 export async function startProgramSession(db: DB, program: Program, day: Day, week: number) {
   const id = uid(), t = now();
   const pes = await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', day.id);
@@ -253,6 +265,9 @@ export async function getSessionFull(db: DB, id: string): Promise<FullSession | 
 }
 export const finishSession = (db: DB, id: string, caption: string, share: boolean) =>
   db.runAsync('UPDATE sessions SET finished_at = ?, caption = ?, share = ?, updated_at = ? WHERE id = ?', now(), caption || null, share ? 1 : 0, now(), id);
+/** Take a finished workout off the feed; it stays in the history. */
+export const stopSharing = (db: DB, id: string) =>
+  db.runAsync('UPDATE sessions SET share = 0, updated_at = ? WHERE id = ?', now(), id);
 export const deleteSession = (db: DB, id: string) =>
   db.runAsync('UPDATE sessions SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 

@@ -23,6 +23,12 @@ export const fmtDate = (t: number, o: Intl.DateTimeFormatOptions = { month: 'sho
   new Date(t).toLocaleDateString(undefined, o);
 export const fmtTime = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+/** "12 min ago", "3 h ago", then the date. */
+export const ago = (t: number, now: number) => {
+  const min = Math.floor((now - t) / 6e4);
+  return min < 1 ? 'Just now' : min < 60 ? `${min} min ago` : min < 24 * 60 ? `${Math.floor(min / 60)} h ago` : fmtDate(t, { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
 /** Seconds as a countdown: "1:05". */
 export const fmtClock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 

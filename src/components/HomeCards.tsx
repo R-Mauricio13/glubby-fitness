@@ -5,8 +5,10 @@ import {
   addWeighin, bestSetSeries, exercisesWithHistory, getActiveProgram, getOpenSession, listWeighins, programProgress,
   startProgramSession, trainingDays, type Weighin,
 } from '@/db/repo';
+import { openWorkout } from '@/lib/openWorkout';
+import { useMe, useSocial, type FeedPage } from '@/lib/social';
 import { useApp, useData } from '@/lib/store';
-import { DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
+import { ago, DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
 import { LineChart } from './LineChart';
 import { Btn, Card, Chip, Field, NUM, Row, Txt } from './ui';
 
@@ -113,14 +115,14 @@ export function NextSessionCard() {
         <Txt k="label">Workout in progress</Txt>
         <Txt k="h2">{open.name}</Txt>
         <Txt k="mute">Started {fmtTime(open.started_at)}</Txt>
-        <Btn kind="primary" title="Resume" onPress={() => router.push({ pathname: '/workout', params: { id: open.id } })} />
+        <Btn kind="primary" title="Resume" onPress={() => openWorkout(async () => open.id)} />
       </Card>
     );
   if (!program || !prog?.days.length)
     return (
       <Card>
         <Txt k="h3">Start training</Txt>
-        <Txt k="mute">Build a program or jump into a quick workout.</Txt>
+        <Txt k="mute">Build a program, or start a new workout without one.</Txt>
         <Btn kind="primary" title="Go to Train" onPress={() => router.navigate('/train')} />
       </Card>
     );
@@ -138,10 +140,7 @@ export function NextSessionCard() {
       <Txt k="label">Up next · {program.name}</Txt>
       <Txt k="h2">{next.name}</Txt>
       <Txt k="mute">Block {program.block} · week {prog.week} · {prog.days.filter(d => prog.doneIn(prog.week).has(d.id)).length} of {prog.days.length} days done</Txt>
-      <Btn kind="primary" title={`Start ${next.name}`} onPress={async () => {
-        const id = await startProgramSession(db, program, next, prog.week);
-        bump(); router.push({ pathname: '/workout', params: { id } });
-      }} />
+      <Btn kind="primary" title={`Start ${next.name}`} onPress={() => openWorkout(() => startProgramSession(db, program, next, prog.week)).then(bump)} />
     </Card>
   );
 }
@@ -231,11 +230,29 @@ export function MoversCard() {
 }
 
 export function FriendsCard() {
+  const me = useMe();
+  if (me === undefined) return null;
   return (
     <Card>
       <Txt k="h3">Friends’ activity</Txt>
-      <Txt k="mute">Following and the feed arrive in phase 2.</Txt>
+      {me ? <FriendsPosts me={me} /> : <Txt k="mute">Sign in under Profile to follow friends.</Txt>}
     </Card>
+  );
+}
+function FriendsPosts({ me }: { me: string }) {
+  const { data, msg } = useSocial<FeedPage>(me, 'feed', { whose: 'friends', how_many: 3 });
+  const now = useNow();
+  if (!data) return <Txt k="mute">{msg || 'Loading…'}</Txt>;
+  if (!data.posts.length) return <Txt k="mute">Workouts from people you follow show up here.</Txt>;
+  return (
+    <>
+      {data.posts.map(p => (
+        <Pressable key={`${p.user_id}:${p.id}`} onPress={() => router.navigate('/feed')} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}>
+          <Txt numberOfLines={1}>@{p.handle} · {p.name}</Txt>
+          <Txt k="small">{ago(p.finished_at, now)}</Txt>
+        </Pressable>
+      ))}
+    </>
   );
 }
 

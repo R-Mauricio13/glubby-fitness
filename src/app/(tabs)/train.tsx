@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Btn, Card, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
+import { Btn, Card, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
-  createProgram, getOpenSession, listPrograms, programProgress, startProgramSession, startQuickSession, type Program,
+  closeSession, createProgram, deleteSession, getOpenSession, listPrograms, loggedSets, programProgress, startProgramSession, startQuickSession, type Program,
 } from '@/db/repo';
+import { openWorkout } from '@/lib/openWorkout';
+import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { fmtDate } from '@/lib/util';
 
@@ -13,20 +15,33 @@ export default function Train() {
   const data = useData(async d => {
     const programs = await listPrograms(d);
     const active = programs.find(p => p.active) ?? null;
-    return { programs, active, prog: active ? await programProgress(d, active) : null, open: await getOpenSession(d) };
+    const open = await getOpenSession(d);
+    return { programs, active, prog: active ? await programProgress(d, active) : null, open, logged: open ? await loggedSets(d, open.id) : 0 };
   });
+  // What to start once the workout in progress is dealt with.
+  const [waiting, setWaiting] = useState<(() => Promise<string>) | null>(null);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [schedule, setSchedule] = useState<Program['schedule']>('rotation');
   const [weeks, setWeeks] = useState('4');
 
   if (!data) return null;
-  const { programs, active, prog, open } = data;
+  const { programs, active, prog, open, logged } = data;
 
-  const quick = async () => {
-    const id = open ? open.id : await startQuickSession(db);
-    bump(); router.push({ pathname: '/workout', params: { id } });
+  const resume = (id: string) => openWorkout(async () => id);
+  /** Only one workout runs at a time: with one in progress, ask what to do with it first. */
+  const start = (begin: () => Promise<string>) => {
+    if (open) setWaiting(() => begin);
+    else void openWorkout(begin).then(bump);
   };
+  const startAfter = async (putAway: typeof closeSession) => {
+    const begin = waiting;
+    if (!open || !begin) return;
+    setWaiting(null);
+    await openWorkout(async () => { await putAway(db, open.id); stopRest(db); return begin(); });
+    bump();
+  };
+  const quick = () => start(() => startQuickSession(db));
   const create = async () => {
     const id = await createProgram(db, name, schedule, Math.max(1, Math.round(+weeks || 4)));
     setCreating(false); setName(''); bump();
@@ -35,12 +50,15 @@ export default function Train() {
 
   return (
     <Screen>
-      <Txt k="h1">Train</Txt>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt k="h1">Train</Txt>
+        {active || open ? <Btn small title="Start new workout" onPress={quick} /> : null}
+      </Row>
       {open ? (
         <Card>
           <Txt k="label">In progress</Txt>
           <Txt k="h2">{open.name}</Txt>
-          <Btn kind="primary" title="Resume workout" onPress={() => router.push({ pathname: '/workout', params: { id: open.id } })} />
+          <Btn kind="primary" title="Resume workout" onPress={() => resume(open.id)} />
         </Card>
       ) : null}
 
@@ -53,17 +71,15 @@ export default function Train() {
             {prog.days.map(day => {
               const done = prog.doneIn(prog.week).has(day.id);
               const isNext = prog.next?.id === day.id;
+              const running = !!open && open.day_id === day.id && open.week === prog.week && open.block === active.block;
               return (
                 <Card key={day.id} style={{ backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', padding: 12 }}
-                  onPress={open ? undefined : async () => {
-                    const id = await startProgramSession(db, active, day, prog.week);
-                    bump(); router.push({ pathname: '/workout', params: { id } });
-                  }}>
+                  onPress={() => (running ? resume(open.id) : start(() => startProgramSession(db, active, day, prog.week)))}>
                   <View style={{ flex: 1 }}>
                     <Txt k="h3">{day.name}</Txt>
                     {day.weekday != null && active.schedule === 'weekdays' ? <Txt k="small">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.weekday]}</Txt> : null}
                   </View>
-                  <Txt k={done ? 'mute' : 'label'}>{done ? `✓ ${fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0)}` : isNext ? 'Next' : 'Start'}</Txt>
+                  <Txt k={done && !running ? 'mute' : 'label'}>{running ? 'In progress' : done ? `✓ ${fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0)}` : isNext ? 'Next' : 'Start'}</Txt>
                 </Card>
               );
             })}
@@ -73,7 +89,7 @@ export default function Train() {
         </Card>
       ) : null}
 
-      <Btn kind={active ? 'plain' : 'primary'} title={open ? 'Resume quick workout' : 'Quick workout'} onPress={quick} />
+      {active || open ? null : <Btn kind="primary" title="Start new workout" onPress={quick} />}
 
       <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
         <Txt k="h3">Programs</Txt>
@@ -89,6 +105,13 @@ export default function Train() {
         </Card>
       ))}
       {!programs.length ? <Txt k="mute">No programs yet. Create one, or import your RJ Program backup from Profile.</Txt> : null}
+
+      <Sheet open={!!waiting && !!open} onClose={() => setWaiting(null)} title={`${open?.name ?? 'A workout'} is still in progress`}>
+        <Btn kind="primary" title={`Resume ${open?.name ?? ''}`} onPress={() => { setWaiting(null); if (open) void resume(open.id); }} />
+        <Btn title={logged ? 'Finish it and start the new one' : 'Start the new one'} onPress={() => startAfter(closeSession)} />
+        <Txt k="small">{logged ? `Saves the ${logged} ${logged === 1 ? 'set' : 'sets'} you logged to your history, without posting to the feed.` : 'Nothing is logged in it yet, so it’s simply removed.'}</Txt>
+        {logged ? <ConfirmBtn title="Discard it and start the new one" confirm="Tap again to discard what you logged" onPress={() => startAfter(async (d, id) => { await deleteSession(d, id); })} /> : null}
+      </Sheet>
 
       <Sheet open={creating} onClose={() => setCreating(false)} title="New program">
         <Txt k="label">Name</Txt>

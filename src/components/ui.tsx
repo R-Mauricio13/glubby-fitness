@@ -1,6 +1,6 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
@@ -21,14 +21,21 @@ function useGlide(to: number) {
   return v;
 }
 
-export function Screen({ children, scroll = true, pad = true }: { children: ReactNode; scroll?: boolean; pad?: boolean }) {
+export function Screen({ children, scroll = true, pad = true, onRefresh }: {
+  children: ReactNode; scroll?: boolean; pad?: boolean; /** Pull down to refresh. */ onRefresh?: () => Promise<void>;
+}) {
   const t = useTheme();
+  const [pulling, setPulling] = useState(false);
+  const pull = onRefresh ? (
+    <RefreshControl refreshing={pulling} tintColor={t.acc} colors={[t.acc]} progressBackgroundColor={t.s2}
+      onRefresh={async () => { setPulling(true); await onRefresh(); setPulling(false); }} />
+  ) : undefined;
   // Bottom inset keeps the last items clear of the phone's navigation bar on screens outside the tabs.
   const ins = useSafeAreaInsets();
   const body = <View style={{ padding: pad ? 18 : 0, paddingBottom: 32 + ins.bottom, gap: 12 }}>{children}</View>;
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : body}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" refreshControl={pull}>{body}</ScrollView> : body}
     </SafeAreaView>
   );
 }
@@ -269,9 +276,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 /** A two-tap confirm button: first tap arms it, second tap runs. Avoids native alert dialogs. */
-export function ConfirmBtn({ title, confirm, onPress, small }: { title: string; confirm: string; onPress: () => void; small?: boolean }) {
+export function ConfirmBtn({ title, confirm, onPress, small, kind = 'danger' }: {
+  title: string; confirm: string; onPress: () => void; small?: boolean; /** Before the first tap. */ kind?: 'danger' | 'plain';
+}) {
   const [armed, setArmed] = useState(false);
-  return <Btn small={small} kind="danger" title={armed ? confirm : title} onPress={() => (armed ? onPress() : setArmed(true))} />;
+  return <Btn small={small} kind={armed ? 'danger' : kind} title={armed ? confirm : title} onPress={() => (armed ? onPress() : setArmed(true))} />;
 }
 
 export const styles = StyleSheet.create({ grow: { flex: 1 } });
