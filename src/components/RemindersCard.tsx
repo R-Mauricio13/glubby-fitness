@@ -36,7 +36,7 @@ export function RemindersCard() {
       <Txt k="h3">Reminders</Txt>
       <View style={{ gap: 10 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 2 }}>
             <Txt>Workout days</Txt>
             <Txt k="small">Skipped if you’ve already trained that day.</Txt>
           </View>
@@ -49,7 +49,7 @@ export function RemindersCard() {
           : null}
       </View>
       <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: t.line, paddingTop: 14 }}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 2 }}>
           <Txt>Daily weigh-in</Txt>
           <Txt k="small">Skipped if you’ve already weighed in.</Txt>
         </View>

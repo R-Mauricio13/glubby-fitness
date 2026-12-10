@@ -151,15 +151,15 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
 
       <Row style={{ flexWrap: 'wrap' }}>
         <Pressable onPress={onSwap} accessibilityRole="button"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.s1 }}>
-          <IconSwap color={t.ink} size={18} /><Txt>Swap</Txt>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.s2 }}>
+          <IconSwap color={t.ink} size={18} /><Txt style={{ fontSize: 14, fontWeight: '600' }}>Swap</Txt>
         </Pressable>
         <Btn small kind="ghost" title="Remove from today" onPress={onRemove} />
       </Row>
 
       {hasWarm ? (
-        <Card style={{ gap: 6 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
+        <Card style={{ gap: 8 }}>
+          <Row style={{ justifyContent: 'space-between', marginVertical: -8 }}>
             <Txt k="label">Warm-up · from your {scheme.type === 'topback' ? 'top set' : 'first set'}</Txt>
             {platesToggle}
           </Row>

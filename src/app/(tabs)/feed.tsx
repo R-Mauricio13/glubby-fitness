@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Avatar, FeedStatus, openPerson, PostList } from '@/components/Post';
 import { Btn, Card, Row, Screen, Seg, Txt } from '@/components/ui';
 import { listFinishedSessions } from '@/db/repo';
@@ -63,10 +63,10 @@ function Friends({ me }: { me: string }) {
   const friends = data?.following.filter(p => p.state === 'following');
   if (!friends?.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
       {friends.map(p => (
         <Pressable key={p.id} onPress={() => openPerson(p.id, p.handle)} accessibilityRole="button" accessibilityLabel={`@${p.handle}’s profile`}
-          style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ width: 68, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
           <Avatar handle={p.handle} photo={p.avatar} size={56} />
           <Txt k="small" numberOfLines={1}>{p.handle}</Txt>
         </Pressable>
@@ -82,8 +82,10 @@ function History() {
     <>
       {sessions?.map(s => (
         <Card key={s.id}>
-          <Txt k="h3">{s.name}{s.week ? ` · week ${s.week}` : ''}</Txt>
-          <Txt k="small">{fmtDate(s.finished_at ?? s.started_at, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
+          <View style={{ gap: 2 }}>
+            <Txt k="h3">{s.name}{s.week ? ` · week ${s.week}` : ''}</Txt>
+            <Txt k="small">{fmtDate(s.finished_at ?? s.started_at, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
+          </View>
           {s.caption ? <Txt>{s.caption}</Txt> : null}
         </Card>
       ))}

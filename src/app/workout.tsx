@@ -58,14 +58,14 @@ export default function Workout() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
-      <Row style={{ paddingHorizontal: 12, paddingTop: 6 }}>
+      <Row style={{ paddingLeft: 8, paddingRight: 18, paddingTop: 6 }}>
         <Pressable onPress={() => { bump(); router.back(); }} accessibilityLabel="Close workout, progress is saved" style={{ padding: 10 }}>
           <IconClose color={t.mute} />
         </Pressable>
         <Txt k="h3" style={{ flex: 1 }} numberOfLines={1}>{session.name}{session.week ? ` · week ${session.week}` : ''}</Txt>
         <Txt k="mute" num>{idx < items.length ? `${idx + 1}/${items.length}` : idx === reviewIdx ? 'Review' : 'Add'}</Txt>
       </Row>
-      <Row gap={3} style={{ paddingHorizontal: 18, paddingVertical: 8 }}>
+      <Row gap={3} style={{ paddingHorizontal: 18, paddingTop: 4 }}>
         {Array.from({ length: pages }, (_, i) => (
           <Pressable key={i} onPress={() => go(i)} style={{ flex: 1, height: 20, justifyContent: 'center' }} accessibilityLabel={`Go to page ${i + 1}`}>
             <View style={{ height: i === idx ? 6 : 4, borderRadius: 3,
@@ -80,7 +80,7 @@ export default function Workout() {
           if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
         }} style={{ flex: 1 }}>
         {items.map(it => (
-          <ScrollView key={`${it.se.id}:${it.ex.id}`} style={{ width }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <ScrollView key={`${it.se.id}:${it.ex.id}`} style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets}
               onSwap={() => setPicking(it.se)}
               onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
@@ -89,13 +89,13 @@ export default function Workout() {
           </ScrollView>
         ))}
         {quick ? (
-          <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, gap: 12 }}>
+          <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
             <Txt k="h2">Add an exercise</Txt>
             <Txt k="mute">Pick from the library or add your own. It goes before this page.</Txt>
             <Btn kind="primary" title="+ Add exercise" onPress={() => setPicking('add')} />
           </ScrollView>
         ) : null}
-        <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }} keyboardShouldPersistTaps="handled">
           <Txt k="h2">{logged.length} of {items.length} logged</Txt>
           <Card style={{ flexDirection: 'row' }}>
             {[
@@ -118,21 +118,20 @@ export default function Workout() {
             {!items.length ? <Txt k="mute" style={{ paddingVertical: 12 }}>No exercises yet.</Txt> : null}
           </Card>
           <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={t.dim} multiline
-            style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, padding: 12, fontSize: 16 }} />
+            style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: 'top', fontSize: 16 }} />
           <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
+            <View style={{ flex: 1, gap: 2 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
             <Toggle value={share && !!me} onChange={v => me && setShare(v)} />
           </Row>
-          <Btn kind="primary" title="Finish workout" onPress={finish} disabled={!logged.length} />
           <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
         </ScrollView>
       </ScrollView>
 
       <RestBar ex={items[idx]?.ex ?? null} />
-      <Row style={{ paddingHorizontal: 18, paddingBottom: 8 }}>
+      <Row style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
         <Btn title="Back" onPress={() => go(idx - 1)} disabled={idx === 0} style={{ flex: 1 }} />
         <Btn kind="primary" style={{ flex: 1 }}
-          title={idx === reviewIdx ? 'Finish' : idx === reviewIdx - 1 ? 'Review' : 'Next'}
+          title={idx === reviewIdx ? 'Finish workout' : idx === reviewIdx - 1 ? 'Review' : 'Next'}
           onPress={() => (idx === reviewIdx ? finish() : go(idx + 1))} disabled={idx === reviewIdx && !logged.length} />
       </Row>
 

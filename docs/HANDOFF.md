@@ -55,12 +55,15 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Profile photo and bio built** (`src/lib/photos.ts`, `src/components/ProfileHead.tsx`, migration 0003 with the `avatars` storage bucket; new modules
   `expo-image-picker`, `expo-image-manipulator`, both in Expo Go). RJ ran 0003; the test passes on the real
   project (throwaway accounts, deleted). Choosing and cropping a photo on a phone is untested.
-- **Friends' progress built** (migration 0004, **RJ still has to run it**; until then the app shows "isn't switched on yet" under Lifts and hides the rest):
+- **Friends' progress built** (migration 0004, run by RJ; its rules are checked on the real project with a throwaway account, deleted):
   change since last time on posts (`sinceLast` in `social.ts`), a post opens as a sheet with every set, `person/[id].tsx` has Workouts / Lifts / Body
   weight, friends row on Feed. `src/components/Lifts.tsx` and `WeighTrend` are shared with Progress and Home, so there's one chart of each kind.
-  Your own posts open in Progress. Tested against the stand-in server only.
+  Your own posts open in Progress. Not tested on a phone.
+- **Spacing pass**: `Screen` no longer adds status-bar room under a header, nor navigation-bar room above the tab bar (extra gaps only phones showed);
+  `Rows` in `ui.tsx` draws lines between rows with even space; edges and number rows line up; Progress uses the same switch as Feed; the review page
+  has one Finish button. Checked in browser screenshots, not on a phone.
 - **Weigh-ins for a past day and time, and editing** (`WeighSheet.tsx`, `WhenFields.tsx`; reminders use the same time fields). Browser-tested.
-- **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login), with a drawn photo and a bio. Delete it before friends join.
+- **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login), with a drawn photo, a bio, 4 posts, 16 older workouts and shared weigh-ins. Delete it before friends join.
 - **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.
 - **Consistency card** is now a labelled five-week calendar (RJ: the 12-week square grid "doesn't make sense").
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.

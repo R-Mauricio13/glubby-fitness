@@ -9,7 +9,7 @@ import { syncNow } from '@/lib/sync';
 import { ago, fmtDate, fw, type Unit } from '@/lib/util';
 import { alpha } from '@/theme/themes';
 import { IconHeart } from './icons';
-import { Btn, Card, ConfirmBtn, NUM, Row, Sheet, Txt } from './ui';
+import { Btn, Card, ConfirmBtn, NUM, Row, Rows, Sheet, Txt } from './ui';
 
 const SHOWN = 4; // exercises before "+ 3 more"
 export const openPerson = (id: string, handle: string) => router.push({ pathname: '/person/[id]', params: { id, handle } });
@@ -100,7 +100,8 @@ function PostCard({ post: p, mine, link, onChange, onLift }: {
           </View>
         ) : null}
       </Pressable>
-      <Row style={{ justifyContent: 'space-between' }}>
+      {/* The heart's tap area is bigger than the heart: pull it out so the heart lines up with the card's edges. */}
+      <Row style={{ justifyContent: 'space-between', marginTop: -4, marginBottom: -8, marginRight: -8 }}>
         <Txt k="small" num>{p.sets} {p.sets === 1 ? 'set' : 'sets'}{p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}</Txt>
         <Row gap={2}>
           {p.kudos ? (
@@ -153,9 +154,9 @@ function Workout({ post: p, onLift }: { post: Post; onLift: (id: string) => void
   return (
     <>
       <Txt k="mute">Tap an exercise to see its progress.</Txt>
-      {p.exercises.map((e, i) => (
+      <Rows top>{p.exercises.map((e, i) => (
         <Pressable key={i} onPress={() => onLift(e.id)} accessibilityRole="button"
-          style={({ pressed }) => ({ gap: 4, paddingVertical: 12, borderTopWidth: 1, borderColor: t.line, opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
           <Row>
             <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>
             <Change e={e} unit={p.unit} />
@@ -164,7 +165,7 @@ function Workout({ post: p, onLift }: { post: Post; onLift: (id: string) => void
           <Txt num>{(e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ')}</Txt>
           {e.last ? <Txt k="small" num>Best set last time: {setText(e.last.weight, e.last.reps)}, {fmtDate(e.last.t)}</Txt> : null}
         </Pressable>
-      ))}
+      ))}</Rows>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { ALIASES, EQUIPMENT, MUSCLES } from '@/data/exercises';
 import { createCustomExercise, findExerciseByName, listExercises, type Exercise } from '@/db/repo';
 import { PLATE_EQUIPMENT } from '@/db/schema';
 import { useApp, useData } from '@/lib/store';
-import { Btn, Chip, Field, Row, Sheet, Txt } from './ui';
+import { Btn, Chip, Field, Row, Rows, Sheet, Txt } from './ui';
 
 const SHOWN = 80; // rows drawn at once, to keep the sheet quick
 
@@ -65,13 +65,13 @@ export function ExercisePicker({ open, onClose, onPick, title = 'Choose an exerc
           </View>
         ) : <Btn title={`+ Add “${q.trim()}” as a custom exercise`} onPress={() => setAdding(true)} />
       ) : null}
-      {list.slice(0, SHOWN).map(item => (
+      <Rows>{list.slice(0, SHOWN).map(item => (
         <Pressable key={item.id} onPress={() => onPick(item)} accessibilityRole="button"
-          style={({ pressed }) => ({ paddingVertical: 12, borderBottomWidth: 1, borderColor: t.line, opacity: pressed ? 0.6 : 1 })}>
+          style={({ pressed }) => ({ gap: 2, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
           <Txt>{item.name}</Txt>
           <Txt k="small">{item.muscle} · {item.equipment}{item.is_custom ? ' · custom' : ''}</Txt>
         </Pressable>
-      ))}
+      ))}</Rows>
       {list.length > SHOWN ? <Txt k="mute">Showing {SHOWN} of {list.length}. Search or pick a muscle to see the rest.</Txt> : null}
       {!list.length ? <Txt k="mute">No matches.</Txt> : null}
     </Sheet>

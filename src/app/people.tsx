@@ -47,9 +47,9 @@ function Mine({ me }: { me: string }) {
           {data.blocked.length ? (
             <List title="Blocked" people={data.blocked} empty="" action={p => <Btn small title="Unblock" onPress={() => act('unblock', { person_id: p.id })} />} />
           ) : null}
-          <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
+          <Card style={{ gap: 16 }}>
+            <Row gap={16} style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1, gap: 2 }}>
                 <Txt k="h3">Private account</Txt>
                 <Txt k="small">{data.me.private ? 'You approve each new follower. Only followers see your workouts and lifts.' : 'Anyone signed in can see your workouts and lifts, except workouts you didn’t share.'}</Txt>
               </View>
@@ -57,8 +57,8 @@ function Mine({ me }: { me: string }) {
             </Row>
             {data.me.private && data.requests.length ? <Txt k="small">Turning this off accepts everyone who’s waiting.</Txt> : null}
             {mine.data?.weighins != null ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}>
+              <Row gap={16} style={{ justifyContent: 'space-between' }}>
+                <View style={{ flex: 1, gap: 2 }}>
                   <Txt k="h3">Share weigh-ins</Txt>
                   <Txt k="small">{mine.data.weighins ? 'Your followers see your weight and its chart on your profile.' : 'Only you see your weigh-ins.'}</Txt>
                 </View>

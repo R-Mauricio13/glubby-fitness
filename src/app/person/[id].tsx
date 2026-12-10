@@ -40,7 +40,7 @@ function One({ me, id, lift: first }: { me: string; id: string; lift?: string })
       <Card>
         <Row gap={14}>
           <Avatar handle={p.handle} photo={p.avatar} size={64} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 2 }}>
             <Txt k="h2" numberOfLines={1}>@{p.handle}</Txt>
             <Txt k="mute" num>{p.followers} {p.followers === 1 ? 'follower' : 'followers'} · {p.following} following</Txt>
             {p.follows_me ? <Txt k="small">Follows you</Txt> : null}
@@ -48,8 +48,8 @@ function One({ me, id, lift: first }: { me: string; id: string; lift?: string })
         </Row>
         {p.bio ? <Txt>{p.bio}</Txt> : null}
         {p.state === 'none' ? <Btn kind="primary" title={p.private ? 'Ask to follow' : 'Follow'} disabled={busy} onPress={() => act('follow')} />
-          : p.state === 'requested' ? <Btn title="Requested · tap to cancel" disabled={busy} onPress={() => act('unfollow')} />
-          : p.state === 'following' ? <ConfirmBtn key="following" title="Following" confirm="Tap again to unfollow" kind="plain" onPress={() => act('unfollow')} />
+          : p.state === 'requested' ? <Btn small title="Requested · tap to cancel" disabled={busy} onPress={() => act('unfollow')} />
+          : p.state === 'following' ? <ConfirmBtn key="following" title="Following" confirm="Tap again to unfollow" small kind="plain" onPress={() => act('unfollow')} />
           : p.state === 'blocked' ? <Btn title="Unblock" disabled={busy} onPress={() => act('unblock')} /> : null}
         {msg || who.msg ? <Txt k="mute">{msg || who.msg}</Txt> : null}
       </Card>

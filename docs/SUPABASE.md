@@ -30,7 +30,7 @@ Open **SQL Editor**, paste all of `supabase/migrations/0002_follows_feed_kudos.s
 ## Update: profile photo and bio (done 2026-12-10)
 Open **SQL Editor**, paste all of `supabase/migrations/0003_profile_photo_and_bio.sql`, and press **Run** once. It also creates the storage folder for photos.
 
-## Update: friends' lifts and weigh-in sharing (run once)
+## Update: friends' lifts and weigh-in sharing (done 2026-12-10)
 Open **SQL Editor**, paste all of `supabase/migrations/0004_friends_lifts_and_weighins.sql`, and press **Run** once. Nobody's weigh-ins are shared until they switch it on.
 
 ## 4. Google sign-in

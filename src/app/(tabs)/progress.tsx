@@ -5,7 +5,7 @@ import { withAvg } from '@/components/HomeCards';
 import { LiftCard, LiftList } from '@/components/Lifts';
 import { PlateLine } from '@/components/Plates';
 import { WeighSheet } from '@/components/WeighSheet';
-import { Card, Chip, ConfirmBtn, Row, Screen, Sheet, Txt } from '@/components/ui';
+import { Card, ConfirmBtn, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import { bestSetSeries, deleteWeighin, exercisesWithHistory, listWeighins, plateSetupOf, type Weighin } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
 import { fmtDate, fmtTime, fw } from '@/lib/util';
@@ -30,10 +30,7 @@ export default function Progress() {
   return (
     <Screen>
       <Txt k="h1">Progress</Txt>
-      <Row>
-        <Chip title="Lifts" on={tab === 'lifts'} onPress={() => setTab('lifts')} />
-        <Chip title="Body weight" on={tab === 'weight'} onPress={() => setTab('weight')} />
-      </Row>
+      <Seg value={tab} onChange={setTab} options={[{ v: 'lifts', label: 'Lifts' }, { v: 'weight', label: 'Body weight' }]} />
 
       {tab === 'lifts' ? (
         !exs?.length ? <Card><Txt k="mute">Finish a workout and your lifts show up here.</Txt></Card> : (
@@ -52,7 +49,7 @@ export default function Progress() {
                 const d = prev ? Math.round((x.weight - prev.weight) * 10) / 10 : null;
                 return (
                   <Row key={x.id} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: i < wAll.length - 1 ? 1 : 0, borderColor: t.line }}>
-                    <Pressable onPress={() => { setEditing(x); setEditOpen(true); }} accessibilityRole="button" accessibilityHint="Edit this weigh-in" style={{ flex: 1 }}>
+                    <Pressable onPress={() => { setEditing(x); setEditOpen(true); }} accessibilityRole="button" accessibilityHint="Edit this weigh-in" style={{ flex: 1, gap: 2 }}>
                       <Txt num>{fw(x.weight)} <Txt k="small" style={{ color: d == null || d === 0 ? t.mute : d > 0 ? t.up : t.down }}>{d ? `${d > 0 ? '+' : ''}${fw(d)}` : ''}</Txt></Txt>
                       <Txt k="small">{fmtDate(x.ts, { weekday: 'short', month: 'short', day: 'numeric' })} · {fmtTime(x.ts)}</Txt>
                     </Pressable>

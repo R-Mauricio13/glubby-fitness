@@ -55,7 +55,7 @@ export default function Profile() {
       <RemindersCard />
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 2 }}>
             <Txt k="h3">Rest timer sound</Txt>
             <Txt k="small">It always vibrates when your rest is over.</Txt>
           </View>
@@ -86,7 +86,7 @@ export default function Profile() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(THEMES).map(([id, th]) => (
             <Pressable key={id} onPress={() => setTheme(id)} accessibilityRole="button" accessibilityState={{ selected: id === themeId }}
-              style={{ width: '47%', borderRadius: 14, borderWidth: 2, borderColor: id === themeId ? th.acc : th.line, backgroundColor: th.bg, padding: 10, gap: 8 }}>
+              style={{ flexBasis: '45%', flexGrow: 1, borderRadius: 14, borderWidth: 2, borderColor: id === themeId ? th.acc : th.line, backgroundColor: th.bg, padding: 10, gap: 8 }}>
               <View style={{ backgroundColor: th.s1, borderRadius: 8, borderWidth: 1, borderColor: th.line, padding: 8, gap: 5 }}>
                 <View style={{ height: 6, width: '60%', borderRadius: 3, backgroundColor: th.ink }} />
                 <View style={{ height: 6, width: '38%', borderRadius: 3, backgroundColor: th.mute }} />

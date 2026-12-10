@@ -53,18 +53,23 @@ export function WeighTrend({ rows, unit, empty }: { rows: Weighin[]; unit: strin
     const ref = [...all].reverse().find(x => x.ts <= now - d * DAY);
     return ref && L ? L.weight - ref.weight : null;
   };
+  const week = since(7), month = since(30);
   const shown = all.filter(x => x.ts >= now - RANGES[range] * DAY);
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}><Txt k="h3">Weigh-ins</Txt><Txt k="small">{unit}</Txt></Row>
       {!L ? <Txt k="mute">{empty}</Txt> : (
         <>
-          <Row gap={22} style={{ flexWrap: 'wrap' }}>
-            <View><Txt k="big" num>{fw(L.weight)}</Txt><Txt k="small">Latest · {fmtDate(L.ts)}, {fmtTime(L.ts)}</Txt></View>
-            <View><Txt k="h2" num>{fw(Math.round(L.avg * 10) / 10)}</Txt><Txt k="small">7-day average</Txt></View>
-            <Delta v={since(7)} label="vs a week ago" />
-            <Delta v={since(30)} label="vs a month ago" />
+          <Row gap={12} style={{ alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}><Txt k="big" num>{fw(L.weight)}</Txt><Txt k="small">Latest · {fmtDate(L.ts)}, {fmtTime(L.ts)}</Txt></View>
+            <View style={{ flex: 1 }}><Txt k="h2" num>{fw(Math.round(L.avg * 10) / 10)}</Txt><Txt k="small">7-day average</Txt></View>
           </Row>
+          {week == null && month == null ? null : (
+            <Row gap={12}>
+              {week == null ? null : <View style={{ flex: 1 }}><Delta v={week} label="vs a week ago" /></View>}
+              <View style={{ flex: 1 }}><Delta v={month} label="vs a month ago" /></View>
+            </Row>
+          )}
           <Row style={{ flexWrap: 'wrap' }}>
             {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map(r => <Chip key={r} title={r} on={r === range} onPress={() => setRange(r)} />)}
           </Row>
@@ -268,7 +273,7 @@ function FriendsPosts({ me }: { me: string }) {
 export function EditHomeLink() {
   const { theme: t } = useApp();
   return (
-    <Pressable onPress={() => router.push('/edit-home')} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 }}>
+    <Pressable onPress={() => router.push('/edit-home')} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', paddingLeft: 16 }}>
       <Text style={{ color: t.acc, fontWeight: '600' }}>Edit</Text>
     </Pressable>
   );

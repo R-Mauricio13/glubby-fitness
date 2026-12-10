@@ -1,4 +1,6 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { Children, memo, use, useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -30,11 +32,12 @@ export function Screen({ children, scroll = true, pad = true, onRefresh }: {
     <RefreshControl refreshing={pulling} tintColor={t.acc} colors={[t.acc]} progressBackgroundColor={t.s2}
       onRefresh={async () => { setPulling(true); await onRefresh(); setPulling(false); }} />
   ) : undefined;
-  // Bottom inset keeps the last items clear of the phone's navigation bar on screens outside the tabs.
+  // A header already clears the status bar, and the tab bar the phone's navigation bar: leaving room again would show as a gap.
+  const header = use(HeaderShownContext), tabs = use(BottomTabBarHeightContext) != null;
   const ins = useSafeAreaInsets();
-  const body = <View style={{ padding: pad ? 18 : 0, paddingBottom: 32 + ins.bottom, gap: 12 }}>{children}</View>;
+  const body = <View style={{ padding: pad ? 18 : 0, paddingTop: pad ? (header ? 6 : 18) : 0, paddingBottom: tabs ? 24 : 24 + ins.bottom, gap: 12 }}>{children}</View>;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+    <SafeAreaView edges={header ? [] : ['top']} style={{ flex: 1, backgroundColor: t.bg }}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" refreshControl={pull}>{body}</ScrollView> : body}
     </SafeAreaView>
   );
@@ -100,6 +103,12 @@ export function Chip({ title, on, onPress }: { title: string; on?: boolean; onPr
 
 export function Row({ children, gap = 8, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+/** Rows with a line between them. Each row brings its own vertical padding, so the space around a line is even. `top`: also a line above. */
+export function Rows({ children, top }: { children: ReactNode; top?: boolean }) {
+  const t = useTheme();
+  return <View>{Children.toArray(children).map((c, i) => <View key={i} style={{ borderTopWidth: i || top ? 1 : 0, borderColor: t.line }}>{c}</View>)}</View>;
 }
 
 export function Field(props: TextInputProps & { big?: boolean }) {

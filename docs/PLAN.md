@@ -70,7 +70,9 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ ran `0003_profile_photo_and_bio.sql`; tested on the real project
   - [ ] RJ: add a photo on his phone (choosing and cropping is untested there)
 - [x] Change since last time on posts, full workout on tap, friends' lifts and weigh-ins on their profile, friends row on the feed (RJ asked)
-  - [ ] RJ: run `supabase/migrations/0004_friends_lifts_and_weighins.sql`; then test on the real project
+  - [x] RJ ran `0004_friends_lifts_and_weighins.sql`; tested on the real project
+- [x] Spacing pass over every screen (RJ asked)
+  - [ ] RJ: check on his phone
 - [ ] Comments, with report (also for photos and bios) and an admin review list
 - [ ] Photo on posts
 - [ ] Profile link + QR
