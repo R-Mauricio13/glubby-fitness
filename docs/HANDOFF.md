@@ -53,8 +53,9 @@ Update this at the end of every session: what changed, where things stand, what 
   Tested with three browser "phones" against the real SQL in PGlite. RJ ran 0002; the same test passes
   on the real project (throwaway accounts, deleted). Not tested on a phone.
 - **Profile photo and bio built** (`src/lib/photos.ts`, `src/components/ProfileHead.tsx`, migration 0003 with the `avatars` storage bucket; new modules
-  `expo-image-picker`, `expo-image-manipulator`, both in Expo Go). **RJ still has to run 0003**; not tested on the real project or a phone.
-- **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login). Delete it before friends join.
+  `expo-image-picker`, `expo-image-manipulator`, both in Expo Go). RJ ran 0003; the test passes on the real
+  project (throwaway accounts, deleted). Choosing and cropping a photo on a phone is untested.
+- **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login), with a drawn photo and a bio. Delete it before friends join.
 - **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.
 - **Consistency card** is now a labelled five-week calendar (RJ: the 12-week square grid "doesn't make sense").
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.

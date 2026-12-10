@@ -66,7 +66,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Kudos, and who gave them
 - [x] Home "Friends' activity" card goes live
 - [x] Profile photo, bio and follower / following counts (RJ asked)
-  - [ ] RJ: run `supabase/migrations/0003_profile_photo_and_bio.sql`, then add a photo on his phone
+  - [x] RJ ran `0003_profile_photo_and_bio.sql`; tested on the real project
+  - [ ] RJ: add a photo on his phone (choosing and cropping is untested there)
 - [ ] Comments, with report (also for photos and bios) and an admin review list
 - [ ] Photo on posts
 - [ ] Profile link + QR
