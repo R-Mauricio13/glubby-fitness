@@ -7,7 +7,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Expo Router tabs: Feed · Train · Home (center, opens first) · Progress · Profile
 - [x] SQLite schema, sync-ready (UUID ids, `updated_at`, soft deletes), migrations via `user_version`
 - [x] Home cards: weigh-in trend, quick weigh-in, next session/resume, streak (on); strength movers, friends (off)
-- [x] Edit home: on/off + reorder (arrows; PRD says drag handles — see below)
+- [x] Edit home: on/off + reorder (now with drag handles)
 - [x] Programs: days with fixed exercises; schemes top+backdown %, straight, custom; rotation or weekdays; N-week blocks
 - [x] Workout logger: swipe pages, last-time prefill, auto backdown, warm-ups, plate drawings, Plates switch,
       notes, swap today/permanent, quick workout, review with caption + Share to feed switch, discard
@@ -30,7 +30,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Excel export: one tab per program day, a block per week, set columns in order, plus quick workouts and weigh-ins
   - [ ] RJ: export once from his phone and open the file
 - [x] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
-- [ ] Edit home: drag handles instead of arrows
+- [x] Edit home: drag handles instead of arrows
 - [ ] Exercise library to ~200 entries
 - [x] Show program-level cues (`program_exercises.cue`) on the logger; the exercise's own cue wins when both exist
 - [x] Total volume and set count on the review page (duration removed at RJ's request) (`sessionTotals`, reuse for posts)

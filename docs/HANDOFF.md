@@ -29,7 +29,10 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Excel export built** (Profile → Export to Excel): `src/lib/xlsx.ts` (writer, no library), `src/lib/excel.ts` (layout),
   `src/components/ExcelSheet.tsx`, `src/lib/shareFile.ts` (also used by the backup export). Files opened in real Excel on RJ's computer;
   the share step is not tested on a phone.
-- **Next in the plan: drag handles in Edit home, then exercise library to ~200.**
+- RJ: Excel export is good.
+- **Drag handles in Edit home** (`src/components/DragList.tsx`, reusable for short lists). Touch-tested in the browser, not on a phone.
+  The program builder still uses arrows.
+- **Next in the plan: exercise library to ~200.**
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 
