@@ -14,7 +14,7 @@ export const HOME_CARD_INFO: Record<HomeCardId, { name: string; desc: string }> 
   'weigh-trend': { name: 'Weigh-in trend', desc: 'Chart with 7-day average and week/month change' },
   'quick-weigh': { name: 'Quick weigh-in', desc: "Log today's weight from Home" },
   next: { name: 'Next session', desc: 'Up next in your program, or resume a workout' },
-  streak: { name: 'Streak and consistency', desc: 'Training days over the last 12 weeks' },
+  streak: { name: 'Consistency', desc: 'Calendar of the days you trained, and weeks in a row' },
   movers: { name: 'Strength movers', desc: 'Biggest estimated 1RM gains in 30 days' },
   friends: { name: "Friends' activity", desc: 'Latest posts from people you follow (phase 2)' },
 };

@@ -69,7 +69,7 @@ on Home and in Progress.
 | Weigh-in trend | Chart with 7-day average, latest weight, week and month change | On |
 | Quick weigh-in | Log today's weight from Home | On |
 | Next session / resume | Up next in the active program, or resume an unfinished workout | On |
-| Streak and consistency | Calendar grid of training days, current streak, sessions this week | On |
+| Consistency | Calendar of the last 5 weeks (one row per week) with training days filled in, workouts this week, weeks in a row | On |
 | Strength movers | Exercises with the biggest estimated 1RM gain this month, with mini charts | Off |
 | Friends' activity | Latest 3 posts from people you follow, linking to the feed | Off |
 

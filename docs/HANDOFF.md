@@ -47,6 +47,7 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Import on the phone, real cause**: RJ's file imports fine (6 workouts, 9 weigh-ins). Expo Go on Android can't read `expo-document-picker`'s cache copy
   (expo/expo#54988, "Missing 'READ' permission"; APKs aren't affected), so Android now reads the picked `content://` file directly. The browser
   tests replace this step, so it needs RJ's phone to confirm.
+- **Consistency card** is now a labelled five-week calendar (RJ: the 12-week square grid "doesn't make sense").
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.
 - **Passwords**: change it in Profile → Manage; "Forgot password?" emails a link that opens `src/app/auth.tsx` (PKCE, same phone only).
   Tested against the real project except the reset email and its link, which only ran against the stand-in server.

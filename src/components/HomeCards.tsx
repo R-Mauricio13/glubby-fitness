@@ -86,7 +86,7 @@ export function QuickWeighCard() {
   return (
     <Card>
       <Txt k="h3">Weigh in</Txt>
-      {today ? <Txt k="mute">Logged {fw(last!.weight)} {unit} today at {fmtTime(last!.ts)}.</Txt> : null}
+      {today ? <Txt k="mute">Logged today: {fw(last!.weight)} {unit} at {fmtTime(last!.ts)}</Txt> : null}
       <Row>
         <Field big value={v} onChangeText={setV} keyboardType="decimal-pad" placeholder={last ? fw(last.weight) : '0'} style={{ flex: 1 }}
           accessibilityLabel={`Weight in ${unit}`} onSubmitEditing={log} />
@@ -146,37 +146,58 @@ export function NextSessionCard() {
   );
 }
 
-/* ---------- streak ---------- */
+/* ---------- consistency ---------- */
+const WEEKS = 5;
+const DAYS = Array.from({ length: 7 }, (_, i) => i);
+/** Midnight `n` days after `t`, also when the clocks change in between. */
+const addDays = (t: number, n: number) => { const d = new Date(t); d.setDate(d.getDate() + n); return startOfDay(d.getTime()); };
+const weekStart = (t: number) => addDays(t, -new Date(t).getDay());
+
+/** The last five weeks as a calendar: one row per week, the days you trained filled in. */
 export function StreakCard() {
   const { theme: t } = useApp();
-  const weeks = 12;
   const now = useNow();
-  const start = startOfDay(now - (weeks * 7 - 1) * DAY);
-  const rows = useData(d => trainingDays(d, start));
+  const rows = useData(d => trainingDays(d, 0));
   if (!rows) return null;
-  const days = new Set(rows.map(r => startOfDay(r.finished_at)));
-  // current streak in weeks with at least one session
-  const weekOf = (ts: number) => Math.floor((startOfDay(now) - startOfDay(ts)) / (7 * DAY));
-  const active = new Set(rows.map(r => weekOf(r.finished_at)));
-  let streak = 0; while (active.has(streak)) streak++;
-  const thisWeek = rows.filter(r => weekOf(r.finished_at) === 0).length;
-  const cells = Array.from({ length: weeks * 7 }, (_, i) => startOfDay(now - (weeks * 7 - 1 - i) * DAY));
+  const today = startOfDay(now), thisWeek = weekStart(now);
+  const trained = new Set(rows.map(r => startOfDay(r.finished_at)));
+  const perWeek = new Map<number, number>();
+  for (const r of rows) { const w = weekStart(r.finished_at); perWeek.set(w, (perWeek.get(w) ?? 0) + 1); }
+  // Weeks in a row with a workout. A week that's still going doesn't break it.
+  let streak = 0;
+  for (let w = perWeek.has(thisWeek) ? thisWeek : addDays(thisWeek, -7); perWeek.has(w); w = addDays(w, -7)) streak++;
+  const count = perWeek.get(thisWeek) ?? 0;
+
   return (
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Txt k="h3">Consistency</Txt>
-        <Txt k="small">{streak} week streak · {thisWeek} this week</Txt>
+      <Txt k="h3">Consistency</Txt>
+      <Row gap={28}>
+        <View><Txt k="h2" num>{count}</Txt><Txt k="small">{count === 1 ? 'workout' : 'workouts'} this week</Txt></View>
+        <View><Txt k="h2" num>{streak}</Txt><Txt k="small">{streak === 1 ? 'week' : 'weeks'} in a row</Txt></View>
       </Row>
-      <View style={{ flexDirection: 'row', gap: 3 }}>
-        {Array.from({ length: weeks }, (_, w) => (
-          <View key={w} style={{ flex: 1, gap: 3 }}>
-            {cells.slice(w * 7, w * 7 + 7).map(d => (
-              <View key={d} style={{ aspectRatio: 1, borderRadius: 3, backgroundColor: days.has(d) ? t.acc : t.s2 }} />
-            ))}
+      <View style={{ gap: 4 }}>
+        <Row gap={4}>
+          {DAYS.map(i => <Txt key={i} k="small" style={{ flex: 1, textAlign: 'center' }}>{'SMTWTFS'[i]}</Txt>)}
+        </Row>
+        {Array.from({ length: WEEKS }, (_, i) => addDays(thisWeek, (i - WEEKS + 1) * 7)).map(w => (
+          <View key={w} accessible accessibilityLabel={`Week of ${fmtDate(w)}: ${perWeek.get(w) ?? 0} workouts`} style={{ flexDirection: 'row', gap: 4 }}>
+            {DAYS.map(i => {
+              const day = addDays(w, i), on = trained.has(day), date = new Date(day).getDate();
+              return (
+                <View key={i} style={{
+                  flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
+                  borderColor: day === today ? t.acc : 'transparent', backgroundColor: on ? t.acc : day > today ? 'transparent' : t.s2,
+                }}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[{ fontSize: date === 1 ? 11 : 13, fontWeight: on ? '700' : '500', color: on ? t.on : day > today ? t.dim : t.mute }, NUM]}>
+                    {date === 1 ? fmtDate(day) : date}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         ))}
       </View>
-      <Txt k="small">Last 12 weeks, one square per day</Txt>
+      <Txt k="small">{rows.length ? 'Filled days are days you trained. Today is outlined.' : 'Days you train get filled in.'}</Txt>
     </Card>
   );
 }
