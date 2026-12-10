@@ -60,6 +60,14 @@ export async function migrate(db: SQLiteDatabase) {
     v = 1;
     await db.execAsync(`PRAGMA user_version = ${v}`);
   }
+  if (v < 2) {
+    // Rest timer: the length last used for this exercise (null until first changed).
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('ALTER TABLE exercises ADD COLUMN rest_seconds INTEGER');
+      await db.execAsync('PRAGMA user_version = 2');
+    });
+    v = 2;
+  }
 }
 
 /** Equipment that is loaded with plates: these exercises start with plate drawings switched on. */

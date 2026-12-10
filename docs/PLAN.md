@@ -20,9 +20,9 @@ Each item should be shippable on its own (an APK RJ can install and try).
 ## Phase 1a · still to do (before friends beta)
 - [ ] **RJ to test v0.1.0 on a real phone** and report bugs (first real-device run; nothing verified on Android yet)
 - [ ] Rest timer (design: PRD + DECISIONS 2026-12-10)
-  - [ ] Schema v2: remembered rest length per exercise (check backup export/restore covers it)
-  - [ ] Bar above Back / Next: length, −15 / +15, Start / Skip, count-up at zero; survives swiping and leaving the workout
-  - [ ] Vibration, sound switch in Profile, local notification (`expo-notifications`), exact-alarm prompt on first timer
+  - [x] Schema v2: `exercises.rest_seconds`, remembered rest length (backups copy all columns, so it's covered)
+  - [x] Bar above Back / Next: length, −15 / +15, Start / Skip, count-up at zero; survives swiping and leaving the workout
+  - [x] Vibration, sound switch in Profile, local notification (`expo-notifications`), exact-alarm prompt on first timer
   - [ ] RJ: check screen-off timing on his phone, in Expo Go and in an APK
 - [ ] Reminders: workout-day and weigh-in notifications
 - [ ] Excel export: one tab per program day, a block per week, set columns in order (generalized RJ layout)

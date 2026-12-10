@@ -3,14 +3,16 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Btn, Card, Row, Screen, Seg, Txt } from '@/components/ui';
+import { Btn, Card, Row, Screen, Seg, Toggle, Txt } from '@/components/ui';
 import { exportBackup, importRJBackup, isRJBackup, restoreBackup } from '@/lib/backup';
-import { useApp } from '@/lib/store';
+import { getSetting, setSetting } from '@/db/repo';
+import { useApp, useData } from '@/lib/store';
 import { THEMES } from '@/theme/themes';
 
 export default function Profile() {
   const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
+  const restSound = useData(d => getSetting(d, 'restSound', true));
 
   const pickJson = async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
@@ -53,6 +55,15 @@ export default function Profile() {
         <Txt k="h3">Units</Txt>
         <Seg value={unit} onChange={setUnit} options={[{ v: 'lb', label: 'lb' }, { v: 'kg', label: 'kg' }]} />
         <Txt k="small">Plates and rounding follow your unit. Changing it doesn’t convert numbers already logged.</Txt>
+      </Card>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <Txt k="h3">Rest timer sound</Txt>
+            <Txt k="small">It always vibrates when your rest is over.</Txt>
+          </View>
+          <Toggle value={restSound ?? true} onChange={async v => { await setSetting(db, 'restSound', v); bump(); }} />
+        </Row>
       </Card>
 
       <Card>

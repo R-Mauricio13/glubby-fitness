@@ -30,6 +30,9 @@ export const fmtDuration = (ms: number) => {
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 };
 
+/** Seconds as a countdown: "1:05". */
+export const fmtClock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 export const parseNum = (s: string) => {
   const v = parseFloat(s.replace(',', '.'));
   return Number.isFinite(v) ? v : null;

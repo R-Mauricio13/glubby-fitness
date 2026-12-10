@@ -8,7 +8,7 @@ const now = () => Date.now();
 /* ---------- types ---------- */
 export type Exercise = {
   id: string; name: string; muscle: string; equipment: string; is_custom: number; uses_plates: number;
-  cue: string | null; note: string | null; plate_setup: string | null;
+  cue: string | null; note: string | null; plate_setup: string | null; rest_seconds: number | null;
 };
 export type Program = { id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null };
 export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null };
@@ -45,7 +45,7 @@ export async function createCustomExercise(db: DB, name: string, muscle: string,
   );
   return id;
 }
-export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup'>>) {
+export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup' | 'rest_seconds'>>) {
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (!keys.length) return;
   await db.runAsync(

@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
 import { themeOf, type Theme } from '@/theme/themes';
+import { loadRest } from './restTimer';
 import type { Unit } from './util';
 
 export type HomeCardId = 'weigh-trend' | 'quick-weigh' | 'next' | 'streak' | 'movers' | 'friends';
@@ -45,6 +46,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // keep any card added in a later version
       const ids = new Set(saved.map(c => c.id));
       setHomeS([...saved.filter(c => c.id in HOME_CARD_INFO), ...DEFAULT_HOME.filter(c => !ids.has(c.id))]);
+      await loadRest(db);
       setReady(true);
     })();
   }, [db]);

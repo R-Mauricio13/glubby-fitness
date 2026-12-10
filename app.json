@@ -17,6 +17,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.glubbyfitness",
+      "permissions": [
+        "android.permission.VIBRATE",
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
       "backgroundColor": "#0b0c0e"
     },
     "web": {
@@ -27,6 +31,13 @@
       "expo-status-bar",
       "expo-sqlite",
       "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "enableRemoteNotifications": false
+        }
+      ],
       "./plugins/withReleaseSigning"
     ],
     "scheme": "glubby",

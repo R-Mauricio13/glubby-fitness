@@ -10,9 +10,12 @@ Update this at the end of every session: what changed, where things stand, what 
 - Tab labels no longer clipped when the phone reports no bottom inset.
 - Checks: tsc, eslint, web build, Playwright in Edge (import → workout → review → swap). Not yet seen on the phone.
 - RJ's feedback: the app feels faster but still a bit clunky; he chose to move on for now.
-- Rest timer designed with RJ (PRD, DECISIONS, PLAN); **build it next**.
-- RJ's clone has uncommitted `package-lock.json` edits (npm version churn). `live.mjs` refuses to pull while any
-  tracked file is modified, so auto-pull is stuck until he discards them.
+- Rest timer designed with RJ (PRD, DECISIONS, PLAN).
+- **Rest timer built** (`src/lib/restTimer.ts`, `src/components/RestBar.tsx`). Browser-tested in Edge: v1 → v2 database
+  upgrade, start / ±15 / skip / clear, swiping, reopening the app, remembered lengths, sound switch saved.
+  **Not tested on Android**: notifications, sound, the permission prompts and screen-off timing.
+- Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
+  RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 
 ### Earlier session (2026-12-10, late morning)
 - **Live testing** works on RJ's phone: Expo Go + `node scripts/live.mjs --branch live` on his computer, which pulls
@@ -34,6 +37,8 @@ Update this at the end of every session: what changed, where things stand, what 
   Compiler; after that it restarts itself. Asked to check: does it feel faster, do warm-ups and added sets fit how he trains.
 
 ## Next session, start here
+0. Ask RJ how the rest timer did on his phone: vibration, sound, and the alert with the screen off. Expo Go uses its own
+   permissions, so judge screen-off timing in an APK.
 1. Ask RJ how the latest `live` build feels (speed; also with `--no-dev --minify`) and whether the sets /
    warm-ups setup fits. Fix what he reports first, pushing to `live`.
 2. Keep going through his phone feedback: crashes and import problems before features.
@@ -46,6 +51,7 @@ See `docs/PRD.md` → Open questions (custom set as % of another set, comments o
 account deletion flow).
 
 ## Gotchas
+- `expo-notifications` logs a "not fully supported in Expo Go" warning on Android. Expected: only push is missing there.
 - Importing a backup fails in the browser build ("That file isn’t a backup"): expo-file-system's `File` can't read there.
   For browser tests, patch the exported bundle to use `fetch(uri)`; phones aren't affected.
 - Expo Go has its own data, separate from the installed APK; RJ needs to import his backup there too.

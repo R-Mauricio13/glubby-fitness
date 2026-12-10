@@ -20,6 +20,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
   `program/[id].tsx` (builder), `edit-home.tsx`.
 - `src/db/schema.ts` migrations (bump `PRAGMA user_version`; never edit an old step), `src/db/repo.ts` all queries.
 - `src/lib/store.tsx` app context: settings, theme, `useData(fn, deps)` + `bump()` to refresh screens after writes.
+- `src/lib/restTimer.ts` rest timer state + alerts (outside React), `src/components/RestBar.tsx` its bar.
 - `src/lib/training.ts` set schemes, warm-ups, plates. `src/lib/backup.ts` RJ Program import + JSON backup.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.
 - `src/data/exercises.ts` built-in library (~110 so far), `src/data/rjProgram.ts` RJ Program for imports.

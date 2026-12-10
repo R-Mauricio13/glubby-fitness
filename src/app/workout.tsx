@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconClose } from '@/components/icons';
+import { RestBar } from '@/components/RestBar';
 import { Btn, Card, ConfirmBtn, Row, Sheet, Toggle, Txt } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
+import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
 import { fmtDuration, fw } from '@/lib/util';
@@ -51,6 +53,7 @@ export default function Workout() {
 
   const finish = async () => {
     await finishSession(db, session.id, caption.trim(), share);
+    stopRest(db);
     bump(); router.back();
   };
 
@@ -123,10 +126,11 @@ export default function Workout() {
             <Toggle value={share} onChange={setShare} />
           </Row>
           <Btn kind="primary" title="Finish workout" onPress={finish} disabled={!logged.length} />
-          <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); bump(); router.back(); }} />
+          <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
         </ScrollView>
       </ScrollView>
 
+      <RestBar ex={items[idx]?.ex ?? null} />
       <Row style={{ paddingHorizontal: 18, paddingBottom: 8 }}>
         <Btn title="Back" onPress={() => go(idx - 1)} disabled={idx === 0} style={{ flex: 1 }} />
         <Btn kind="primary" style={{ flex: 1 }}

@@ -5,10 +5,14 @@ import { uid } from './util';
 
 const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
 
+// About this phone or this moment (a running rest, permissions already asked for): not worth carrying to another phone.
+const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked']);
+
 /** Everything on this phone as one JSON document. */
 export async function exportBackup(db: SQLiteDatabase) {
   const tables: Record<string, unknown[]> = {};
   for (const t of TABLES) tables[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
+  tables.settings = (tables.settings as { key: string }[]).filter(r => !LOCAL_SETTINGS.has(r.key));
   return JSON.stringify({ format: 'glubby-backup', version: 1, exportedAt: Date.now(), tables });
 }
 
