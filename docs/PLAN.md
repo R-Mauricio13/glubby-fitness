@@ -29,7 +29,12 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Workout duration + total volume on the review page (needed for posts)
 - [x] Set `expo.version` to match the release (0.1.0)
 - [x] Live testing with Expo Go + `scripts/live.mjs` auto-pull from the `live` branch (`docs/LIVE-TESTING.md`)
-- [ ] RJ: first live-testing run on his phone (setup in `docs/LIVE-TESTING.md`)
+- [x] RJ: first live-testing run on his phone
+- [x] Tab bar and screen bottoms clear of Android's navigation bar (safe-area insets)
+- [x] Speed: data version out of the app context (no app-wide re-render per write), hidden screens refetch only when
+      shown, no reload on workout swipes, React Compiler on
+- [x] Warm-ups per exercise (any scheme, off by default, 50/80 preset); sets × reps default 3 × 10; "+ Add a set" in workouts
+- [ ] RJ: confirm on his phone that it feels faster (also try `--no-dev --minify`, see LIVE-TESTING)
 
 ## Phase 1b · Accounts and sync
 - [ ] RJ creates a free Supabase project; app reads URL + anon key from app config

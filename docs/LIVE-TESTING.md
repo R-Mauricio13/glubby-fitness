@@ -41,6 +41,8 @@ node scripts/live.mjs --branch live
 - **"You have local edits"**: you changed files in the folder. Run `git stash` to set them aside.
 
 ## Good to know
+- Expo Go runs a **development build of the JavaScript**, which is slower than the APK. To feel the real speed, run
+  `node scripts/live.mjs --branch live --no-dev --minify` (changes still arrive, but red error screens are less detailed).
 - Expo Go is a separate app from the Glubby Fitness APK, so it has **its own data**. Import your backup there
   too (Profile → Import) if you want your real history.
 - Red error screens in Expo Go are useful: screenshot them and send them to Claude.

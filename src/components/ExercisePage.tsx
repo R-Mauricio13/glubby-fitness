@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
+import { deleteSet, lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
-import { slotsFor, warmups, type Scheme } from '@/lib/training';
+import { slotsFor, warmupSets, type Scheme } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
 import { IconNote, IconSwap } from './icons';
 import { PlateLine } from './Plates';
 import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
 
+const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
+
 type Vals = Record<number, { w: string; r: string }>;
 
 /** One exercise in a workout: note, warm-ups, then each working set as weight × reps. */
-export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemove }: {
+export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemove, onScheme, onLogged }: {
   seId: string; sessionId: string; ex: Exercise; scheme: Scheme; sets: SetRow[];
   onSwap: () => void; onRemove: () => void;
+  /** Save today's layout (a set added or removed). */
+  onScheme: (s: Scheme) => void;
+  /** How many sets have reps, so the workout's progress bar can update without reloading everything. */
+  onLogged: (seId: string, n: number) => void;
 }) {
   const { db, unit, theme: t, bump } = useApp();
   const slots = slotsFor(scheme);
@@ -26,13 +32,14 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
   const setup = plateSetupOf(ex);
   const step = stepOf(unit);
 
-  // Start each weight from last time once history has loaded.
+  // Start each weight from last time once history has loaded (once per page).
   useEffect(() => {
     if (!last || prefilled.current) return;
     prefilled.current = true;
+    const all = slotsFor(scheme);
     setVals(v => {
       const next = { ...v };
-      for (const s of slots) {
+      for (const s of all) {
         if (next[s.index]?.w) continue;
         const prev = last.find(x => x.set_index === s.index) ?? last.find(x => x.kind === s.kind);
         if (prev?.weight != null) next[s.index] = { w: fw(prev.weight), r: next[s.index]?.r ?? '' };
@@ -41,8 +48,7 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
         next[1] = { w: fw(roundTo(+next[0].w * scheme.backPct / 100, step)), r: next[1]?.r ?? '' };
       return next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [last]);
+  }, [last, scheme, step]);
 
   const write = (index: number, kind: string, w: string, r: string) =>
     upsertSet(db, seId, index, kind, w === '' ? null : +w, r === '' ? null : Math.round(+r));
@@ -59,10 +65,26 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
     }
     if (scheme.type === 'topback' && index === 1 && field === 'w') backEdited.current = true;
     setVals(next);
+    if (field === 'r' && (+value > 0) !== (+(v[index]?.r ?? 0) > 0)) onLogged(seId, countLogged(next));
   };
 
-  const top = +(vals[0]?.w || 0);
+  const addSet = () => onScheme({ ...scheme, extra: (scheme.extra ?? 0) + 1 });
+  const removeSet = async (index: number) => {
+    await deleteSet(db, seId, index);
+    const next = { ...vals };
+    delete next[index];
+    setVals(next);
+    onLogged(seId, countLogged(next));
+    onScheme({ ...scheme, extra: Math.max(0, (scheme.extra ?? 0) - 1) });
+  };
+
+  const first = +(vals[0]?.w || 0);
   const plates = !!ex.uses_plates;
+  const hasWarm = warmupSets(scheme, 1, unit).length > 0;
+  const warm = warmupSets(scheme, first, unit);
+  const platesToggle = (
+    <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+  );
 
   return (
     <View style={{ gap: 12 }}>
@@ -100,13 +122,13 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
         <Btn small kind="ghost" title="Remove from today" onPress={onRemove} />
       </Row>
 
-      {scheme.type === 'topback' ? (
+      {hasWarm ? (
         <Card style={{ gap: 6 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Txt k="label">Warm-up · from your top set</Txt>
-            <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+            <Txt k="label">Warm-up · from your {scheme.type === 'topback' ? 'top set' : 'first set'}</Txt>
+            {platesToggle}
           </Row>
-          {top > 0 ? warmups(top, unit).map((w, i) => (
+          {warm.length ? warm.map((w, i) => (
             <View key={i} style={{ gap: 2, borderTopWidth: i ? 1 : 0, borderColor: t.line, paddingTop: i ? 8 : 0 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt k="dim" num>W{i + 1} · {w.pct}%</Txt>
@@ -115,12 +137,10 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
               </Row>
               {plates ? <PlateLine total={w.weight} setup={setup} /> : null}
             </View>
-          )) : <Txt k="dim">Enter your top set weight below and your warm-ups fill in here.</Txt>}
+          )) : <Txt k="dim">Enter your {scheme.type === 'topback' ? 'top set' : 'first set'} weight below and your warm-ups fill in here.</Txt>}
         </Card>
       ) : (
-        <Row style={{ justifyContent: 'flex-end' }}>
-          <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
-        </Row>
+        <Row style={{ justifyContent: 'flex-end' }}>{platesToggle}</Row>
       )}
 
       {slots.map(s => {
@@ -130,7 +150,8 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
           <Card key={s.index} style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt k="label">{s.label}{s.target && scheme.type !== 'topback' ? ` · ${s.target}` : ''}</Txt>
-              <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>
+              {s.extra ? <Btn small kind="ghost" title="Remove" onPress={() => removeSet(s.index)} />
+                : <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>}
             </Row>
             <Row>
               <Stepper value={v.w} onChange={x => change(s.index, 'w', x)} step={step} unit={unit} accent />
@@ -142,7 +163,8 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
           </Card>
         );
       })}
-      <Txt k="small" style={[NUM]}>Sets without reps count as skipped.</Txt>
+      <Btn title="+ Add a set" onPress={addSet} />
+      <Txt k="small" style={[NUM]}>Added sets are for today only. Sets without reps count as skipped.</Txt>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
 import { themeOf, type Theme } from '@/theme/themes';
 import type { Unit } from './util';
@@ -24,7 +25,8 @@ type Ctx = {
   unit: Unit; setUnit: (u: Unit) => void;
   themeId: string; theme: Theme; setTheme: (id: string) => void;
   home: HomeCard[]; setHome: (h: HomeCard[]) => void;
-  version: number; bump: () => void;
+  /** Call after a write: screens re-run their queries (hidden ones when they're shown again). */
+  bump: () => void;
 };
 const AppCtx = createContext<Ctx | null>(null);
 
@@ -34,7 +36,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitS] = useState<Unit>('lb');
   const [themeId, setThemeS] = useState('ice');
   const [home, setHomeS] = useState<HomeCard[]>(DEFAULT_HOME);
-  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -48,13 +49,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })();
   }, [db]);
 
-  const bump = useCallback(() => setVersion(v => v + 1), []);
+  // The data version is NOT in this context: a write must not re-render every themed component.
   const value = useMemo<Ctx>(() => ({
-    db, unit, themeId, theme: themeOf(themeId), home, version, bump,
+    db, unit, themeId, theme: themeOf(themeId), home, bump: bumpData,
     setUnit: u => { setUnitS(u); setSetting(db, 'unit', u); },
     setTheme: id => { setThemeS(id); setSetting(db, 'theme', id); },
     setHome: h => { setHomeS(h); setSetting(db, 'home', h); },
-  }), [db, unit, themeId, home, version, bump]);
+  }), [db, unit, themeId, home]);
 
   if (!ready) return null;
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
@@ -67,15 +68,38 @@ export function useApp() {
 }
 export const useTheme = () => useApp().theme;
 
-/** Runs a query and re-runs it whenever any screen writes (bump) or the deps change. */
+/* ---------- data version: a tiny external store, so only useData listens to it ---------- */
+let dataVersion = 0;
+const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const getVersion = () => dataVersion;
+function bumpData() {
+  dataVersion++;
+  listeners.forEach(l => l());
+}
+
+const sameDeps = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+
+/**
+ * Runs a query, and re-runs it after any write (bump) or when the deps change.
+ * Screens that are mounted but hidden (other tabs, screens under the workout) wait and catch up when shown.
+ */
 export function useData<T>(fn: (db: SQLiteDatabase) => Promise<T>, deps: unknown[] = []): T | undefined {
-  const { db, version } = useApp();
+  const { db } = useApp();
+  const version = useSyncExternalStore(subscribe, getVersion);
+  const focused = useIsFocused();
   const [data, setData] = useState<T>();
+  const last = useRef<{ v: number; deps: unknown[] } | null>(null);
+  const req = useRef(0);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
   useEffect(() => {
-    let live = true;
-    fn(db).then(d => { if (live) setData(d); });
-    return () => { live = false; };
+    if (last.current && last.current.v === version && sameDeps(last.current.deps, deps)) return; // up to date
+    if (!focused && last.current) return; // hidden: catch up when shown
+    last.current = { v: version, deps };
+    const my = ++req.current;
+    fn(db).then(d => { if (alive.current && my === req.current) setData(d); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, version, ...deps]);
+  }, [db, version, focused, ...deps]);
   return data;
 }

@@ -63,3 +63,11 @@ Add new decisions at the bottom of the right section with the date; never silent
   `scripts/live.mjs` pulls the `live` branch every 8 s so Claude's pushes reach the phone in seconds.
   If we add a native library Expo Go lacks, switch to a dev build (`expo-dev-client`, separate package id) built once in Actions.
 - **Day-to-day work goes to the `live` branch**; `main` gets merged only when RJ wants an APK (pushing to main builds one).
+
+## 2026-12-10 · Sets, warm-ups and speed (RJ, after first phone run)
+- **Warm-ups are per exercise and off by default**, any scheme; a % of the first working set × reps. Old schemes
+  without a `warmups` field keep 50/80 on top + backdown so imported RJ Program data doesn't change.
+- **New exercises default to 3 × 10 straight sets** (was top + backdown for barbell work). Not everyone trains that way.
+- **"+ Add a set" in the logger is for that workout only** (`extra` on the session's scheme copy); the program is unchanged.
+- **Speed**: writes bump an external data version that only `useData` listens to; hidden screens catch up on focus.
+  React Compiler is on (`experiments.reactCompiler`).

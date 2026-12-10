@@ -31,7 +31,8 @@
     ],
     "scheme": "glubby",
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "reactCompiler": true
     },
     "backgroundColor": "#0b0c0e",
     "splash": {

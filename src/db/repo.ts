@@ -212,6 +212,11 @@ export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseI
   if (permanent && se.program_exercise_id)
     await db.runAsync('UPDATE program_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.program_exercise_id);
 }
+/** Change today's layout only (e.g. a set added mid-workout); the program is untouched. */
+export const updateSessionScheme = (db: DB, seId: string, scheme: Scheme) =>
+  db.runAsync('UPDATE session_exercises SET scheme = ?, updated_at = ? WHERE id = ?', JSON.stringify(scheme), now(), seId);
+export const deleteSet = (db: DB, seId: string, index: number) =>
+  db.runAsync('UPDATE session_sets SET deleted = 1, updated_at = ? WHERE id = ?', now(), `${seId}:${index}`);
 export const removeSessionExercise = (db: DB, id: string) =>
   db.runAsync('UPDATE session_exercises SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 

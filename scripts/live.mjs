@@ -47,6 +47,12 @@ const tryGit = (...a) => {
 const lockFile = join(root, 'package-lock.json');
 const stampFile = join(root, 'node_modules', '.live-lock-hash');
 const lockHash = () => createHash('sha1').update(readFileSync(lockFile)).digest('hex');
+// Metro reads these only at startup (e.g. turning on React Compiler), so a change needs a restart.
+const configHash = () => {
+  const h = createHash('sha1');
+  for (const f of ['app.json', 'babel.config.js', 'metro.config.js']) if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
+  return h.digest('hex');
+};
 
 function ensureDeps() {
   const want = lockHash();
@@ -100,11 +106,12 @@ function pullOnce(b) {
 
 // ---------- expo ----------
 let expo = null;
-function startExpo() {
-  const a = ['expo', 'start', '--go', ...expoArgs];
-  log(`Starting: npx ${a.join(' ')}`);
+function startExpo(more = []) {
+  const a = ['start', '--go', ...expoArgs, ...more.filter(x => !expoArgs.includes(x))];
+  log(`Starting: expo ${a.join(' ')}`);
   log('On the phone: open Expo Go and scan the QR code below.');
-  expo = spawn(isWin ? 'npx.cmd' : 'npx', a, { cwd: root, stdio: 'inherit', shell: isWin });
+  // Run Expo's CLI with Node directly (not through npx) so stop signals reach it on every OS.
+  expo = spawn(process.execPath, [join(root, 'node_modules', 'expo', 'bin', 'cli'), ...a], { cwd: root, stdio: 'inherit' });
   expo.on('exit', (code, signal) => {
     if (restarting) return;
     log(`Dev server stopped (${signal ?? code}).`);
@@ -113,15 +120,17 @@ function startExpo() {
 }
 
 let restarting = false;
-async function restartExpo() {
+async function restartExpo(more = []) {
   restarting = true;
+  const old = expo;
   await new Promise((resolve) => {
-    expo.once('exit', resolve);
-    expo.kill('SIGINT');
+    const force = setTimeout(() => old.kill('SIGKILL'), 8000);
+    old.once('exit', () => { clearTimeout(force); resolve(); });
+    old.kill('SIGTERM');
   });
   restarting = false;
   ensureDeps();
-  startExpo();
+  startExpo(more);
 }
 
 // ---------- main ----------
@@ -152,9 +161,15 @@ if (pull) {
     busy = true;
     try {
       const before = existsSync(stampFile) ? readFileSync(stampFile, 'utf8') : '';
-      if (pullOnce(branch) && lockHash() !== before) {
-        log('Dependencies changed: reinstalling and restarting the dev server...');
-        await restartExpo();
+      const configBefore = configHash();
+      if (pullOnce(branch)) {
+        if (lockHash() !== before) {
+          log('Dependencies changed: reinstalling and restarting the dev server...');
+          await restartExpo();
+        } else if (configHash() !== configBefore) {
+          log('App config changed: restarting the dev server with a clean cache...');
+          await restartExpo(['--clear']);
+        }
       }
     } catch (e) {
       log(`Auto-pull error: ${e.message}`);

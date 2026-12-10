@@ -12,6 +12,12 @@ Update this at the end of every session: what changed, where things stand, what 
   remote: a pushed commit was pulled and Metro built the Android bundle. Not yet tried on RJ's phone.
 - RJ got live testing working. First fix from his phone: tab bar sat under Android's navigation bar (fixed
   `height: 64` overrode the bottom inset). Tab bar and `Screen` now add `useSafeAreaInsets().bottom`.
+- Then RJ asked for speed + flexible sets. Done (see PLAN/DECISIONS): data version out of context, focus-aware
+  `useData`, no reload per workout swipe, React Compiler on (verified: screens compile, memo caches in the bundle);
+  per-exercise warm-ups (off by default), 3 × 10 default, "+ Add a set" in workouts (today only).
+  Browser click-through passed (program → exercise with warm-ups → workout → add/remove set → review).
+- `live.mjs` now runs Expo's CLI with Node directly (Ctrl+C via npx didn't reach Expo) and restarts with `--clear`
+  when app.json/babel/metro config changes. RJ's running copy is the old script: he restarts it once by hand.
 - New workflow: Claude pushes to the **`live`** branch (no APK build); `main` only when RJ wants an APK.
 
 ### Earlier (2026-12-09 → 12-10)
@@ -19,8 +25,8 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Released v0.1.0**: https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0 (RJ has it installed).
 
 ## Next session, start here
-1. Check whether RJ got live testing running (`docs/LIVE-TESTING.md`). Likely snags: Expo Go version vs SDK 58
-   (get it from expo.dev/go), Wi-Fi isolation (`--tunnel`), Windows firewall.
+1. Ask RJ whether the app feels faster on his phone and whether the new sets / warm-ups setup fits. Live testing
+   works for him (`docs/LIVE-TESTING.md`); snags to remember: Expo Go vs SDK 58 (expo.dev/go), `--tunnel`, firewall.
 2. Ask RJ how v0.1.0 / the Expo Go run behaves and fix what broke. Crashes and import problems before features.
    Push fixes to `live`; he sees them in seconds.
 3. Then pick next work with RJ from `docs/PLAN.md` → "Phase 1a · still to do", or start phase 1b

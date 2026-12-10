@@ -76,7 +76,7 @@ to the feed.
 | Area | Decision |
 | --- | --- |
 | Program shape | Days, each a fixed list of exercises (no per-slot variation lists) |
-| Set schemes | Top set + backdown %, straight sets, or custom: the user defines each set's reps and weight or % |
+| Set schemes | Sets × reps (default for new exercises: 3 × 10, optional rep range), top set + backdown %, or custom: the user defines each set's reps. In a workout, "+ Add a set" adds extra sets for that day only |
 | What's next | User picks: rotation (next unfinished day, then the next week) or fixed weekdays with reminders |
 | Exercise library | About 200 built-in exercises tagged by muscle and equipment, searchable, plus the user's own custom exercises |
 | Equipment tag | Barbell, Smith and plate-loaded equipment turns the Plates switch on automatically |
@@ -94,7 +94,7 @@ Five features carry over from the RJ Program web app, two are new, and the found
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Plate calculator and plate visuals | Carried over | Calculator, per-set plate drawings, per-exercise Plates switch, plates pop-ups in Progress and History |
-| Warm-up calculator | Carried over | 50% × 8 and 80% × 2–4 from the top set, with plates; applies to the top set + backdown scheme |
+| Warm-up calculator | Carried over, now per exercise | Set in the program builder for any scheme: each warm-up is a % of the first working set × reps, with plates. Off for new exercises; one tap fills in 50% × 8, 80% × 2–4. Exercises saved before this change keep 50/80 on top + backdown |
 | Color themes | Carried over | All 12 themes |
 | Excel export | Carried over, generalized | One consistent template built from each user's own program: a tab per day, a block per week, set columns in order |
 | Rest timer | New | Starts when a set is logged; vibration and notification when done, even with the screen off |

@@ -1,12 +1,24 @@
 import { roundTo, stepOf, type Unit } from './util';
 
-/** How an exercise's working sets are laid out. Stored as JSON on program and session exercises. */
-export type Scheme =
+/** A warm-up set: a % of the first working set's weight, for some reps ("8", "2–4"). */
+export type Warmup = { pct: number; reps: string };
+
+/**
+ * How an exercise's sets are laid out. Stored as JSON on program and session exercises.
+ * `warmups`: missing means "the old default" (50/80% for top + backdown, none otherwise), so older data keeps
+ * what it had; new exercises always save it, usually as []. `extra`: sets added during one workout (session only).
+ */
+export type Scheme = { warmups?: Warmup[]; extra?: number } & (
   | { type: 'topback'; backPct: number }
   | { type: 'straight'; sets: number; repsLo: number; repsHi: number }
-  | { type: 'custom'; sets: { reps: string; label?: string }[] };
+  | { type: 'custom'; sets: { reps: string; label?: string }[] }
+);
 
-export const DEFAULT_SCHEME: Scheme = { type: 'straight', sets: 3, repsLo: 8, repsHi: 12 };
+/** New exercises: 3 × 10, no warm-ups. */
+export const DEFAULT_SCHEME: Scheme = { type: 'straight', sets: 3, repsLo: 10, repsHi: 10, warmups: [] };
+
+export const SUGGESTED_WARMUPS: Warmup[] = [{ pct: 50, reps: '8' }, { pct: 80, reps: '2–4' }];
+export const warmupsOf = (s: Scheme): Warmup[] => s.warmups ?? (s.type === 'topback' ? SUGGESTED_WARMUPS : []);
 
 export const parseScheme = (s: string | null | undefined): Scheme => {
   try {
@@ -16,10 +28,20 @@ export const parseScheme = (s: string | null | undefined): Scheme => {
   return DEFAULT_SCHEME;
 };
 
-export type SetSlot = { index: number; kind: 'top' | 'back' | 'work'; label: string; target: string };
+export type SetSlot = { index: number; kind: 'top' | 'back' | 'work'; label: string; target: string; extra?: boolean };
 
-/** The working sets a scheme asks for, in order. */
+const repsText = (lo: number, hi: number) => (hi > lo ? `${lo}–${hi}` : `${lo}`);
+
+/** The working sets a scheme asks for, in order, plus any sets added today. */
 export function slotsFor(s: Scheme): SetSlot[] {
+  const main = mainSlots(s);
+  const extraTarget = s.type === 'straight' ? `${repsText(s.repsLo, s.repsHi)} reps` : '';
+  for (let i = 0; i < (s.extra ?? 0); i++)
+    main.push({ index: main.length, kind: 'work', label: `Set ${main.length + 1}`, target: extraTarget, extra: true });
+  return main;
+}
+
+function mainSlots(s: Scheme): SetSlot[] {
   if (s.type === 'topback')
     return [
       { index: 0, kind: 'top', label: 'Top set', target: '100%' },
@@ -27,23 +49,22 @@ export function slotsFor(s: Scheme): SetSlot[] {
     ];
   if (s.type === 'straight')
     return Array.from({ length: Math.max(1, s.sets) }, (_, i) => ({
-      index: i, kind: 'work' as const, label: `Set ${i + 1}`, target: `${s.repsLo}–${s.repsHi} reps`,
+      index: i, kind: 'work' as const, label: `Set ${i + 1}`, target: `${repsText(s.repsLo, s.repsHi)} reps`,
     }));
   return s.sets.map((x, i) => ({ index: i, kind: 'work' as const, label: x.label || `Set ${i + 1}`, target: x.reps ? `${x.reps} reps` : '' }));
 }
 
-export const schemeSummary = (s: Scheme) =>
-  s.type === 'topback' ? `Top set + ${s.backPct}% backdown`
-  : s.type === 'straight' ? `${s.sets} × ${s.repsLo}–${s.repsHi}`
-  : `${s.sets.length} custom sets`;
+export function schemeSummary(s: Scheme) {
+  const sets = s.type === 'topback' ? `Top set + ${s.backPct}% backdown`
+    : s.type === 'straight' ? `${s.sets} × ${repsText(s.repsLo, s.repsHi)}`
+    : `${s.sets.length} custom sets`;
+  const w = warmupsOf(s).length;
+  return w ? `${sets} · ${w} warm-up${w > 1 ? 's' : ''}` : sets;
+}
 
-export const warmups = (top: number, unit: Unit) =>
-  top > 0
-    ? [
-        { pct: 50, weight: roundTo(top * 0.5, stepOf(unit)), reps: '8' },
-        { pct: 80, weight: roundTo(top * 0.8, stepOf(unit)), reps: '2–4' },
-      ]
-    : [];
+/** Warm-up weights worked out from the first working set's weight. */
+export const warmupSets = (s: Scheme, first: number, unit: Unit) =>
+  first > 0 ? warmupsOf(s).map(w => ({ ...w, weight: roundTo(first * w.pct / 100, stepOf(unit)) })) : [];
 
 /* ---------- plates ---------- */
 export type PlateSetup = { base: number; both: boolean };

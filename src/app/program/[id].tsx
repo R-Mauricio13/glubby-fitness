@@ -91,7 +91,7 @@ export default function ProgramScreen() {
 
       <ExercisePicker open={!!pickFor} onClose={() => setPickFor(null)} onPick={ex => {
         const dayId = pickFor!; setPickFor(null);
-        setScheme({ dayId, exId: ex.id, name: ex.name, initial: ex.equipment === 'cable' || ex.equipment === 'dumbbell' ? DEFAULT_SCHEME : { type: 'topback', backPct: 85 } });
+        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME });
       }} />
       <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme} onClose={() => setScheme(null)} initial={scheme?.initial} title={scheme?.name ?? ''}
         onSave={s => {

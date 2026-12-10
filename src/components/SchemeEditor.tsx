@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { DEFAULT_SCHEME, type Scheme } from '@/lib/training';
+import { DEFAULT_SCHEME, SUGGESTED_WARMUPS, warmupsOf, type Scheme } from '@/lib/training';
 import { Btn, Field, Row, Seg, Sheet, Txt } from './ui';
 
-/** Edit how an exercise's working sets are laid out. */
+type WarmRow = { pct: string; reps: string };
+
+/** Edit how an exercise's sets are laid out, and its warm-ups. */
 export function SchemeEditor({ open, onClose, initial, onSave, title }: {
   open: boolean; onClose: () => void; initial?: Scheme; onSave: (s: Scheme) => void; title: string;
 }) {
@@ -12,38 +14,44 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
   const [type, setType] = useState<Scheme['type']>(s0.type);
   const [backPct, setBackPct] = useState(s0.type === 'topback' ? String(s0.backPct) : '85');
   const [sets, setSets] = useState(s0.type === 'straight' ? String(s0.sets) : '3');
-  const [lo, setLo] = useState(s0.type === 'straight' ? String(s0.repsLo) : '8');
-  const [hi, setHi] = useState(s0.type === 'straight' ? String(s0.repsHi) : '12');
-  const [custom, setCustom] = useState<string[]>(s0.type === 'custom' ? s0.sets.map(x => x.reps) : ['8', '8', '8']);
+  const [reps, setReps] = useState(s0.type === 'straight' ? String(s0.repsLo) : '10');
+  const [upTo, setUpTo] = useState(s0.type === 'straight' && s0.repsHi > s0.repsLo ? String(s0.repsHi) : '');
+  const [custom, setCustom] = useState<string[]>(s0.type === 'custom' ? s0.sets.map(x => x.reps) : ['10', '10', '10']);
+  const [warm, setWarm] = useState<WarmRow[]>(warmupsOf(s0).map(w => ({ pct: String(w.pct), reps: w.reps })));
 
   const save = () => {
     const n = (v: string, d: number) => Math.max(1, Math.round(+v || d));
-    onSave(type === 'topback' ? { type, backPct: Math.min(100, n(backPct, 85)) }
-      : type === 'straight' ? { type, sets: n(sets, 3), repsLo: n(lo, 8), repsHi: Math.max(n(lo, 8), n(hi, 12)) }
-      : { type, sets: custom.map(r => ({ reps: r.trim() })) });
+    const warmups = warm
+      .map(w => ({ pct: Math.min(100, Math.max(1, Math.round(+w.pct || 0))), reps: w.reps.trim(), ok: +w.pct > 0 }))
+      .filter(w => w.ok)
+      .map(({ pct, reps: r }) => ({ pct, reps: r }));
+    const lo = n(reps, 10);
+    onSave(type === 'topback' ? { type, backPct: Math.min(100, n(backPct, 85)), warmups }
+      : type === 'straight' ? { type, sets: n(sets, 3), repsLo: lo, repsHi: upTo.trim() ? Math.max(lo, n(upTo, lo)) : lo, warmups }
+      : { type, sets: custom.map(r => ({ reps: r.trim() })), warmups });
   };
 
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <Seg value={type} onChange={setType} options={[{ v: 'topback', label: 'Top + backdown' }, { v: 'straight', label: 'Straight' }, { v: 'custom', label: 'Custom' }]} />
+      <Seg value={type} onChange={setType} options={[{ v: 'straight', label: 'Sets × reps' }, { v: 'topback', label: 'Top + backdown' }, { v: 'custom', label: 'Custom' }]} />
       {type === 'topback' ? (
         <View style={{ gap: 6 }}>
-          <Txt k="mute">One heavy top set, then a backdown at a % of it. Warm-ups are suggested from the top set.</Txt>
+          <Txt k="mute">One heavy top set, then a backdown at a % of it.</Txt>
           <Txt k="label">Backdown %</Txt>
           <Field value={backPct} onChangeText={setBackPct} keyboardType="number-pad" />
         </View>
       ) : type === 'straight' ? (
         <View style={{ gap: 6 }}>
-          <Txt k="mute">Same weight for every set, aiming for a rep range.</Txt>
+          <Txt k="mute">Same target for every set, like 3 × 10. Add a range if you like, like 8 to 12.</Txt>
           <Row>
             <View style={{ flex: 1, gap: 4 }}><Txt k="label">Sets</Txt><Field value={sets} onChangeText={setSets} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Reps from</Txt><Field value={lo} onChangeText={setLo} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1, gap: 4 }}><Txt k="label">to</Txt><Field value={hi} onChangeText={setHi} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Reps</Txt><Field value={reps} onChangeText={setReps} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Up to</Txt><Field value={upTo} onChangeText={setUpTo} keyboardType="number-pad" placeholder="optional" /></View>
           </Row>
         </View>
       ) : (
         <View style={{ gap: 6 }}>
-          <Txt k="mute">Define each set yourself, e.g. 12, 10, 8 or “AMRAP”.</Txt>
+          <Txt k="mute">Set each one yourself, like 12, 10, 8 or “AMRAP”.</Txt>
           {custom.map((r, i) => (
             <Row key={i}>
               <Txt k="label" style={{ width: 52 }}>Set {i + 1}</Txt>
@@ -51,9 +59,34 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
               <Btn small title="Remove" onPress={() => setCustom(custom.filter((_, j) => j !== i))} disabled={custom.length < 2} />
             </Row>
           ))}
-          <Btn small title="+ Add a set" onPress={() => setCustom([...custom, custom[custom.length - 1] ?? '8'])} />
+          <Btn small title="+ Add a set" onPress={() => setCustom([...custom, custom[custom.length - 1] ?? '10'])} />
         </View>
       )}
+
+      <View style={{ gap: 6, marginTop: 6 }}>
+        <Txt k="label">Warm-ups</Txt>
+        <Txt k="mute">
+          {warm.length
+            ? `Each is a % of your ${type === 'topback' ? 'top set' : 'first set'}, worked out in the workout.`
+            : 'None. Add some if you warm up on this exercise.'}
+        </Txt>
+        {warm.map((w, i) => (
+          <Row key={i}>
+            <Txt k="label" style={{ width: 28 }}>W{i + 1}</Txt>
+            <Field value={w.pct} onChangeText={v => setWarm(warm.map((x, j) => (j === i ? { ...x, pct: v } : x)))} keyboardType="number-pad" placeholder="%" style={{ flex: 1 }} />
+            <Txt k="mute">% ×</Txt>
+            <Field value={w.reps} onChangeText={v => setWarm(warm.map((x, j) => (j === i ? { ...x, reps: v } : x)))} placeholder="reps" style={{ flex: 1 }} />
+            <Btn small title="Remove" onPress={() => setWarm(warm.filter((_, j) => j !== i))} />
+          </Row>
+        ))}
+        <Row>
+          <Btn small title="+ Add warm-up" style={{ flex: 1 }}
+            onPress={() => setWarm([...warm, warm.length ? { pct: String(Math.min(95, +warm[warm.length - 1].pct + 20 || 60)), reps: '3' } : { pct: '50', reps: '8' }])} />
+          {!warm.length ? (
+            <Btn small title="50% × 8, 80% × 2–4" style={{ flex: 1 }} onPress={() => setWarm(SUGGESTED_WARMUPS.map(w => ({ pct: String(w.pct), reps: w.reps })))} />
+          ) : null}
+        </Row>
+      </View>
       <Btn kind="primary" title="Save" onPress={save} />
     </Sheet>
   );

@@ -8,20 +8,22 @@ import { IconClose } from '@/components/icons';
 import { Btn, Card, ConfirmBtn, Row, Sheet, Toggle, Txt } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
-  type Exercise, type SessionExercise,
+  updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
-import { DEFAULT_SCHEME, type Scheme } from '@/lib/training';
+import { DEFAULT_SCHEME } from '@/lib/training';
 import { fw } from '@/lib/util';
-
-const defaultSchemeFor = (ex: Exercise): Scheme =>
-  ex.equipment === 'cable' || ex.equipment === 'dumbbell' || ex.equipment === 'bodyweight' ? DEFAULT_SCHEME : { type: 'topback', backPct: 85 };
 
 export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db, bump, theme: t } = useApp();
   const { width } = useWindowDimensions();
-  const data = useData(d => getSessionFull(d, id), [id]);
+  // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
+  const [rev, setRev] = useState(0);
+  const reload = () => setRev(r => r + 1);
+  const data = useData(d => getSessionFull(d, id), [id, rev]);
+  // Sets with reps per exercise (keyed by slot + exercise, so a swap starts fresh) as you type, so the progress bar is live without a reload.
+  const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [idx, setIdx] = useState(0);
   const [picking, setPicking] = useState<'add' | SessionExercise | null>(null);
@@ -36,9 +38,11 @@ export default function Workout() {
   const go = (i: number) => {
     const j = Math.max(0, Math.min(pages - 1, i));
     pager.current?.scrollTo({ x: j * width, animated: true });
-    setIdx(j); bump(); // refresh logged/skipped state for the bar and review
+    setIdx(j);
+    if (j === pages - 1) reload(); // the review page lists what was logged
   };
-  const logged = items.filter(it => it.sets.some(s => (s.reps ?? 0) > 0));
+  const isLogged = (it: (typeof items)[number]) => (loggedNow[`${it.se.id}:${it.ex.id}`] ?? it.sets.filter(s => (s.reps ?? 0) > 0).length) > 0;
+  const logged = items.filter(isLogged);
   const reviewIdx = pages - 1;
 
   const finish = async () => {
@@ -59,18 +63,23 @@ export default function Workout() {
         {Array.from({ length: pages }, (_, i) => (
           <Pressable key={i} onPress={() => go(i)} style={{ flex: 1, height: 20, justifyContent: 'center' }} accessibilityLabel={`Go to page ${i + 1}`}>
             <View style={{ height: i === idx ? 6 : 4, borderRadius: 3,
-              backgroundColor: i === idx ? t.acc : i < items.length && items[i].sets.some(s => (s.reps ?? 0) > 0) ? t.acc + '88' : t.line }} />
+              backgroundColor: i === idx ? t.acc : i < items.length && isLogged(items[i]) ? t.acc + '88' : t.line }} />
           </Pressable>
         ))}
       </Row>
 
       <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        onMomentumScrollEnd={e => { setIdx(Math.round(e.nativeEvent.contentOffset.x / width)); bump(); }} style={{ flex: 1 }}>
+        onMomentumScrollEnd={e => {
+          const j = Math.round(e.nativeEvent.contentOffset.x / width);
+          if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
+        }} style={{ flex: 1 }}>
         {items.map(it => (
           <ScrollView key={`${it.se.id}:${it.ex.id}`} style={{ width }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
             <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} scheme={it.scheme} sets={it.sets}
               onSwap={() => setPicking(it.se)}
-              onRemove={async () => { await removeSessionExercise(db, it.se.id); bump(); }} />
+              onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
+              onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
+              onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
           </ScrollView>
         ))}
         {quick ? (
@@ -115,12 +124,12 @@ export default function Workout() {
       <ExercisePicker open={picking != null} onClose={() => setPicking(null)} title={picking === 'add' ? 'Add an exercise' : 'Swap for…'}
         onPick={async ex => {
           const p = picking; setPicking(null);
-          if (p === 'add') { await addSessionExercise(db, session.id, ex.id, defaultSchemeFor(ex)); bump(); return; }
+          if (p === 'add') { await addSessionExercise(db, session.id, ex.id, DEFAULT_SCHEME); reload(); return; }
           if (p && p.program_exercise_id) setSwapChoice({ se: p, ex });
-          else if (p) { await swapSessionExercise(db, p, ex.id, false); bump(); }
+          else if (p) { await swapSessionExercise(db, p, ex.id, false); reload(); }
         }} />
       <Sheet open={!!swapChoice} onClose={() => setSwapChoice(null)} title={`Swap to ${swapChoice?.ex.name ?? ''}`}>
-        <Btn kind="primary" title="Just today" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, false); bump(); }} />
+        <Btn kind="primary" title="Just today" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, false); reload(); }} />
         <Btn title="Make it permanent in the program" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, true); bump(); }} />
       </Sheet>
     </SafeAreaView>
