@@ -1,24 +1,23 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import {
-  Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
-  useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  cancelAnimation, Easing, interpolate, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/lib/store';
 import { alpha } from '@/theme/themes';
 
 export const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
 
-const NATIVE = Platform.OS !== 'web'; // the browser has no native animation driver
-
-/** An animated number that glides to `to` whenever it changes. */
-function useGlide(to: number, useNativeDriver: boolean) {
-  const [v] = useState(() => new Animated.Value(to));
-  useEffect(() => {
-    const a = Animated.timing(v, { toValue: to, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver });
-    a.start();
-    return () => a.stop();
-  }, [v, to, useNativeDriver]);
+/** A number that glides to `to` whenever it changes. */
+function useGlide(to: number) {
+  const v = useSharedValue(to);
+  useEffect(() => { v.set(withTiming(to, { duration: 180, easing: Easing.out(Easing.cubic) })); }, [v, to]);
   return v;
 }
 
@@ -108,14 +107,15 @@ export function Field(props: TextInputProps & { big?: boolean }) {
 
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label?: string }) {
   const t = useTheme();
-  const x = useGlide(value ? 16 : 0, NATIVE);
+  const x = useGlide(value ? 16 : 0);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
       {label ? <Text style={{ color: value ? t.acc : t.mute, fontSize: 13 }}>{label}</Text> : null}
       <View style={{ width: 40, height: 24, borderRadius: 12, padding: 3, backgroundColor: value ? alpha(t.acc, 0.25) : t.line,
         borderWidth: 1, borderColor: value ? t.acc : t.line }}>
-        <Animated.View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: value ? t.acc : t.mute, transform: [{ translateX: x }] }} />
+        <Animated.View style={[{ width: 16, height: 16, borderRadius: 8, backgroundColor: value ? t.acc : t.mute }, thumb]} />
       </View>
     </Pressable>
   );
@@ -124,13 +124,13 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
 export function Seg<T extends string>({ options, value, onChange }: { options: { v: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
   const at = options.findIndex(o => o.v === value);
-  const pos = useGlide(Math.max(0, at), false); // moves `left`, which the native driver can't
+  const pos = useGlide(Math.max(0, at));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.get() * 100}%` }] })); // % of its own width
   return (
     <View style={{ backgroundColor: t.well, borderRadius: 12, borderWidth: 1, borderColor: t.line, padding: 3 }}>
       <View style={{ flexDirection: 'row' }}>
         {at >= 0 ? (
-          <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: `${100 / options.length}%`, borderRadius: 9, backgroundColor: t.s2,
-            left: pos.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${100 / options.length}%`] }) }} />
+          <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / options.length}%`, borderRadius: 9, backgroundColor: t.s2 }, pill]} />
         ) : null}
         {options.map(o => (
           <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="button" accessibilityState={{ selected: o.v === value }}
@@ -175,79 +175,95 @@ export function Stepper({ value, onChange, step, placeholder, unit, accent }: {
 /** Keeps showing what it last had while the sheet slides away: callers usually clear the content as they close it. */
 const Held = memo(function Held({ children }: { open: boolean; children: ReactNode }) { return <>{children}</>; }, (_, next) => !next.open);
 
+const HIDDEN = 9999; // far enough down to be off any screen until the sheet has been measured
+
 /**
- * Bottom sheet built on Modal; content scrolls when long. Slides up, follows the finger, and closes when swiped down
- * from its header, or from its content when that is scrolled to the top.
+ * Bottom sheet built on Modal; content scrolls when long. Slides up, follows the finger, and can be dragged or flicked
+ * off the screen from anywhere on it: a drag that starts in scrolled content first scrolls to the top, then moves the
+ * sheet. The drag and the slide run on the UI thread, so a busy app can't make them stutter.
  */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
-  const screen = useWindowDimensions().height;
   const [mounted, setMounted] = useState(open); // stays true until the closing slide ends
-  const [height, setHeight] = useState(0); // 0 until the sheet has been measured
-  const [away] = useState(() => new Animated.Value(1)); // 0 = fully open, 1 = off the bottom
-  const touch = useRef({ x: 0, y: 0, from: 0, lastY: 0, lastT: 0, speed: 0 });
-  const scrolled = useRef(0);
+  const [ready, setReady] = useState(false); // measured, so it can slide in
+  const y = useSharedValue(HIDDEN); // how far down the sheet is; 0 = fully open
+  const height = useSharedValue(1);
+  const header = useSharedValue(0);
+  const scrolled = useSharedValue(0);
+  const inHeader = useSharedValue(false);
+  const from = useSharedValue(-1); // finger position that means y = 0; below 0 while the sheet isn't being dragged
+  const list = useAnimatedRef<Animated.ScrollView>();
   if (open && !mounted) setMounted(true);
 
-  const ready = height > 0;
   useEffect(() => {
     if (!ready) return;
-    const a = Animated.timing(away, {
-      toValue: open ? 0 : 1, duration: open ? 280 : 200, easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad), useNativeDriver: NATIVE,
-    });
-    a.start(({ finished }) => { if (finished && !open) { scrolled.current = 0; setMounted(false); setHeight(0); } });
-    return () => a.stop();
-  }, [open, ready, away]);
+    if (open) { y.set(withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) })); return; }
+    const gone = () => { y.set(HIDDEN); scrolled.set(0); setReady(false); setMounted(false); };
+    const left = height.get() - y.get(); // nothing left to slide after a swipe
+    y.set(withTiming(height.get(), { duration: left < 1 ? 0 : 200, easing: Easing.out(Easing.quad) }, done => { if (done) scheduleOnRN(gone); }));
+  }, [open, ready, y, height, scrolled]);
 
-  const settle = () => Animated.timing(away, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
-  const down = (e: GestureResponderEvent) => {
-    const { pageX, pageY } = e.nativeEvent;
-    touch.current = { x: pageX, y: pageY, from: pageY, lastY: pageY, lastT: Date.now(), speed: 0 };
-    return false; // only note where it started; taps still reach the buttons
-  };
-  const pulling = (e: GestureResponderEvent) => {
-    const dy = e.nativeEvent.pageY - touch.current.y, dx = Math.abs(e.nativeEvent.pageX - touch.current.x);
-    return open && e.nativeEvent.touches.length < 2 && dy > 5 && dy > dx * 1.5;
-  };
-  const grab = (e: GestureResponderEvent) => { away.stopAnimation(); touch.current.from = e.nativeEvent.pageY; };
-  const drag = (e: GestureResponderEvent) => {
-    const y = e.nativeEvent.pageY, now = Date.now(), m = touch.current;
-    if (now > m.lastT) { m.speed = (y - m.lastY) / (now - m.lastT); m.lastY = y; m.lastT = now; }
-    away.setValue(Math.max(0, (y - m.from) / height));
-  };
-  const drop = (e: GestureResponderEvent) => {
-    const m = touch.current, moved = e.nativeEvent.pageY - m.from;
-    const flick = m.speed > 0.5 && Date.now() - m.lastT < 100 && moved > 20;
-    if (flick || moved > height * 0.35) onClose(); else settle();
-  };
-  const pull = {
-    onResponderGrant: grab, onResponderMove: drag, onResponderRelease: drop, onResponderTerminate: settle, onResponderTerminationRequest: () => false,
-  };
+  const onScroll = useAnimatedScrollHandler(e => { scrolled.set(e.contentOffset.y); });
+  const scrolling = useNativeGesture();
+  const pan = usePanGesture({
+    activeOffsetY: [-8, 8], failOffsetX: [-16, 16], simultaneousWith: scrolling,
+    onBegin: e => { inHeader.set(e.y < header.get()); from.set(-1); },
+    onUpdate: e => {
+      if (from.get() < 0) {
+        if (e.velocityY <= 0 || !(inHeader.get() || scrolled.get() <= 0)) return; // the content is scrolling
+        cancelAnimation(y);
+        from.set(Math.max(0, e.absoluteY - y.get()));
+      }
+      const to = e.absoluteY - from.get();
+      y.set(Math.max(0, to));
+      if (inHeader.get()) return;
+      if (to < 0) from.set(-1); // back at the top: hand the finger back to the content
+      else scrollTo(list, 0, 0, false);
+    },
+    onDeactivate: e => {
+      if (from.get() < 0) return;
+      from.set(-1);
+      const v = e.velocityY, left = height.get() - y.get();
+      const away = v > 500 || (v > -300 && y.get() > Math.min(140, height.get() * 0.3));
+      // Carry on at the finger's speed: an ease-out of this length starts at exactly v.
+      if (away) y.set(withTiming(height.get(), { duration: Math.min(260, Math.max(90, (2000 * left) / Math.max(v, 1))), easing: Easing.out(Easing.quad) }, done => { if (done) scheduleOnRN(onClose); }));
+      else y.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }));
+    },
+  });
+
+  const dim = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, height.get()], [1, 0], 'clamp') }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000a', opacity: away.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' }) }]} />
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-        <Animated.View
-          onLayout={e => setHeight(e.nativeEvent.layout.height)}
-          onStartShouldSetResponderCapture={down}
-          onMoveShouldSetResponderCapture={e => scrolled.current <= 0 && pulling(e)}
-          {...pull}
-          style={{ maxHeight: '86%', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
-            paddingHorizontal: 16, paddingBottom: 16 + ins.bottom,
-            transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, height || screen] }) }] }}>
-          <Held open={open}>
-            <View onMoveShouldSetResponder={pulling} {...pull} style={{ paddingTop: 10, paddingBottom: title ? 10 : 12 }}>
-              <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.line }} />
-              {title ? <Txt k="h3" style={{ marginTop: 12 }}>{title}</Txt> : null}
-            </View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }} scrollEventThrottle={16}
-              onScroll={e => { scrolled.current = e.nativeEvent.contentOffset.y; }}>{children}</ScrollView>
-          </Held>
-        </Animated.View>
-      </KeyboardAvoidingView>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000a' }, dim]} />
+          <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
+          <GestureDetector gesture={pan}>
+            <Animated.View
+              onLayout={e => {
+                const h = e.nativeEvent.layout.height;
+                height.set(h);
+                if (!ready) { y.set(h); setReady(true); }
+              }}
+              style={[{ maxHeight: '86%', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
+                paddingHorizontal: 16, paddingBottom: 16 + ins.bottom }, slide]}>
+              <Held open={open}>
+                <View onLayout={e => header.set(e.nativeEvent.layout.height)} style={{ paddingTop: 10, paddingBottom: title ? 10 : 12 }}>
+                  <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.line }} />
+                  {title ? <Txt k="h3" style={{ marginTop: 12 }}>{title}</Txt> : null}
+                </View>
+                <GestureDetector gesture={scrolling}>
+                  <Animated.ScrollView ref={list} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never"
+                    keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>{children}</Animated.ScrollView>
+                </GestureDetector>
+              </Held>
+            </Animated.View>
+          </GestureDetector>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

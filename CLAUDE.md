@@ -38,6 +38,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - Colours come from the theme (`useTheme()`); no hard-coded colours in screens. 12 themes in `src/theme/themes.ts`.
 - Units per user (lb/kg); plates and rounding follow the unit.
 - Keep copy plain and specific; sentence case.
+- Animation and gestures: Reanimated + Gesture Handler (v3 hooks), shared values through `.get()` / `.set()`. Their versions (and
+  `react-native-worklets`) are pinned to what Expo Go contains; change them only with `npx expo install`.
 
 ## Verify before saying done
 ```sh
