@@ -59,7 +59,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
 
 ## Phase 2 · Social
 First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, QR and weigh-in sharing come after.
-- [ ] **RJ: run `supabase/migrations/0002_follows_feed_kudos.sql`** (`docs/SUPABASE.md` → Update), then try it with a friend or a second account
+- [x] `0002_follows_feed_kudos.sql` run on the real project (2026-12-10)
+- [ ] RJ: try the feed on his phone with a friend or a second account
 - [x] Follows (public / private with approval), username search, profile page, block
 - [x] Feed of followed users' finished workouts (exercises + top sets, sets and volume, caption); remove from feed
 - [x] Kudos, and who gave them
