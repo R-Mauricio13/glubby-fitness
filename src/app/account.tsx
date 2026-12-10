@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Btn, Card, Field, Screen, Seg, Txt } from '@/components/ui';
 import { setSetting } from '@/db/repo';
-import { authMessage, claimHandle, finishReset, getHandle, HANDLE, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
+import { authMessage, claimHandle, finishReset, getHandle, HANDLE, RESET_READY, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { accountSummary, isEmpty, joinAccount, linkedUser, pendingChanges, phoneSummary, type AccountSummary } from '@/lib/sync';
 import type { Unit } from '@/lib/util';
@@ -86,7 +86,7 @@ function Login() {
             if (!(await signUp(email, password))) return 'Check your email for a link to confirm your account, then sign in.';
           })} />
         {msg ? <Txt>{msg}</Txt> : null}
-        {mode === 'in' ? <Btn kind="ghost" small title="Forgot password?" onPress={() => setMode('reset')} /> : null}
+        {mode === 'in' && RESET_READY ? <Btn kind="ghost" small title="Forgot password?" onPress={() => setMode('reset')} /> : null}
       </Card>
       <Btn title="Continue with Google" disabled={busy} onPress={() => act(async () => { await signInWithGoogle(); })} />
     </>

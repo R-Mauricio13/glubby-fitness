@@ -15,8 +15,7 @@ It should end with "Success. No rows returned".
 ## 3. Settings, then send Claude two values
 1. **Authentication → Sign In / Providers → Email**: turn **Confirm email** off (beta only) and set the minimum password length to 8. Save.
 2. **Authentication → URL Configuration → Redirect URLs**: add `glubby://auth` and `exp://**` (the second is for Expo Go; remove it before a public launch).
-3. **Authentication → Email Templates → Reset password**: replace the link in the message with `Your code: {{ .Token }}`.
-4. Send Claude the **Project URL** (`https://….supabase.co`) and the **Publishable key** (`sb_publishable_…`), from **Project Settings → API Keys**.
+3. Send Claude the **Project URL** (`https://….supabase.co`) and the **Publishable key** (`sb_publishable_…`), from **Project Settings → API Keys**.
    Both are meant to be public. **Never send or commit the secret key** (`sb_secret_…`) or the database password.
 
 They go in `.env`, which is committed so GitHub's APK builds have them too:
@@ -33,7 +32,8 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 4. While the Google app is in "Testing", only people listed under **Audience → Test users** can use it. Publish it to let everyone in.
 
 ## Good to know
-- **Password resets only reach you for now.** Supabase's built-in email sends 2 messages an hour, and only to members of your Supabase team.
-  Before friends rely on it, connect an email service (Authentication → Emails → SMTP).
+- **No password reset yet.** It needs an email service connected first (Authentication → Emails → Set up SMTP): without one, Supabase only
+  emails your own team and doesn't let you edit the messages. Once connected: in **Emails → Reset password**, replace the link with
+  `Your code: {{ .Token }}`, then set `RESET_READY` to true in `src/lib/auth.ts`. Until then, "Forgot password?" is hidden.
 - **The free plan pauses** after about a week without activity. Syncing then stops until you restore it in the dashboard; nothing on the phones is lost.
 - Later database changes are new files in `supabase/migrations/`, run the same way, in order.

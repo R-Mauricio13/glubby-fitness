@@ -66,6 +66,9 @@ export async function signInWithGoogle() {
   return true;
 }
 
+/** Turn on once an email service is connected and the reset email shows the code (docs/SUPABASE.md). */
+export const RESET_READY: boolean = false;
+
 /** Forgotten password: emails a 6-digit code, then `finishReset` signs in with it and sets the new password. */
 export async function startReset(email: string) {
   const { error } = await supabase!.auth.resetPasswordForEmail(email.trim());

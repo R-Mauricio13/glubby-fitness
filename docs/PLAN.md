@@ -48,7 +48,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Sign-in: email/password, password reset by code, Google through a browser page; @handle and units at signup
   - [ ] Try both on RJ's phone against the real project (Google is untested until then)
   - [ ] Google native one-tap (needs a dev build)
-  - [ ] Email service (SMTP) and email confirmation before a public launch
+  - [ ] Email service (SMTP): needed for password reset (hidden until then, `RESET_READY`) and for email confirmation before a public launch
 - [x] Postgres schema mirroring the SQLite tables, row-level security per user (`supabase/migrations/0001…`)
 - [x] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data (`src/lib/sync.ts`)
 - [x] Profile: account, sign out, delete account
