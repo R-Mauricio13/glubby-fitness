@@ -1,24 +1,31 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { WeighTrend } from '@/components/HomeCards';
+import { LiftCard, LiftList } from '@/components/Lifts';
 import { Avatar, FeedStatus, PostList } from '@/components/Post';
-import { Btn, Card, ConfirmBtn, Row, Screen, Txt } from '@/components/ui';
-import { social, socialMessage, useMe, useSocial, type FeedPage, type Profile } from '@/lib/social';
+import { Btn, Card, ConfirmBtn, Row, Screen, Seg, Txt } from '@/components/ui';
+import type { Weighin } from '@/db/repo';
+import { exerciseName, social, socialMessage, useMe, useSocial, type FeedPage, type Profile } from '@/lib/social';
+import { e1rm, type Unit } from '@/lib/util';
 
-/** Someone's profile: their name, counts and the workouts you may see. */
+/** Someone's profile: their name and counts, and what you may see of their workouts, lifts and weigh-ins. */
 export default function PersonScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, lift } = useLocalSearchParams<{ id: string; lift?: string }>(); // `lift`: opened from an exercise in a post
   const me = useMe();
   if (me === undefined) return <Screen>{null}</Screen>;
-  return me ? <One key={id} me={me} id={id} /> : <Redirect href="/account" />;
+  return me ? <One key={id} me={me} id={id} lift={lift} /> : <Redirect href="/account" />;
 }
 
-function One({ me, id }: { me: string; id: string }) {
+function One({ me, id, lift: first }: { me: string; id: string; lift?: string }) {
   const who = useSocial<Profile | null>(me, 'person', { person_id: id });
   const feed = useSocial<FeedPage>(me, 'feed', { whose: 'person', person_id: id });
+  const [tab, setTab] = useState<'posts' | 'lifts' | 'weight'>(first ? 'lifts' : 'posts');
+  const [lift, setLift] = useState(first);
+  const [pulled, setPulled] = useState(0); // refreshes the lifts and weigh-ins too
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const refresh = async () => { await Promise.all([who.refresh(), feed.refresh()]); };
+  const refresh = async () => { setPulled(n => n + 1); await Promise.all([who.refresh(), feed.refresh()]); };
   const act = async (fn: string) => {
     setBusy(true); setMsg('');
     try { await social(fn, { person_id: id }); } catch (e) { setMsg(socialMessage(e)); }
@@ -51,9 +58,22 @@ function One({ me, id }: { me: string; id: string }) {
         : !p.sees ? <Card><Txt k="h3">This account is private</Txt><Txt k="mute">Follow them to see their workouts.</Txt></Card>
         : (
           <>
-            <FeedStatus feed={feed} />
-            {feed.data && !feed.data.posts.length ? <Txt k="mute">No shared workouts yet.</Txt> : null}
-            <PostList me={me} feed={feed} whose="person" personId={id} />
+            {p.state === 'me' ? (
+              <Txt k="mute">{`Others also see your lifts here, the same charts as in Progress${p.weighins ? ', and followers see your weigh-ins' : ''}.`}</Txt>
+            ) : (
+              <Seg value={tab} onChange={setTab} options={[
+                { v: 'posts', label: 'Workouts' }, { v: 'lifts', label: 'Lifts' }, ...(p.weighins ? [{ v: 'weight' as const, label: 'Body weight' }] : []),
+              ]} />
+            )}
+            {tab === 'lifts' ? <FriendLifts me={me} id={id} unit={p.unit ?? 'lb'} sel={lift} onSel={setLift} version={pulled} />
+              : tab === 'weight' && p.weighins ? <FriendWeight me={me} id={id} unit={p.unit ?? 'lb'} version={pulled} />
+              : (
+                <>
+                  <FeedStatus feed={feed} />
+                  {feed.data && !feed.data.posts.length ? <Txt k="mute">No shared workouts yet.</Txt> : null}
+                  <PostList me={me} feed={feed} whose="person" personId={id} onLift={x => { setLift(x); setTab('lifts'); }} />
+                </>
+              )}
           </>
         )}
       {p.state !== 'me' && p.state !== 'blocked' ? (
@@ -61,4 +81,31 @@ function One({ me, id }: { me: string; id: string }) {
       ) : null}
     </Screen>
   );
+}
+
+type Part = { me: string; id: string; unit: Unit; version: number };
+
+function FriendLifts({ sel, onSel, ...part }: Part & { sel?: string; onSel: (id: string) => void }) {
+  const { data, msg } = useSocial<{ id: string; name: string | null; n: number }[]>(part.me, 'lifts', { person_id: part.id }, part.version);
+  if (!data) return <Txt k="mute">{msg || 'Loading…'}</Txt>;
+  const lifts = data.map(e => ({ ...e, name: exerciseName(e) })), at = lifts.find(e => e.id === sel) ?? lifts[0];
+  if (!at) return <Txt k="mute">No shared workouts yet.</Txt>;
+  return (
+    <>
+      {msg ? <Txt k="mute">{msg}</Txt> : null}
+      <FriendLift {...part} lift={at.id} name={at.name} />
+      <LiftList lifts={lifts} sel={at.id} onSel={onSel} />
+    </>
+  );
+}
+
+function FriendLift({ me, id, unit, version, lift, name }: Part & { lift: string; name: string }) {
+  const { data, msg } = useSocial<{ t: number; w: number; r: number }[]>(me, 'lift', { person_id: id, lift_id: lift }, version);
+  if (!data) return <Card><Txt k="h2">{name}</Txt><Txt k="mute">{msg || 'Loading…'}</Txt></Card>;
+  return <LiftCard name={name} unit={unit} series={data.map(s => ({ ...s, e: e1rm(s.w, s.r) }))} />;
+}
+
+function FriendWeight({ me, id, unit, version }: Part) {
+  const { data, msg } = useSocial<Weighin[]>(me, 'weighins_of', { person_id: id }, version);
+  return data ? <WeighTrend rows={data} unit={unit} empty="No weigh-ins yet." /> : <Txt k="mute">{msg || 'Loading…'}</Txt>;
 }

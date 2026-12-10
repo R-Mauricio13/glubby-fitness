@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FeedStatus, PostList } from '@/components/Post';
+import { Pressable, ScrollView } from 'react-native';
+import { Avatar, FeedStatus, openPerson, PostList } from '@/components/Post';
 import { Btn, Card, Row, Screen, Seg, Txt } from '@/components/ui';
 import { listFinishedSessions } from '@/db/repo';
-import { useMe, useSocial, type FeedPage } from '@/lib/social';
+import { useMe, useSocial, type FeedPage, type People } from '@/lib/social';
 import { useData } from '@/lib/store';
 import { useSyncStatus } from '@/lib/sync';
 import { fmtDate } from '@/lib/util';
@@ -35,8 +36,9 @@ function Following({ me }: { me: string }) {
     <Screen onRefresh={tab === 'feed' ? feed.refresh : undefined}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt k="h1">Feed</Txt>
-        <Btn small title={requests ? `People · ${requests} new` : 'People'} onPress={() => router.push('/people')} />
+        <Btn small title={requests ? `${requests} follow ${requests === 1 ? 'request' : 'requests'}` : 'Find people'} onPress={() => router.push('/people')} />
       </Row>
+      <Friends me={me} />
       <Seg value={tab} onChange={setTab} options={[{ v: 'feed', label: 'Following' }, { v: 'mine', label: 'Your history' }]} />
       {tab === 'mine' ? <History /> : (
         <>
@@ -52,6 +54,24 @@ function Following({ me }: { me: string }) {
         </>
       )}
     </Screen>
+  );
+}
+
+/** Everyone you follow, one tap from their profile. */
+function Friends({ me }: { me: string }) {
+  const { data } = useSocial<People>(me, 'my_people');
+  const friends = data?.following.filter(p => p.state === 'following');
+  if (!friends?.length) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }}>
+      {friends.map(p => (
+        <Pressable key={p.id} onPress={() => openPerson(p.id, p.handle)} accessibilityRole="button" accessibilityLabel={`@${p.handle}’s profile`}
+          style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
+          <Avatar handle={p.handle} photo={p.avatar} size={56} />
+          <Txt k="small" numberOfLines={1}>{p.handle}</Txt>
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 

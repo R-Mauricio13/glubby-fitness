@@ -6,18 +6,24 @@ import { readCache, saveCache } from './socialCache';
 import { useData } from './store';
 import { supabase } from './supabase';
 import { linkedUser } from './sync';
+import { fw, type Unit } from './util';
 
 /**
  * Follows, the feed and kudos. Unlike workouts these live only on the server (supabase/migrations/0002): the functions
  * there decide who may see what. The last answer of each screen is kept on the phone, to show at once and offline.
  */
 export type Person = { id: string; handle: string; avatar?: string | null; private: boolean; state: 'me' | 'none' | 'requested' | 'following' | 'blocked' };
-export type Profile = Person & { bio?: string | null; followers: number; following: number; sees: boolean; follows_me: boolean };
+export type Profile = Person & { bio?: string | null; followers: number; following: number; sees: boolean; follows_me: boolean;
+  // From 0004 on. `weighins`: you may see theirs; on your own profile, whether followers see yours.
+  weighins?: boolean; unit?: Unit };
 export type People = { me: Person; requests: Person[]; following: Person[]; followers: Person[]; blocked: Person[] };
+type Best = { weight: number | null; reps: number };
+/** The best set, and since 0004 every set ([weight, reps]) and the best set the last time they did this exercise. */
+export type PostExercise = Best & { id: string; name: string | null; all?: [number | null, number][]; last?: (Best & { t: number }) | null };
 export type Post = {
   user_id: string; id: string; handle: string; avatar?: string | null; name: string; program: string | null; block: number | null; week: number | null;
-  finished_at: number; caption: string | null; unit: string; sets: number; volume: number;
-  exercises: { id: string; name: string | null; weight: number | null; reps: number }[];
+  finished_at: number; caption: string | null; unit: Unit; sets: number; volume: number;
+  exercises: PostExercise[];
   kudos: number; kudos_by_me: boolean;
 };
 export type FeedPage = { posts: Post[]; more: boolean; requests: number };
@@ -76,4 +82,15 @@ export function useSocial<T>(me: string, fn: string, args: Record<string, unknow
 /* ---------- showing posts ---------- */
 const LIBRARY = new Map(EXERCISE_LIBRARY.map(e => [libraryId(e.name), e.name]));
 /** The server only knows the names of exercises someone added or edited; the built-in ones are found by id. */
-export const exerciseName = (e: Post['exercises'][number]) => e.name ?? LIBRARY.get(e.id) ?? 'Exercise';
+export const exerciseName = (e: { id: string; name: string | null }) => e.name ?? LIBRARY.get(e.id) ?? 'Exercise';
+
+/**
+ * How the best set compares with last time. More weight counts as better whatever happened to the reps; at the same
+ * weight more reps do. Anything else is neutral, never marked as bad. Null the first time.
+ */
+export function sinceLast({ weight, reps, last }: PostExercise, unit: Unit): { better: boolean; text: string } | null {
+  if (!last) return null;
+  const w = Math.round(((weight ?? 0) - (last.weight ?? 0)) * 100) / 100, r = Math.round((reps - last.reps) * 100) / 100;
+  const by = (n: number, what: string) => ({ better: n > 0, text: `${n > 0 ? '+' : '−'}${fw(Math.abs(n))} ${what}` });
+  return w ? by(w, unit) : r ? by(r, Math.abs(r) === 1 ? 'rep' : 'reps') : { better: false, text: 'Same' };
+}

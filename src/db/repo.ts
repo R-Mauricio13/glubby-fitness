@@ -342,6 +342,8 @@ export const listWeighins = (db: DB) => db.getAllAsync<Weighin>('SELECT id, ts, 
 export async function addWeighin(db: DB, ts: number, weight: number) {
   await db.runAsync('INSERT INTO weighins (id,ts,weight,updated_at) VALUES (?,?,?,?)', uid(), ts, weight, now());
 }
+export const updateWeighin = (db: DB, id: string, ts: number, weight: number) =>
+  db.runAsync('UPDATE weighins SET ts = ?, weight = ?, updated_at = ? WHERE id = ?', ts, weight, now(), id);
 export const deleteWeighin = (db: DB, id: string) => db.runAsync('UPDATE weighins SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 
 /* ---------- derived ---------- */

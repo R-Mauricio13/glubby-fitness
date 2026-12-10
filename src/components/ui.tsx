@@ -67,8 +67,8 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
     : <View style={[s, style]}>{children}</View>;
 }
 
-export function Btn({ title, onPress, kind = 'plain', small, style, disabled }: {
-  title: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger' | 'ghost'; small?: boolean;
+export function Btn({ title, label, onPress, kind = 'plain', small, style, disabled }: {
+  title: string; /** Read aloud instead of the title. */ label?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger' | 'ghost'; small?: boolean;
   style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
   const t = useTheme();
@@ -76,7 +76,7 @@ export function Btn({ title, onPress, kind = 'plain', small, style, disabled }: 
   const fg = kind === 'primary' ? t.on : kind === 'danger' ? t.up : t.ink;
   return (
     <Pressable
-      accessibilityRole="button" onPress={onPress} disabled={disabled}
+      accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}
       style={({ pressed }) => [{
         minHeight: small ? 40 : 52, paddingHorizontal: small ? 14 : 18, borderRadius: 12, backgroundColor: bg,
         borderWidth: kind === 'primary' ? 0 : 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center',

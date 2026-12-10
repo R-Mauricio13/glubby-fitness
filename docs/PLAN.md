@@ -11,6 +11,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Programs: days with fixed exercises; schemes top+backdown %, straight, custom; rotation or weekdays; N-week blocks
 - [x] Workout logger: swipe pages, last-time prefill, auto backdown, warm-ups, plate drawings, Plates switch,
       notes, swap today/permanent, quick workout, review with caption + Share to feed switch, discard
+- [x] Weigh-ins for any past day and time, and editing them (`WeighSheet.tsx`)
 - [x] Progress: best-set and est. 1RM chart per exercise, plates per past set; weigh-in history with deletes
 - [x] 12 themes, lb/kg
 - [x] RJ Program backup import; JSON backup export/restore
@@ -68,10 +69,12 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Profile photo, bio and follower / following counts (RJ asked)
   - [x] RJ ran `0003_profile_photo_and_bio.sql`; tested on the real project
   - [ ] RJ: add a photo on his phone (choosing and cropping is untested there)
+- [x] Change since last time on posts, full workout on tap, friends' lifts and weigh-ins on their profile, friends row on the feed (RJ asked)
+  - [ ] RJ: run `supabase/migrations/0004_friends_lifts_and_weighins.sql`; then test on the real project
 - [ ] Comments, with report (also for photos and bios) and an admin review list
 - [ ] Photo on posts
 - [ ] Profile link + QR
-- [ ] Opt-in weigh-in sharing
+- [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 
 ## Phase 3 · Wear OS companion (v1.1)

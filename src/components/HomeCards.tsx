@@ -11,6 +11,7 @@ import { useApp, useData } from '@/lib/store';
 import { ago, DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
 import { LineChart } from './LineChart';
 import { Btn, Card, Chip, Field, NUM, Row, Txt } from './ui';
+import { WeighSheet } from './WeighSheet';
 
 /* ---------- weigh-ins ---------- */
 export function withAvg(rows: Weighin[]) {
@@ -23,13 +24,14 @@ const RANGES = { '2W': 14, '1M': 31, '3M': 92, All: 1e5 } as const;
 /** The time when the card mounted; keeps render pure. */
 const useNow = () => useState(() => Date.now())[0];
 
-export function Delta({ v, label }: { v: number | null; label: string }) {
+/** A change since some earlier point. `gain`: going up is good (a lift), so it's the green one. */
+export function Delta({ v, label, gain }: { v: number | null; label: string; gain?: boolean }) {
   const { theme: t } = useApp();
   if (v == null) return null;
   const r = Math.round(v * 10) / 10;
   return (
     <View>
-      <Text style={[{ fontSize: 22, fontWeight: '700', color: r > 0 ? t.up : r < 0 ? t.down : t.ink }, NUM]}>{r > 0 ? '+' : ''}{fw(r)}</Text>
+      <Text style={[{ fontSize: 22, fontWeight: '700', color: !r ? t.ink : r > 0 === !!gain ? t.down : t.up }, NUM]}>{r > 0 ? '+' : ''}{fw(r)}</Text>
       <Txt k="small">{label}</Txt>
     </View>
   );
@@ -38,10 +40,14 @@ export function Delta({ v, label }: { v: number | null; label: string }) {
 export function WeighTrendCard() {
   const { unit } = useApp();
   const rows = useData(listWeighins);
+  return rows ? <WeighTrend rows={rows} unit={unit} empty="Log your first weigh-in and your trend shows up here." /> : null;
+}
+
+/** Weight over time: yours, or a friend's who shares it. */
+export function WeighTrend({ rows, unit, empty }: { rows: Weighin[]; unit: string; empty: string }) {
   const [range, setRange] = useState<keyof typeof RANGES>('1M');
   const now = useNow();
-  const all = useMemo(() => withAvg(rows ?? []), [rows]);
-  if (!rows) return null;
+  const all = useMemo(() => withAvg(rows), [rows]);
   const L = all[all.length - 1];
   const since = (d: number) => {
     const ref = [...all].reverse().find(x => x.ts <= now - d * DAY);
@@ -51,7 +57,7 @@ export function WeighTrendCard() {
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}><Txt k="h3">Weigh-ins</Txt><Txt k="small">{unit}</Txt></Row>
-      {!L ? <Txt k="mute">Log your first weigh-in and your trend shows up here.</Txt> : (
+      {!L ? <Txt k="mute">{empty}</Txt> : (
         <>
           <Row gap={22} style={{ flexWrap: 'wrap' }}>
             <View><Txt k="big" num>{fw(L.weight)}</Txt><Txt k="small">Latest · {fmtDate(L.ts)}, {fmtTime(L.ts)}</Txt></View>
@@ -76,6 +82,7 @@ export function QuickWeighCard() {
   const { db, bump, unit } = useApp();
   const rows = useData(listWeighins);
   const [v, setV] = useState('');
+  const [other, setOther] = useState(false);
   const now = useNow();
   const last = rows?.[rows.length - 1];
   const today = last && startOfDay(last.ts) === startOfDay(now);
@@ -94,6 +101,8 @@ export function QuickWeighCard() {
           accessibilityLabel={`Weight in ${unit}`} onSubmitEditing={log} />
         <Btn kind="primary" title="Log" onPress={log} style={{ width: 96, minHeight: 60 }} />
       </Row>
+      <Btn small title="Log for another day or time" onPress={() => setOther(true)} />
+      <WeighSheet open={other} weight={v} onClose={() => setOther(false)} onSaved={() => setV('')} />
     </Card>
   );
 }
@@ -222,7 +231,7 @@ export function MoversCard() {
         <Row key={m.name} style={{ justifyContent: 'space-between' }}>
           <Txt style={{ flex: 1 }} numberOfLines={1}>{m.name}</Txt>
           <Txt k="mute" num>{Math.round(m.now)} {unit} e1RM</Txt>
-          <Delta v={Math.round(m.gain)} label="" />
+          <Delta gain v={Math.round(m.gain)} label="" />
         </Row>
       ))}
     </Card>

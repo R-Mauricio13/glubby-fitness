@@ -47,14 +47,15 @@ weight stays private unless the user chooses to share it.
 | Profile privacy | Public by default; a private account approves each new follower |
 | Usernames | Unique @handle chosen at signup |
 | Posting | Finished workouts post automatically; the finish screen has a Share to feed switch (on) and an optional caption |
-| Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration |
+| Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration. Each exercise shows its change since the last time: more weight, or the same weight for more reps, in green; anything else in grey. Tapping a post shows every set, and tapping an exercise there opens that lift's chart |
 | What gets posted | Workouts finished after joining, with Share to feed on. Imported and earlier workouts never post. A post can be taken off the feed; the workout stays in the history |
-| Profile page | Photo, username, follower and following counts, optional bio (up to 160 characters) and their posts. Photo and bio are visible to anyone signed in, also on private accounts |
+| Profile page | Photo, username, follower and following counts, optional bio (up to 160 characters), then Workouts (their posts), Lifts (the same charts as Progress) and Body weight if they share it. Photo and bio are visible to anyone signed in, also on private accounts |
 | Who can see | Only signed-in people. Private accounts: approved followers only. Blocking hides both from each other |
 | Not in posts | PR badges are not shown on posts in v1 |
 | Reactions | Kudos and comments |
-| Finding people | Username search; profile link and QR code |
-| Weigh-ins | Private by default; the user can opt in to share full details (numbers and chart) with followers |
+| Lifts on a profile | Seen by whoever can see their posts. From all finished workouts, old and imported ones too, except those with Share to feed off |
+| Finding people | Friends' photos in a row on top of the feed, one tap from their profile; username search; profile link and QR code |
+| Weigh-ins | Switch under Find people. Private by default; the user can opt in to share full details (numbers and chart) with followers |
 | Safety | Block, report posts and comments, and an admin review list to remove content |
 
 ## Home screen and navigation
@@ -70,7 +71,7 @@ on Home and in Progress.
 | Card | Shows | Default |
 | --- | --- | --- |
 | Weigh-in trend | Chart with 7-day average, latest weight, week and month change | On |
-| Quick weigh-in | Log today's weight from Home | On |
+| Quick weigh-in | Log your weight now, or for any past day and time (day, time and weight can be corrected later in Progress) | On |
 | Next session / resume | Up next in the active program, or resume an unfinished workout | On |
 | Consistency | Calendar of the last 5 weeks (one row per week) with training days filled in, workouts this week, weeks in a row | On |
 | Strength movers | Exercises with the biggest estimated 1RM gain this month, with mini charts | Off |

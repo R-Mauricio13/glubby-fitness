@@ -3,19 +3,21 @@ import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { stopSharing } from '@/db/repo';
 import { photoUrl } from '@/lib/photos';
-import { exerciseName, social, socialMessage, useSocial, type FeedPage, type Person, type Post } from '@/lib/social';
+import { exerciseName, sinceLast, social, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
 import { useApp } from '@/lib/store';
 import { syncNow } from '@/lib/sync';
-import { ago, fw } from '@/lib/util';
+import { ago, fmtDate, fw, type Unit } from '@/lib/util';
+import { alpha } from '@/theme/themes';
 import { IconHeart } from './icons';
 import { Btn, Card, ConfirmBtn, NUM, Row, Sheet, Txt } from './ui';
 
 const SHOWN = 4; // exercises before "+ 3 more"
-const openPerson = (id: string, handle: string) => router.push({ pathname: '/person/[id]', params: { id, handle } });
+export const openPerson = (id: string, handle: string) => router.push({ pathname: '/person/[id]', params: { id, handle } });
 
 /** Posts from one source, with "Show more". `feed` is the first page, loaded by the screen so it can refresh it. */
-export function PostList({ me, feed, whose, personId }: {
+export function PostList({ me, feed, whose, personId, onLift }: {
   me: string; feed: ReturnType<typeof useSocial<FeedPage>>; whose: 'all' | 'person'; personId?: string;
+  /** Show a lift of theirs; without it, their profile opens on that lift. Your own open in Progress. */ onLift?: (id: string) => void;
 }) {
   const { data, update } = feed;
   // Later pages belong to the first page they were loaded after; a refresh starts over.
@@ -43,19 +45,21 @@ export function PostList({ me, feed, whose, personId }: {
 
   return (
     <>
-      {posts.map(p => <PostCard key={`${p.user_id}:${p.id}`} post={p} mine={p.user_id === me} onChange={to => change(p, to)} link={whose !== 'person'} />)}
+      {posts.map(p => <PostCard key={`${p.user_id}:${p.id}`} post={p} mine={p.user_id === me} onChange={to => change(p, to)} link={whose !== 'person'}
+        onLift={lift => (p.user_id === me ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
+          : onLift ? onLift(lift) : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }))} />)}
       {(extra ?? data).more ? <Btn title={busy ? 'Loading…' : 'Show more'} disabled={busy} onPress={showMore} /> : null}
       {msg ? <Txt k="mute">{msg}</Txt> : null}
     </>
   );
 }
 
-function PostCard({ post: p, mine, link, onChange }: { post: Post; mine: boolean; link: boolean; onChange: (to: Partial<Post> | null) => void }) {
+function PostCard({ post: p, mine, link, onChange, onLift }: {
+  post: Post; mine: boolean; link: boolean; onChange: (to: Partial<Post> | null) => void; onLift: (id: string) => void;
+}) {
   const { db, theme: t } = useApp();
-  const [all, setAll] = useState(false);
-  const [sheet, setSheet] = useState<'kudos' | 'mine' | null>(null);
+  const [sheet, setSheet] = useState<'workout' | 'kudos' | 'mine' | null>(null);
   const [now] = useState(() => Date.now());
-  const list = all ? p.exercises : p.exercises.slice(0, SHOWN);
   const where = [p.program, p.block != null && p.week != null ? `block ${p.block}, week ${p.week}` : null].filter(Boolean).join(' · ');
 
   const give = async () => {
@@ -75,26 +79,27 @@ function PostCard({ post: p, mine, link, onChange }: { post: Post; mine: boolean
         </Pressable>
         {mine ? <Btn small kind="ghost" title="Edit" onPress={() => setSheet('mine')} /> : null}
       </Row>
-      <View>
-        <Txt k="h3">{p.name}</Txt>
-        {where ? <Txt k="small">{where}</Txt> : null}
-      </View>
-      {p.caption ? <Txt>{p.caption}</Txt> : null}
-      {p.exercises.length ? (
-        <View style={{ gap: 6 }}>
-          {list.map((e, i) => (
-            <Row key={i} gap={12} style={{ justifyContent: 'space-between' }}>
-              <Txt style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{exerciseName(e)}</Txt>
-              <Txt k="mute" num>{e.weight == null ? `${fw(e.reps)} reps` : `${fw(e.weight)} × ${fw(e.reps)}`}</Txt>
-            </Row>
-          ))}
-          {p.exercises.length > SHOWN ? (
-            <Pressable onPress={() => setAll(!all)} accessibilityRole="button" style={{ minHeight: 32, justifyContent: 'center' }}>
-              <Text style={{ color: t.acc, fontSize: 14, fontWeight: '500' }}>{all ? 'Show less' : `+ ${p.exercises.length - SHOWN} more`}</Text>
-            </Pressable>
-          ) : null}
+      <Pressable onPress={() => setSheet('workout')} accessibilityRole="button" accessibilityHint="Shows every set" style={({ pressed }) => ({ gap: 10, opacity: pressed ? 0.7 : 1 })}>
+        <View>
+          <Txt k="h3">{p.name}</Txt>
+          {where ? <Txt k="small">{where}</Txt> : null}
         </View>
-      ) : null}
+        {p.caption ? <Txt>{p.caption}</Txt> : null}
+        {p.exercises.length ? (
+          <View style={{ gap: 6 }}>
+            {p.exercises.slice(0, SHOWN).map((e, i) => (
+              <Row key={i} gap={10}>
+                <Txt style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{exerciseName(e)}</Txt>
+                <Txt k="mute" num>{setText(e.weight, e.reps)}</Txt>
+                <View style={{ width: 68, alignItems: 'flex-end' }}><Change e={e} unit={p.unit} /></View>
+              </Row>
+            ))}
+            <Text style={{ color: t.acc, fontSize: 14, fontWeight: '500', paddingTop: 4 }}>
+              {p.exercises.length > SHOWN ? `+ ${p.exercises.length - SHOWN} more · see every set` : 'See every set'}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt k="small" num>{p.sets} {p.sets === 1 ? 'set' : 'sets'}{p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}</Txt>
         <Row gap={2}>
@@ -109,6 +114,9 @@ function PostCard({ post: p, mine, link, onChange }: { post: Post; mine: boolean
           </Pressable>
         </Row>
       </Row>
+      <Sheet open={sheet === 'workout'} onClose={() => setSheet(null)} title={p.name}>
+        <Workout post={p} onLift={id => { setSheet(null); onLift(id); }} />
+      </Sheet>
       <Sheet open={sheet === 'kudos'} onClose={() => setSheet(null)} title="Kudos">
         {sheet === 'kudos' ? <KudosFrom post={p} onOpen={x => { setSheet(null); openPerson(x.id, x.handle); }} /> : null}
       </Sheet>
@@ -122,6 +130,42 @@ function PostCard({ post: p, mine, link, onChange }: { post: Post; mine: boolean
         }} />
       </Sheet>
     </Card>
+  );
+}
+
+const setText = (weight: number | null, reps: number) => (weight == null ? `${fw(reps)} reps` : `${fw(weight)} × ${fw(reps)}`);
+
+/** Better than last time in green, anything else in grey. */
+function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
+  const { theme: t } = useApp();
+  const c = sinceLast(e, unit);
+  if (!c) return null;
+  return (
+    <View accessible accessibilityLabel={`${c.text} since last time`} style={{ borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: c.better ? alpha(t.down, 0.16) : 'transparent' }}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[{ fontSize: 13, fontWeight: c.better ? '700' : '500', color: c.better ? t.down : t.mute }, NUM]}>{c.text}</Text>
+    </View>
+  );
+}
+
+/** A posted workout in full: every set, and last time's best next to it. */
+function Workout({ post: p, onLift }: { post: Post; onLift: (id: string) => void }) {
+  const { theme: t } = useApp();
+  return (
+    <>
+      <Txt k="mute">Tap an exercise to see its progress.</Txt>
+      {p.exercises.map((e, i) => (
+        <Pressable key={i} onPress={() => onLift(e.id)} accessibilityRole="button"
+          style={({ pressed }) => ({ gap: 4, paddingVertical: 12, borderTopWidth: 1, borderColor: t.line, opacity: pressed ? 0.7 : 1 })}>
+          <Row>
+            <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>
+            <Change e={e} unit={p.unit} />
+            <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
+          </Row>
+          <Txt num>{(e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ')}</Txt>
+          {e.last ? <Txt k="small" num>Best set last time: {setText(e.last.weight, e.last.reps)}, {fmtDate(e.last.t)}</Txt> : null}
+        </Pressable>
+      ))}
+    </>
   );
 }
 

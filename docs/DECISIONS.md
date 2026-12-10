@@ -125,3 +125,12 @@ Add new decisions at the bottom of the right section with the date; never silent
 - Profile page: **just their posts**, with name and counts.
 - Posts aren't a separate table: the server builds them from the synced workout, so edits, erasing and un-sharing need no extra step.
 - Train: RJ found "Resume quick workout" next to "Resume workout" confusing (same workout). Now one resume button and a small **Start new workout**.
+
+## 2026-12-10 · Friends' progress (RJ)
+- Posts show the **change since last time**: more weight is green whatever the reps did; same weight with more reps is green; everything else is
+  grey, never red. It compares with the last workout that had the exercise. This is not a PR badge (still on the later list).
+- Profiles gain **Lifts**, replacing "just their posts". Charts use **every workout except Share off**, so old and imported ones count there
+  although they never post. Visible to **the same people as the posts**.
+- Weigh-ins: off by default, **followers only** once switched on, also on public accounts (as decided in the spec).
+- **No duplicate pages** (RJ): a post opens as a sheet, its exercises open the one lift chart (a friend's on their profile, your own in Progress).
+- Weigh-ins can be logged for a **past day and time**, never a future one.

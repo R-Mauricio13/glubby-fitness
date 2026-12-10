@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PersonRow } from '@/components/Post';
 import { Btn, Card, Field, Row, Screen, Toggle, Txt } from '@/components/ui';
-import { social, socialMessage, useMe, useSocial, type People as Lists, type Person } from '@/lib/social';
+import { social, socialMessage, useMe, useSocial, type People as Lists, type Person, type Profile } from '@/lib/social';
 
 /** Find people, answer follow requests, and see who you follow, who follows you and who you blocked. */
 export default function People() {
@@ -14,6 +14,7 @@ export default function People() {
 
 function Mine({ me }: { me: string }) {
   const { data, msg, refresh, update } = useSocial<Lists>(me, 'my_people');
+  const mine = useSocial<Profile>(me, 'person', { person_id: me });
   const [q, setQ] = useState('');
   const [problem, setProblem] = useState('');
   const act = async (fn: string, args: Record<string, unknown>) => {
@@ -50,11 +51,23 @@ function Mine({ me }: { me: string }) {
             <Row style={{ justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
                 <Txt k="h3">Private account</Txt>
-                <Txt k="small">{data.me.private ? 'You approve each new follower. Only followers see your workouts.' : 'Anyone signed in can see the workouts you share.'}</Txt>
+                <Txt k="small">{data.me.private ? 'You approve each new follower. Only followers see your workouts and lifts.' : 'Anyone signed in can see your workouts and lifts, except workouts you didn’t share.'}</Txt>
               </View>
               <Toggle value={data.me.private} onChange={v => { update(d => ({ ...d, me: { ...d.me, private: v } })); void act('set_private', { is_private: v }); }} />
             </Row>
             {data.me.private && data.requests.length ? <Txt k="small">Turning this off accepts everyone who’s waiting.</Txt> : null}
+            {mine.data?.weighins != null ? (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <View style={{ flex: 1 }}>
+                  <Txt k="h3">Share weigh-ins</Txt>
+                  <Txt k="small">{mine.data.weighins ? 'Your followers see your weight and its chart on your profile.' : 'Only you see your weigh-ins.'}</Txt>
+                </View>
+                <Toggle value={mine.data.weighins} onChange={v => {
+                  mine.update(d => ({ ...d, weighins: v }));
+                  void act('set_share_weighins', { is_shared: v }).then(mine.refresh);
+                }} />
+              </Row>
+            ) : null}
           </Card>
         </>
       ) : msg ? null : <Txt k="mute">Loading…</Txt>}

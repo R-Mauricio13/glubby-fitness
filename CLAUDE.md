@@ -26,6 +26,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/sync.ts` sync engine (phone side), `supabase/migrations/` server side, `auth.ts` sign-in. A new synced column needs a step in
   `schema.ts` and a new server migration.
 - `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards. `src/lib/photos.ts` profile photos (Supabase Storage).
+- `src/components/Lifts.tsx` (lift chart and list) and `WeighTrend` in `HomeCards.tsx` serve both your own data and a friend's: reuse them.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.
 - `src/data/exercises.ts` built-in library (224; new ones reach phones through `addMissingLibrary` in `schema.ts`), `src/data/rjProgram.ts` RJ Program for imports.

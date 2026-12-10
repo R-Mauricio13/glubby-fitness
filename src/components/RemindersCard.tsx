@@ -5,7 +5,8 @@ import { DEFAULT_REMINDERS, type Reminders } from '@/lib/reminderPlan';
 import { allowNotifications, getReminders, programWeekdays } from '@/lib/reminders';
 import { useApp, useData } from '@/lib/store';
 import { fmtTime } from '@/lib/util';
-import { Btn, Card, Chip, Field, Row, Seg, Sheet, Toggle, Txt } from './ui';
+import { Btn, Card, Chip, Row, Sheet, Toggle, Txt } from './ui';
+import { TimeFields } from './WhenFields';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const timeText = (m: number) => fmtTime(new Date(2026, 0, 1, Math.floor(m / 60), m % 60).getTime());
@@ -69,27 +70,11 @@ export function RemindersCard() {
 }
 
 function TimeInput({ time, onSave }: { time: number; onSave: (m: number) => void }) {
-  const [hour, setHour] = useState(String(Math.floor(time / 60) % 12 || 12));
-  const [min, setMin] = useState(String(time % 60).padStart(2, '0'));
-  const [half, setHalf] = useState<'am' | 'pm'>(time < 720 ? 'am' : 'pm');
-  const digits = (s: string) => s.replace(/\D/g, '');
-  const h = +hour, m = +min;
-  const ok = hour !== '' && h >= 1 && h <= 12 && m <= 59;
-  const total = (h % 12) * 60 + m + (half === 'pm' ? 720 : 0);
+  const [to, setTo] = useState<number | null>(time);
   return (
     <>
-      <Row>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Txt k="label">Hour</Txt>
-          <Field value={hour} onChangeText={s => setHour(digits(s))} keyboardType="number-pad" maxLength={2} selectTextOnFocus accessibilityLabel="Hour" />
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Txt k="label">Minute</Txt>
-          <Field value={min} onChangeText={s => setMin(digits(s))} keyboardType="number-pad" maxLength={2} selectTextOnFocus accessibilityLabel="Minute" />
-        </View>
-      </Row>
-      <Seg value={half} onChange={setHalf} options={[{ v: 'am', label: 'AM' }, { v: 'pm', label: 'PM' }]} />
-      <Btn kind="primary" title={ok ? `Set ${timeText(total)}` : 'Hour 1–12, minute 0–59'} onPress={() => onSave(total)} disabled={!ok} />
+      <TimeFields time={time} onChange={setTo} />
+      <Btn kind="primary" title={to == null ? 'Hour 1–12, minute 0–59' : `Set ${timeText(to)}`} onPress={() => onSave(to!)} disabled={to == null} />
     </>
   );
 }
