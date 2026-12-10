@@ -32,7 +32,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - React Compiler is on: follow the rules of React; an `eslint-disable` of a react-hooks rule makes it skip that
   component. Downloading `react-compiler-healthcheck` is blocked here; check compiled output in the web bundle
   (`expo export --no-minify`, look for `$[n]` cache checks).
-- Writes go through `repo.ts`. Sets use the fixed id `${sessionExerciseId}:${setIndex}` (upsert).
+- Sets use the fixed id `${sessionExerciseId}:${setIndex}` (upsert).
 - Colours come from the theme (`useTheme()`); no hard-coded colours in screens. 12 themes in `src/theme/themes.ts`.
 - Units per user (lb/kg); plates and rounding follow the unit.
 - Keep copy plain and specific; sentence case.
