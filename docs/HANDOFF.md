@@ -62,6 +62,9 @@ account deletion flow).
 - Browser build only: after "+ Add exercise" in a quick workout the page stays on Add while the header says 1/2 (browser
   scroll anchoring). Check on the phone before treating it as a bug.
 - `expo-notifications` logs a "not fully supported in Expo Go" warning on Android. Expected: only push is missing there.
+- Expo Go for Android (SDK 58) fails every notification channel call with a `getClass()` null error (expo/expo#53907, open).
+  `src/lib/channel.ts` then uses Expo's default channel, so **in Expo Go rest alerts with the app closed always make a sound**;
+  vibrate-only and channel names need the APK to check.
 - Importing a backup fails in the browser build ("That file isn’t a backup"): expo-file-system's `File` can't read there.
   For browser tests, patch the exported bundle to use `fetch(uri)`; phones aren't affected.
 - Expo Go has its own data, separate from the installed APK; RJ needs to import his backup there too.

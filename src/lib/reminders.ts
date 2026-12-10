@@ -3,13 +3,13 @@ import { AndroidImportance } from 'expo-notifications';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { AppState, Platform } from 'react-native';
 import { getActiveProgram, getSetting, loggedSince, programProgress } from '@/db/repo';
+import { ensureChannel } from './channel';
 import { DEFAULT_REMINDERS, planReminders, type Reminders } from './reminderPlan';
 import { startOfDay } from './util';
 
 /** Workout-day and weigh-in reminders: local notifications, scheduled two weeks ahead (see reminderPlan.ts). */
 
 const native = Platform.OS !== 'web';
-const CHANNEL = 'reminders';
 const isOurs = (id: string) => id.startsWith('remind-');
 
 export const getReminders = (db: SQLiteDatabase) => getSetting<Reminders>(db, 'reminders', DEFAULT_REMINDERS);
@@ -23,13 +23,12 @@ export async function programWeekdays(db: SQLiteDatabase) {
   return { weekdays: days.length ? days : null, next: prog?.next?.name ?? null };
 }
 
-const ensureChannel = () => (Platform.OS === 'android'
-  ? Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Reminders', importance: AndroidImportance.DEFAULT }) : null);
+const ourChannel = () => ensureChannel('reminders', { name: 'Reminders', importance: AndroidImportance.DEFAULT });
 
 /** Ask to show notifications. False when they're blocked and only the phone's settings can allow them. */
 export async function allowNotifications() {
   if (!native) return true;
-  await ensureChannel(); // Android only shows the prompt once a channel exists
+  await ourChannel(); // Android only shows the prompt once a channel exists
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
@@ -47,11 +46,11 @@ function sync(db: SQLiteDatabase) {
     if (fresh && key === scheduled) return;
     for (const n of await Notifications.getAllScheduledNotificationsAsync())
       if (isOurs(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
-    if (plan.length) await ensureChannel();
+    const channelId = plan.length ? await ourChannel() : undefined;
     for (const p of plan)
       await Notifications.scheduleNotificationAsync({
         identifier: p.id, content: { title: p.title, body: p.body },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId },
       });
     scheduled = key; fresh = true;
   }).catch(e => console.warn('Reminders not scheduled:', e));

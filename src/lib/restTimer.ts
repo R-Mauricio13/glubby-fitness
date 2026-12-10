@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform, Vibration } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
+import { ensureChannel } from './channel';
 
 /**
  * The rest timer. One at a time, kept outside React so it survives swiping and leaving the workout, and saved so it
@@ -85,10 +86,10 @@ if (native)
 
 // Android fixes a channel's sound when it's created, so sound on and off are two channels.
 async function ensureChannels() {
-  if (Platform.OS !== 'android') return;
   const base = { importance: AndroidImportance.HIGH, vibrationPattern: PATTERN, enableVibrate: true };
-  await Notifications.setNotificationChannelAsync('rest-sound', { ...base, name: 'Rest timer', sound: 'default' });
-  await Notifications.setNotificationChannelAsync('rest-vibrate', { ...base, name: 'Rest timer (vibrate only)', sound: null });
+  const sound = await ensureChannel('rest-sound', { ...base, name: 'Rest timer', sound: 'default' });
+  const vibrate = await ensureChannel('rest-vibrate', { ...base, name: 'Rest timer (vibrate only)', sound: null });
+  return { sound, vibrate };
 }
 
 // One at a time, each using the latest state, so quick taps can't leave a stale alert behind.
@@ -101,13 +102,13 @@ function syncAlert(db: SQLiteDatabase) {
     const r = rest;
     if (!r || r.endsAt <= Date.now()) return;
     const sound = await getSetting(db, 'restSound', true);
-    await ensureChannels();
+    const channels = await ensureChannels();
     await Notifications.scheduleNotificationAsync({
       identifier: ID,
       content: { title: 'Rest over', body: `Next set: ${r.exerciseName}`, sound: sound ? 'default' : false, vibrate: PATTERN, data: { sound } },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.endsAt,
-        channelId: sound ? 'rest-sound' : 'rest-vibrate', delivery: 'alarmClock',
+        channelId: sound ? channels.sound : channels.vibrate, delivery: 'alarmClock',
       },
     });
   }).catch(e => console.warn('Rest alert not scheduled:', e));
