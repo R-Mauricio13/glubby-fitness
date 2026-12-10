@@ -44,6 +44,9 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Import fixed after RJ's feedback** ("doesn't really work well", no details): importing an RJ Program file twice used to double everything, gave
   no sign it was running and hid errors. `ImportSheet.tsx` now previews first; `importRJBackup` matches earlier imports by exact time.
   Doubles made before this fix stay until he erases and imports once. Ask whether that was the problem he saw.
+- **Import on the phone, real cause**: RJ's file imports fine (6 workouts, 9 weigh-ins). Expo Go on Android can't read `expo-document-picker`'s cache copy
+  (expo/expo#54988, "Missing 'READ' permission"; APKs aren't affected), so Android now reads the picked `content://` file directly. The browser
+  tests replace this step, so it needs RJ's phone to confirm.
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.
 - **Passwords**: change it in Profile → Manage; "Forgot password?" emails a link that opens `src/app/auth.tsx` (PKCE, same phone only).
   Tested against the real project except the reset email and its link, which only ran against the stand-in server.

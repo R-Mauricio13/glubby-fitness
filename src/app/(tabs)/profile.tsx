@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { AccountCard } from '@/components/AccountCard';
 import { EraseSheet } from '@/components/EraseSheet';
 import { ExcelSheet } from '@/components/ExcelSheet';
@@ -27,13 +27,16 @@ export default function Profile() {
   const importFile = async () => {
     setMsg('');
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
+      // Android: read the picked file itself. Expo Go can't read the picker's own cache copy (expo/expo#54988).
+      const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: Platform.OS !== 'android' });
       if (r.canceled) return;
-      const json: unknown = JSON.parse(await new File(r.assets[0].uri).text());
+      const text = await new File(r.assets[0].uri).text();
+      let json: unknown;
+      try { json = JSON.parse(text); } catch { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
       const info = await describeBackup(db, json);
       if (!info) { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
       setPicked({ info, json }); setImporting(true);
-    } catch (e) { console.log('Import file:', e); setMsg('That file couldn’t be read as a backup.'); }
+    } catch (e) { console.log('Import file:', e); setMsg(`Your phone couldn’t open that file. ${e instanceof Error ? e.message : ''}`); }
   };
 
   const exportFile = async () =>
