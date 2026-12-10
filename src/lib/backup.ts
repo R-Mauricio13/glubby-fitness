@@ -9,10 +9,10 @@ const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 's
 export async function exportBackup(db: SQLiteDatabase) {
   const tables: Record<string, unknown[]> = {};
   for (const t of TABLES) tables[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
-  return JSON.stringify({ format: 'chaddify-backup', version: 1, exportedAt: Date.now(), tables });
+  return JSON.stringify({ format: 'glubby-backup', version: 1, exportedAt: Date.now(), tables });
 }
 
-/** Replaces everything on this phone with a Chaddify backup. */
+/** Replaces everything on this phone with a Glubby Fitness backup. */
 export async function restoreBackup(db: SQLiteDatabase, json: { tables: Record<string, Record<string, unknown>[]> }) {
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) {

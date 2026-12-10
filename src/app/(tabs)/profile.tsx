@@ -25,19 +25,19 @@ export default function Profile() {
       const c = await importRJBackup(db, o);
       if (o.unit) setUnit(o.unit);
       setMsg(`Imported RJ Program: ${c.sessions} workouts and ${c.weighins} weigh-ins.`);
-    } else if (o?.format === 'chaddify-backup') {
+    } else if (o?.format === 'glubby-backup') {
       await restoreBackup(db, o);
       setMsg('Backup restored.');
-    } else { setMsg('That file isn’t a Chaddify or RJ Program backup.'); return; }
+    } else { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
     bump();
   };
 
   const exportFile = async () => {
-    const f = new File(Paths.cache, `chaddify-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    const f = new File(Paths.cache, `glubby-fitness-backup-${new Date().toISOString().slice(0, 10)}.json`);
     if (f.exists) f.delete();
     f.create();
     await f.write(await exportBackup(db));
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Save your Chaddify backup' });
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Save your Glubby Fitness backup' });
     else setMsg(`Saved to ${f.uri}`);
   };
 

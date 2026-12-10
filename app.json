@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Chaddify",
-    "slug": "chaddify",
+    "name": "Glubby Fitness",
+    "slug": "glubby-fitness",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,7 +16,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.chaddify",
+      "package": "app.glubbyfitness",
       "backgroundColor": "#0b0c0e"
     },
     "web": {
@@ -29,7 +29,7 @@
       "expo-sharing",
       "./plugins/withReleaseSigning"
     ],
-    "scheme": "chaddify",
+    "scheme": "glubby",
     "experiments": {
       "typedRoutes": true
     },

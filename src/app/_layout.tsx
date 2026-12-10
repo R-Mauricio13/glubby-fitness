@@ -26,7 +26,7 @@ function Nav() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <SQLiteProvider databaseName="chaddify.db" onInit={migrate}>
+      <SQLiteProvider databaseName="glubby.db" onInit={migrate}>
         <AppProvider>
           <Nav />
         </AppProvider>

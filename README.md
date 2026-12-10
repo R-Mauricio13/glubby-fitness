@@ -1,10 +1,10 @@
-# Chaddify
+# Glubby Fitness
 
 Offline-first strength training app: programs, workout logging, weigh-ins, and (soon) friends and a feed.
 Android first (APK), iOS later. Built with Expo (React Native) + SQLite; Supabase sync arrives in phase 1b.
 
 ## Install the app
-Download the latest `chaddify-*.apk` from **Releases**, open it on your Android phone and allow
+Download the latest `glubby-fitness-*.apk` from **Releases**, open it on your Android phone and allow
 "Install unknown apps" for your browser or files app when asked.
 
 ## Develop

@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt k="h1">Chaddify</Txt>
+        <Txt k="h1">Glubby Fitness</Txt>
         <EditHomeLink />
       </Row>
       {home.filter(c => c.on).map(c => {
