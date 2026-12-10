@@ -19,7 +19,11 @@ Each item should be shippable on its own (an APK RJ can install and try).
 
 ## Phase 1a · still to do (before friends beta)
 - [ ] **RJ to test v0.1.0 on a real phone** and report bugs (first real-device run; nothing verified on Android yet)
-- [ ] Rest timer: starts on logging a set; vibration + notification with screen off (expo-notifications)
+- [ ] Rest timer (design: PRD + DECISIONS 2026-12-10)
+  - [ ] Schema v2: remembered rest length per exercise (check backup export/restore covers it)
+  - [ ] Bar above Back / Next: length, −15 / +15, Start / Skip, count-up at zero; survives swiping and leaving the workout
+  - [ ] Vibration, sound switch in Profile, local notification (`expo-notifications`), exact-alarm prompt on first timer
+  - [ ] RJ: check screen-off timing on his phone, in Expo Go and in an APK
 - [ ] Reminders: workout-day and weigh-in notifications
 - [ ] Excel export: one tab per program day, a block per week, set columns in order (generalized RJ layout)
 - [ ] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
@@ -34,7 +38,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Speed: data version out of the app context (no app-wide re-render per write), hidden screens refetch only when
       shown, no reload on workout swipes, React Compiler on
 - [x] Warm-ups per exercise (any scheme, off by default, 50/80 preset); sets × reps default 3 × 10; "+ Add a set" in workouts
-- [ ] RJ: confirm on his phone that it feels faster (also try `--no-dev --minify`, see LIVE-TESTING)
+- [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
 ## Phase 1b · Accounts and sync
 - [ ] RJ creates a free Supabase project; app reads URL + anon key from app config

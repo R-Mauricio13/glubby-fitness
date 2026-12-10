@@ -64,6 +64,16 @@ Add new decisions at the bottom of the right section with the date; never silent
   If we add a native library Expo Go lacks, switch to a dev build (`expo-dev-client`, separate package id) built once in Actions.
 - **Day-to-day work goes to the `live` branch**; `main` gets merged only when RJ wants an APK (pushing to main builds one).
 
+## 2026-12-10 · Rest timer (grilling session)
+- **Started by hand with a Start button**, not when a set is logged (changes the first PRD): sets save as you type and
+  have no "done" moment, and RJ preferred this over a check per set or an automatic start.
+- **Start lives in a bar above Back / Next that's always there on exercise pages**: same spot every time, in thumb reach.
+- **Each exercise remembers its last length**; 2:00 until it's first adjusted. Nothing to set up in the program builder.
+- **At zero**: always vibrate; sound is a switch in Profile. The bar counts up ("Rest over · +0:20") until dismissed.
+- **Exact-alarm permission is asked for on the first timer**, with the reason. Android 14+ denies it by default, and
+  without it screen-off alerts can be late. If declined, the timer still works.
+- **`expo-notifications`, local notifications only**: still available in Expo Go on Android (only push was removed).
+
 ## 2026-12-10 · Sets, warm-ups and speed (RJ, after first phone run)
 - **Warm-ups are per exercise and off by default**, any scheme; a % of the first working set × reps. Old schemes
   without a `warmups` field keep 50/80 on top + backdown so imported RJ Program data doesn't change.

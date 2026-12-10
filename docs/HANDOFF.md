@@ -9,6 +9,8 @@ Update this at the end of every session: what changed, where things stand, what 
   permanent swap clears the slot's cue). Review page shows duration, volume and sets.
 - Tab labels no longer clipped when the phone reports no bottom inset.
 - Checks: tsc, eslint, web build, Playwright in Edge (import → workout → review → swap). Not yet seen on the phone.
+- RJ's feedback: the app feels faster but still a bit clunky; he chose to move on for now.
+- Rest timer designed with RJ (PRD, DECISIONS, PLAN); **build it next**.
 - RJ's clone has uncommitted `package-lock.json` edits (npm version churn). `live.mjs` refuses to pull while any
   tracked file is modified, so auto-pull is stuck until he discards them.
 

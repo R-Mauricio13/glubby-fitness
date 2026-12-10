@@ -97,7 +97,7 @@ Five features carry over from the RJ Program web app, two are new, and the found
 | Warm-up calculator | Carried over, now per exercise | Set in the program builder for any scheme: each warm-up is a % of the first working set × reps, with plates. Off for new exercises; one tap fills in 50% × 8, 80% × 2–4. Exercises saved before this change keep 50/80 on top + backdown |
 | Color themes | Carried over | All 12 themes |
 | Excel export | Carried over, generalized | One consistent template built from each user's own program: a tab per day, a block per week, set columns in order |
-| Rest timer | New | Starts when a set is logged; vibration and notification when done, even with the screen off |
+| Rest timer | New | Started by hand from a bar above Back / Next, always there on exercise pages: rest length, −15 / +15 s, Start (Skip while running). Each exercise remembers its last length (2:00 until first adjusted). At zero: vibration, optional sound (switch in Profile), a notification if the screen is off or another app is open; the bar then counts up until dismissed |
 | Reminders | New | Workout-day and weigh-in reminders as phone notifications |
 | Exercise notes and cues | Carried over | Per-exercise note for machine and settings; cue under the name |
 | RJ program import | One-time | Backup from the RJ Program web app imports program, sessions, weigh-ins, notes and plate setups |
