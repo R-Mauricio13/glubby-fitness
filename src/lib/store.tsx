@@ -1,10 +1,11 @@
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useIsFocused } from 'expo-router';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
 import { themeOf, type Theme } from '@/theme/themes';
 import { watchReminders } from './reminders';
 import { loadRest } from './restTimer';
+import { watchSync } from './sync';
 import type { Unit } from './util';
 
 export type HomeCardId = 'weigh-trend' | 'quick-weigh' | 'next' | 'streak' | 'movers' | 'friends';
@@ -29,6 +30,8 @@ type Ctx = {
   home: HomeCard[]; setHome: (h: HomeCard[]) => void;
   /** Call after a write: screens re-run their queries (hidden ones when they're shown again). */
   bump: () => void;
+  /** Read unit, theme and Home cards again, and refresh the screens: after a restore, a sync or signing out. */
+  reload: () => Promise<void>;
 };
 const AppCtx = createContext<Ctx | null>(null);
 
@@ -39,28 +42,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [themeId, setThemeS] = useState('ice');
   const [home, setHomeS] = useState<HomeCard[]>(DEFAULT_HOME);
 
+  const reload = useCallback(async () => {
+    setUnitS(await getSetting<Unit>(db, 'unit', 'lb'));
+    setThemeS(await getSetting(db, 'theme', 'ice'));
+    const saved = await getSetting<HomeCard[]>(db, 'home', DEFAULT_HOME);
+    // keep any card added in a later version
+    const ids = new Set(saved.map(c => c.id));
+    setHomeS([...saved.filter(c => c.id in HOME_CARD_INFO), ...DEFAULT_HOME.filter(c => !ids.has(c.id))]);
+    bumpData();
+  }, [db]);
+
   useEffect(() => {
     (async () => {
-      setUnitS(await getSetting<Unit>(db, 'unit', 'lb'));
-      setThemeS(await getSetting(db, 'theme', 'ice'));
-      const saved = await getSetting<HomeCard[]>(db, 'home', DEFAULT_HOME);
-      // keep any card added in a later version
-      const ids = new Set(saved.map(c => c.id));
-      setHomeS([...saved.filter(c => c.id in HOME_CARD_INFO), ...DEFAULT_HOME.filter(c => !ids.has(c.id))]);
+      await reload();
       await loadRest(db);
       setReady(true);
     })();
-  }, [db]);
+  }, [db, reload]);
 
   useEffect(() => (ready ? watchReminders(db, subscribe) : undefined), [db, ready]);
+  useEffect(() => (ready ? watchSync(db, subscribe, reload) : undefined), [db, ready, reload]);
 
   // The data version is NOT in this context: a write must not re-render every themed component.
   const value = useMemo<Ctx>(() => ({
     db, unit, themeId, theme: themeOf(themeId), home, bump: bumpData,
-    setUnit: u => { setUnitS(u); setSetting(db, 'unit', u); },
-    setTheme: id => { setThemeS(id); setSetting(db, 'theme', id); },
-    setHome: h => { setHomeS(h); setSetting(db, 'home', h); },
-  }), [db, unit, themeId, home]);
+    setUnit: u => { setUnitS(u); setSetting(db, 'unit', u).then(bumpData); },
+    setTheme: id => { setThemeS(id); setSetting(db, 'theme', id).then(bumpData); },
+    setHome: h => { setHomeS(h); setSetting(db, 'home', h).then(bumpData); },
+    reload,
+  }), [db, unit, themeId, home, reload]);
 
   if (!ready) return null;
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

@@ -44,11 +44,14 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
 ## Phase 1b · Accounts and sync
-- [ ] RJ creates a free Supabase project; app reads URL + anon key from app config
-- [ ] Sign-in: Google one-tap + email/password; stays signed in offline; @handle and units at signup
-- [ ] Postgres schema mirroring the SQLite tables, row-level security per user
-- [ ] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data
-- [ ] Profile: account, sign out, delete account
+- [ ] **RJ: create the Supabase project** (`docs/SUPABASE.md`, steps 1–3), then Google (step 4); values go in `.env`
+- [x] Sign-in: email/password, password reset by code, Google through a browser page; @handle and units at signup
+  - [ ] Try both on RJ's phone against the real project (Google is untested until then)
+  - [ ] Google native one-tap (needs a dev build)
+  - [ ] Email service (SMTP) and email confirmation before a public launch
+- [x] Postgres schema mirroring the SQLite tables, row-level security per user (`supabase/migrations/0001…`)
+- [x] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data (`src/lib/sync.ts`)
+- [x] Profile: account, sign out, delete account
 
 ## Phase 2 · Social
 - [ ] Follows (public / private with approval), username search, profile link + QR

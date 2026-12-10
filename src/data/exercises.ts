@@ -118,6 +118,9 @@ export const EXERCISE_LIBRARY: Seed[] = [
   e('V ups', 'abs', 'bodyweight'), e('Side plank', 'abs', 'bodyweight'), e('Dead bug', 'abs', 'bodyweight'),
 ];
 
+/** A built-in exercise's id: the same on every phone, so synced workouts point at the same exercise. Never change a name above. */
+export const libraryId = (name: string) => `lib-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+
 /** Other names people search for. Equipment and muscle are searched too, so "dumbbell curl" already finds DB curl. */
 export const ALIASES: Record<string, string> = {
   RDL: 'romanian deadlift', 'DB RDL': 'romanian deadlift', 'Smith machine RDL': 'romanian deadlift', 'Single leg RDL': 'romanian deadlift',

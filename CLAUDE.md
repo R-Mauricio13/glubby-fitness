@@ -12,7 +12,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 
 ## Stack
 - Expo SDK 58 (React Native), Expo Router, TypeScript strict, `expo-sqlite` as the on-device source of truth.
-- Supabase (auth, Postgres, storage, row-level security) for accounts and sync: phase 1b, not built yet.
+- Supabase (auth, Postgres, row-level security) for accounts and sync: built, off until `.env` has the project (`docs/SUPABASE.md`).
 - Sync rule: latest edit wins per row. Every synced table has `id` (UUID), `updated_at` (ms), `deleted` (soft delete).
 
 ## Map
@@ -23,6 +23,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/reminders.ts` schedules workout/weigh-in reminders; `reminderPlan.ts` holds the rules (pure).
 - `src/lib/restTimer.ts` rest timer state + alerts (outside React), `src/components/RestBar.tsx` its bar.
 - `src/lib/training.ts` set schemes, warm-ups, plates. `src/lib/backup.ts` RJ Program import + JSON backup.
+- `src/lib/sync.ts` sync engine (phone side), `supabase/migrations/` server side, `auth.ts` sign-in. A new synced column needs a step in
+  `schema.ts` and a new server migration.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.
 - `src/data/exercises.ts` built-in library (224; new ones reach phones through `addMissingLibrary` in `schema.ts`), `src/data/rjProgram.ts` RJ Program for imports.

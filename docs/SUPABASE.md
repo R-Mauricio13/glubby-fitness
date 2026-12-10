@@ -1,0 +1,39 @@
+# Setting up accounts (Supabase)
+
+The app's accounts and sync are built. They switch on once a Supabase project exists and its address is in `.env`.
+Steps 1–3 take about 10 minutes and are enough for email sign-in. Step 4 adds Google.
+
+## 1. Create the project
+1. Sign up at https://supabase.com/dashboard and choose **New project**.
+2. Name: `glubby-fitness`. Region: **Canada (Central)**, the closest to Toronto. It can't be changed later.
+3. Let it generate a database password and keep it in your password manager. The app never needs it; don't share it.
+
+## 2. Create the tables
+Open **SQL Editor**, paste all of `supabase/migrations/0001_accounts_and_sync.sql`, and press **Run** once.
+It should end with "Success. No rows returned".
+
+## 3. Settings, then send Claude two values
+1. **Authentication → Sign In / Providers → Email**: turn **Confirm email** off (beta only) and set the minimum password length to 8. Save.
+2. **Authentication → URL Configuration → Redirect URLs**: add `glubby://auth` and `exp://**` (the second is for Expo Go; remove it before a public launch).
+3. **Authentication → Email Templates → Reset password**: replace the link in the message with `Your code: {{ .Token }}`.
+4. Send Claude the **Project URL** (`https://….supabase.co`) and the **Publishable key** (`sb_publishable_…`), from **Project Settings → API Keys**.
+   Both are meant to be public. **Never send or commit the secret key** (`sb_secret_…`) or the database password.
+
+They go in `.env`, which is committed so GitHub's APK builds have them too:
+```
+EXPO_PUBLIC_SUPABASE_URL=https://….supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
+```
+
+## 4. Google sign-in
+1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
+2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`
+   (Supabase shows the exact address on its Google provider page).
+3. In Supabase, **Authentication → Sign In / Providers → Google**: turn it on and paste the Client ID and Client Secret there. The secret goes only there.
+4. While the Google app is in "Testing", only people listed under **Audience → Test users** can use it. Publish it to let everyone in.
+
+## Good to know
+- **Password resets only reach you for now.** Supabase's built-in email sends 2 messages an hour, and only to members of your Supabase team.
+  Before friends rely on it, connect an email service (Authentication → Emails → SMTP).
+- **The free plan pauses** after about a week without activity. Syncing then stops until you restore it in the dashboard; nothing on the phones is lost.
+- Later database changes are new files in `supabase/migrations/`, run the same way, in order.

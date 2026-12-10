@@ -38,7 +38,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-web-browser"
     ],
     "scheme": "glubby",
     "experiments": {

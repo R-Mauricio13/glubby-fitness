@@ -92,6 +92,15 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **No workout duration on the review page**: RJ doesn't need it. Volume and sets stay. Whether feed posts still show
   duration (PRD → Post content) is open.
 
+## 2026-12-10 · Accounts and sync (RJ)
+- **Signing in is optional**: nobody is stuck at a login screen without signal. Needed later for the feed.
+- **Email and Google both now; Google through a browser page** so live testing stays in Expo Go. Native one-tap needs a dev build: later.
+- **Signing out removes the data from the phone** after uploading it, so two people on one phone don't mix workouts.
+- **No email confirmation during the beta**: Supabase's built-in email only sends a few messages an hour.
+- Built with two server functions (`sync_push`, `sync_pull`) rather than table upserts: "latest edit wins" is decided on the server,
+  and a server counter, not phone clocks, says what's new.
+- **Built-in exercises have fixed ids** (`lib-…`) so the same exercise is the same row on every phone.
+
 ## 2026-12-10 · Excel export (RJ)
 - **Weight and reps in separate columns**, so they stay numbers; "Top set" / "Backdown" names when a whole day uses that layout.
 - **One training block per file**, starting on the current one. Weeks not trained yet are shown blank, to print and fill in.

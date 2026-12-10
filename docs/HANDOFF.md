@@ -24,7 +24,6 @@ Update this at the end of every session: what changed, where things stand, what 
   (RN `Animated`) felt rough on his phone, so it now uses Reanimated + Gesture Handler on the UI thread. Color themes moved into
   a sheet opened from a button in Profile. Browser-tested; ask RJ how the new version feels on the phone.
   RJ confirmed reminders switch on in Expo Go after the channel fix.
-- Found, not fixed: restoring a backup doesn't apply its unit and theme until the app restarts.
 - RJ: the sheets are smooth now.
 - **Excel export built** (Profile → Export to Excel): `src/lib/xlsx.ts` (writer, no library), `src/lib/excel.ts` (layout),
   `src/components/ExcelSheet.tsx`, `src/lib/shareFile.ts` (also used by the backup export). Files opened in real Excel on RJ's computer;
@@ -34,7 +33,14 @@ Update this at the end of every session: what changed, where things stand, what 
   The program builder still uses arrows.
 - **Exercise library is now 224** (database v3). `addMissingLibrary` in `schema.ts` adds built-ins a phone lacks, by name; it runs on
   upgrade and after a backup restore. To add more exercises later: extend `src/data/exercises.ts` and add a migration step that calls it.
-- **Next: what's left of phase 1a in PLAN, then phase 1b (accounts and sync).**
+- **Phase 1b built, waiting for RJ's Supabase project** (`docs/SUPABASE.md`). Off until `.env` has the two values; Profile then shows sign-in.
+  - Database v4: triggers list changed rows in `sync_queue`; built-in exercises got fixed ids (`lib-…`); `settings.updated_at`.
+  - `src/lib/sync.ts` (engine), `auth.ts`, `supabase.ts`, `src/app/account.tsx` (sign-in steps), `src/components/AccountCard.tsx`.
+  - Tested in the browser with three "phones" against the real SQL in PGlite behind a small stand-in server: upgrade from v3, offline,
+    edits both ways, restore while signed in, sign out, delete. **Not tested:** a real Supabase project, Google, password reset, a phone.
+  - RJ's C: drive had 3.3 GB free: too little for Supabase's local Docker images.
+- Restoring a backup now applies its unit and theme straight away.
+- **0.2.0 APK built** from `d9636d3` (before accounts); RJ still has to try it.
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 

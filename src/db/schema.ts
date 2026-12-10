@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { EXERCISE_LIBRARY } from '@/data/exercises';
+import { EXERCISE_LIBRARY, libraryId } from '@/data/exercises';
 import { uid } from '@/lib/util';
 
 /**
@@ -76,7 +76,36 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 3;
   }
+  if (v < 4) {
+    // Accounts and sync: shared ids for built-in exercises, and a list of changed rows kept by triggers.
+    await db.withTransactionAsync(async () => {
+      const old = await db.getAllAsync<{ id: string; name: string }>("SELECT id, name FROM exercises WHERE is_custom = 0 AND id NOT LIKE 'lib-%'");
+      const map = JSON.stringify(Object.fromEntries(old.map(e => [e.id, libraryId(e.name)])));
+      for (const [t, col] of [['exercises', 'id'], ['program_exercises', 'exercise_id'], ['session_exercises', 'exercise_id']])
+        await db.runAsync(`UPDATE ${t} SET ${col} = (SELECT value FROM json_each(?1) WHERE key = ${t}.${col}) WHERE ${col} IN (SELECT key FROM json_each(?1))`, map);
+      // 0 = never touched: an edit from another phone always wins over it, and it's never sent.
+      await db.runAsync(
+        `UPDATE exercises SET updated_at = 0 WHERE is_custom = 0 AND cue IS NULL AND note IS NULL AND plate_setup IS NULL AND rest_seconds IS NULL
+           AND uses_plates = (equipment IN (${[...PLATE_EQUIPMENT].map(e => `'${e}'`).join(', ')}))`);
+      await db.execAsync(`
+        ALTER TABLE settings ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE sync_queue (n INTEGER PRIMARY KEY AUTOINCREMENT, tbl TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL);
+        CREATE UNIQUE INDEX idx_sync_queue ON sync_queue(tbl, id);
+        ${SYNCED.flatMap(t => ['INSERT', 'UPDATE'].map(ev => queueTrigger(t, ev, 'id', 'NEW.updated_at > 0'))).join('\n')}
+        ${['INSERT', 'UPDATE'].map(ev => queueTrigger('settings', ev, 'key', "NEW.key IN ('unit', 'theme', 'home')")).join('\n')}
+        PRAGMA user_version = 4;`);
+    });
+    v = 4;
+  }
 }
+
+const SYNCED = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins'];
+/** Notes a changed row in sync_queue; a row changed twice is listed once, with a new number. */
+const queueTrigger = (t: string, event: string, key: string, when: string) =>
+  `CREATE TRIGGER sync_${t}_${event.toLowerCase()} AFTER ${event} ON ${t} WHEN ${when} BEGIN
+     DELETE FROM sync_queue WHERE tbl = '${t}' AND id = NEW.${key};
+     INSERT INTO sync_queue (tbl, id, at) VALUES ('${t}', NEW.${key}, NEW.updated_at);
+   END;`;
 
 /**
  * Add built-in exercises this phone doesn't have yet. Matched by name, so a custom exercise with the same name is kept as
@@ -84,12 +113,11 @@ export async function migrate(db: SQLiteDatabase) {
  */
 export async function addMissingLibrary(db: SQLiteDatabase) {
   const have = new Set((await db.getAllAsync<{ name: string }>('SELECT name FROM exercises')).map(r => r.name.trim().toLowerCase()));
-  const now = Date.now();
   for (const e of EXERCISE_LIBRARY)
     if (!have.has(e.name.toLowerCase()))
       await db.runAsync(
-        'INSERT INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,0,?,?)',
-        uid(), e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0, now,
+        'INSERT OR IGNORE INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,0,?,0)',
+        libraryId(e.name), e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0,
       );
 }
 

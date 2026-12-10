@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { AccountCard } from '@/components/AccountCard';
 import { ExcelSheet } from '@/components/ExcelSheet';
 import { RemindersCard } from '@/components/RemindersCard';
 import { Btn, Card, Row, Screen, Seg, Sheet, Toggle, Txt } from '@/components/ui';
@@ -12,7 +13,7 @@ import { useApp, useData } from '@/lib/store';
 import { THEMES } from '@/theme/themes';
 
 export default function Profile() {
-  const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
+  const { db, bump, reload, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
   const [theming, setTheming] = useState(false);
   const [excel, setExcel] = useState(false);
@@ -33,6 +34,7 @@ export default function Profile() {
       setMsg(`Imported RJ Program: ${c.sessions} workouts and ${c.weighins} weigh-ins.`);
     } else if (o?.format === 'glubby-backup') {
       await restoreBackup(db, o);
+      await reload();
       setMsg('Backup restored.');
     } else { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
     bump();
@@ -44,10 +46,7 @@ export default function Profile() {
   return (
     <Screen>
       <Txt k="h1">Profile</Txt>
-      <Card>
-        <Txt k="h3">Account</Txt>
-        <Txt k="mute">Sign-in with Google or email arrives in the next update. Everything you log now stays on this phone and will sync once you sign in.</Txt>
-      </Card>
+      <AccountCard />
 
       <Card>
         <Txt k="h3">Units</Txt>

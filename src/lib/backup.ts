@@ -1,13 +1,14 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { libraryId } from '@/data/exercises';
 import { RJ_DAYS } from '@/data/rjProgram';
-import { createCustomExercise, findExerciseByName, setSetting, updateExercise } from '@/db/repo';
+import { createCustomExercise, findExerciseByName, getSetting, setSetting, updateExercise } from '@/db/repo';
 import { addMissingLibrary } from '@/db/schema';
 import { uid } from './util';
 
 const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
 
 // About this phone or this moment (a running rest, permissions it was given): left out of backups and kept on restore.
-const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked', 'reminders']);
+const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked', 'reminders', 'sync', 'handle']);
 
 /** Everything on this phone as one JSON document. */
 export async function exportBackup(db: SQLiteDatabase) {
@@ -17,16 +18,36 @@ export async function exportBackup(db: SQLiteDatabase) {
   return JSON.stringify({ format: 'glubby-backup', version: 1, exportedAt: Date.now(), tables });
 }
 
-/** Replaces everything on this phone with a Glubby Fitness backup. */
-export async function restoreBackup(db: SQLiteDatabase, json: { tables: Record<string, Record<string, unknown>[]> }) {
+type Tables = Record<string, Record<string, unknown>[]>;
+
+/** Backups from before accounts gave built-in exercises a random id on each phone: switch them to the shared ids. */
+function withLibraryIds(tables: Tables): Tables {
+  const map = new Map((tables.exercises ?? []).filter(e => !e.is_custom && !String(e.id).startsWith('lib-')).map(e => [e.id, libraryId(String(e.name))]));
+  const swap = (col: string) => (r: Record<string, unknown>) => (map.has(r[col]) ? { ...r, [col]: map.get(r[col]) } : r);
+  return {
+    ...tables, exercises: (tables.exercises ?? []).map(swap('id')),
+    program_exercises: (tables.program_exercises ?? []).map(swap('exercise_id')), session_exercises: (tables.session_exercises ?? []).map(swap('exercise_id')),
+  };
+}
+
+/**
+ * Replaces everything on this phone with a Glubby Fitness backup. Signed in, the account follows: what isn't in the
+ * backup is marked deleted and the backup's rows count as new edits, so a sync doesn't bring the old data back.
+ */
+export async function restoreBackup(db: SQLiteDatabase, json: { tables: Tables }) {
+  const tables = withLibraryIds(json.tables);
+  const linked = !!(await getSetting(db, 'sync', null)), now = Date.now();
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) {
-      await db.runAsync(`DELETE FROM ${t}${t === 'settings' ? " WHERE key NOT IN ('rest', 'restAsked', 'reminders')" : ''}`);
-      for (const row of json.tables[t] ?? []) {
-        if (t === 'settings' && LOCAL_SETTINGS.has(row.key)) continue;
+      const synced = linked && t !== 'settings';
+      if (synced) await db.runAsync(`UPDATE ${t} SET deleted = 1, updated_at = ?${t === 'exercises' ? ' WHERE is_custom = 1' : ''}`, now);
+      else await db.runAsync(`DELETE FROM ${t}${t === 'settings' ? " WHERE key NOT IN ('rest', 'restAsked', 'reminders', 'sync', 'handle')" : ''}`);
+      for (const r of tables[t] ?? []) {
+        if (t === 'settings' && LOCAL_SETTINGS.has(r.key)) continue;
+        const row: Record<string, unknown> = linked ? { ...r, updated_at: now + 1 } : r;
         const cols = Object.keys(row);
         if (!cols.every(c => /^[a-z_]+$/.test(c))) continue;
-        await db.runAsync(`INSERT INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
+        await db.runAsync(`INSERT OR REPLACE INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
           ...cols.map(c => row[c] as string | number | null));
       }
     }
@@ -63,7 +84,7 @@ export async function importRJBackup(db: SQLiteDatabase, old: OldBackup) {
 
   await db.withTransactionAsync(async () => {
     const programId = uid();
-    await db.runAsync('UPDATE programs SET active = 0 WHERE active = 1');
+    await db.runAsync('UPDATE programs SET active = 0, updated_at = ? WHERE active = 1', now);
     await db.runAsync('INSERT INTO programs (id,name,schedule,weeks,block,active,updated_at) VALUES (?,?,?,?,?,1,?)',
       programId, 'RJ Program', 'rotation', 4, old.block ?? 1, now);
     const dayIds: Record<string, string> = {};

@@ -28,7 +28,9 @@ export async function getSetting<T>(db: DB, key: string, fallback: T): Promise<T
   try { return JSON.parse(r.value) as T; } catch { return fallback; }
 }
 export const setSetting = (db: DB, key: string, value: unknown) =>
-  db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
+  db.runAsync(
+    'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+    key, JSON.stringify(value), now());
 
 /* ---------- exercises ---------- */
 export const listExercises = (db: DB) =>
