@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { stopSharing } from '@/db/repo';
+import { photoUrl } from '@/lib/photos';
 import { exerciseName, social, socialMessage, useSocial, type FeedPage, type Person, type Post } from '@/lib/social';
 import { useApp } from '@/lib/store';
 import { syncNow } from '@/lib/sync';
@@ -69,7 +70,7 @@ function PostCard({ post: p, mine, link, onChange }: { post: Post; mine: boolean
       <Row style={{ justifyContent: 'space-between' }}>
         <Pressable disabled={!link} onPress={() => openPerson(p.user_id, p.handle)} accessibilityRole={link ? 'button' : undefined}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minHeight: 40 }}>
-          <Avatar handle={p.handle} />
+          <Avatar handle={p.handle} photo={p.avatar} />
           <View style={{ flex: 1 }}><Txt style={{ fontWeight: '600' }} numberOfLines={1}>@{p.handle}</Txt><Txt k="small">{ago(p.finished_at, now)}</Txt></View>
         </Pressable>
         {mine ? <Btn small kind="ghost" title="Edit" onPress={() => setSheet('mine')} /> : null}
@@ -129,11 +130,13 @@ function KudosFrom({ post: p, onOpen }: { post: Post; onOpen: (x: Person) => voi
   return <>{data ? data.map(x => <PersonRow key={x.id} person={x} onPress={() => onOpen(x)} />) : <Txt k="mute">{msg || 'Loading…'}</Txt>}</>;
 }
 
-export function Avatar({ handle, size = 36 }: { handle: string; size?: number }) {
+/** `photo` is a path in the avatars bucket, or a picture just chosen (data:…). Without one, or while it loads, the first letter shows. */
+export function Avatar({ handle, photo, size = 36 }: { handle: string; photo?: string | null; size?: number }) {
   const { theme: t } = useApp();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.plate, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: t.plate, alignItems: 'center', justifyContent: 'center' }}>
       <Text allowFontScaling={false} style={{ color: t.acc, fontWeight: '700', fontSize: size * 0.42 }}>{(handle.match(/[a-z0-9]/)?.[0] ?? '?').toUpperCase()}</Text>
+      {photo ? <Image source={{ uri: photoUrl(photo) }} accessibilityIgnoresInvertColors style={{ position: 'absolute', width: size, height: size }} /> : null}
     </View>
   );
 }
@@ -143,7 +146,7 @@ export function PersonRow({ person: p, onPress, children }: { person: Person; on
     <Row>
       <Pressable onPress={onPress ?? (() => openPerson(p.id, p.handle))} accessibilityRole="button"
         style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, opacity: pressed ? 0.7 : 1 })}>
-        <Avatar handle={p.handle} />
+        <Avatar handle={p.handle} photo={p.avatar} />
         <View style={{ flex: 1 }}>
           <Txt style={{ fontWeight: '600' }} numberOfLines={1}>@{p.handle}</Txt>
           {p.state === 'requested' ? <Txt k="small">Requested</Txt> : p.private ? <Txt k="small">Private account</Txt> : null}

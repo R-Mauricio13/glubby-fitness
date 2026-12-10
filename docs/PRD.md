@@ -49,7 +49,7 @@ weight stays private unless the user chooses to share it.
 | Posting | Finished workouts post automatically; the finish screen has a Share to feed switch (on) and an optional caption |
 | Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration |
 | What gets posted | Workouts finished after joining, with Share to feed on. Imported and earlier workouts never post. A post can be taken off the feed; the workout stays in the history |
-| Profile page | Username, follower counts and their posts |
+| Profile page | Photo, username, follower and following counts, optional bio (up to 160 characters) and their posts. Photo and bio are visible to anyone signed in, also on private accounts |
 | Who can see | Only signed-in people. Private accounts: approved followers only. Blocking hides both from each other |
 | Not in posts | PR badges are not shown on posts in v1 |
 | Reactions | Kudos and comments |

@@ -27,6 +27,9 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 ## Update: follows, feed and kudos (done 2026-12-10)
 Open **SQL Editor**, paste all of `supabase/migrations/0002_follows_feed_kudos.sql`, and press **Run** once. Nothing already stored is changed.
 
+## Update: profile photo and bio (run once)
+Open **SQL Editor**, paste all of `supabase/migrations/0003_profile_photo_and_bio.sql`, and press **Run** once. It also creates the storage folder for photos.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

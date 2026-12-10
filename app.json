@@ -39,7 +39,15 @@
         }
       ],
       "./plugins/withReleaseSigning",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a profile photo from your library.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "glubby",
     "experiments": {

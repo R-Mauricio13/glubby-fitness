@@ -32,13 +32,14 @@ function One({ me, id }: { me: string; id: string }) {
     <Screen onRefresh={refresh}>
       <Card>
         <Row gap={14}>
-          <Avatar handle={p.handle} size={56} />
+          <Avatar handle={p.handle} photo={p.avatar} size={64} />
           <View style={{ flex: 1 }}>
             <Txt k="h2" numberOfLines={1}>@{p.handle}</Txt>
             <Txt k="mute" num>{p.followers} {p.followers === 1 ? 'follower' : 'followers'} · {p.following} following</Txt>
             {p.follows_me ? <Txt k="small">Follows you</Txt> : null}
           </View>
         </Row>
+        {p.bio ? <Txt>{p.bio}</Txt> : null}
         {p.state === 'none' ? <Btn kind="primary" title={p.private ? 'Ask to follow' : 'Follow'} disabled={busy} onPress={() => act('follow')} />
           : p.state === 'requested' ? <Btn title="Requested · tap to cancel" disabled={busy} onPress={() => act('unfollow')} />
           : p.state === 'following' ? <ConfirmBtn key="following" title="Following" confirm="Tap again to unfollow" kind="plain" onPress={() => act('unfollow')} />

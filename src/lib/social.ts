@@ -11,11 +11,11 @@ import { linkedUser } from './sync';
  * Follows, the feed and kudos. Unlike workouts these live only on the server (supabase/migrations/0002): the functions
  * there decide who may see what. The last answer of each screen is kept on the phone, to show at once and offline.
  */
-export type Person = { id: string; handle: string; private: boolean; state: 'me' | 'none' | 'requested' | 'following' | 'blocked' };
-export type Profile = Person & { followers: number; following: number; sees: boolean; follows_me: boolean };
+export type Person = { id: string; handle: string; avatar?: string | null; private: boolean; state: 'me' | 'none' | 'requested' | 'following' | 'blocked' };
+export type Profile = Person & { bio?: string | null; followers: number; following: number; sees: boolean; follows_me: boolean };
 export type People = { me: Person; requests: Person[]; following: Person[]; followers: Person[]; blocked: Person[] };
 export type Post = {
-  user_id: string; id: string; handle: string; name: string; program: string | null; block: number | null; week: number | null;
+  user_id: string; id: string; handle: string; avatar?: string | null; name: string; program: string | null; block: number | null; week: number | null;
   finished_at: number; caption: string | null; unit: string; sets: number; volume: number;
   exercises: { id: string; name: string | null; weight: number | null; reps: number }[];
   kudos: number; kudos_by_me: boolean;
@@ -30,8 +30,8 @@ export async function social<T = void>(fn: string, args?: Record<string, unknown
 }
 
 export function socialMessage(e: unknown) {
-  const { code } = (e ?? {}) as { code?: string };
-  if (code === 'PGRST202') return 'The feed isn’t switched on yet on the server.';
+  const { code, message } = (e ?? {}) as { code?: string; message?: string };
+  if (code === 'PGRST202' || /bucket not found/i.test(message ?? '')) return 'This isn’t switched on yet on the server.';
   if (code === 'P0002') return 'That’s no longer available.';
   return authMessage(e);
 }

@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { getSetting } from '@/db/repo';
 import { authMessage, useSession } from '@/lib/auth';
 import { useApp, useData } from '@/lib/store';
@@ -8,7 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { deleteAccount, leaveAccount, linkedUser, pendingChanges, syncNow, useSyncStatus } from '@/lib/sync';
 import { fmtDate, fmtTime, startOfDay } from '@/lib/util';
 import { PasswordForm } from './PasswordForm';
-import { Btn, Card, ConfirmBtn, Row, Sheet, Txt } from './ui';
+import { ProfileHead } from './ProfileHead';
+import { Btn, Card, ConfirmBtn, Sheet, Txt } from './ui';
 
 /** Profile: sign in, or who's signed in and whether everything is synced. */
 export function AccountCard() {
@@ -63,13 +63,9 @@ export function AccountCard() {
 
   return (
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Txt k="h3">{data.handle ? `@${data.handle}` : 'Account'}</Txt>
-          <Txt k="small">{line}</Txt>
-        </View>
-        <Btn small title="Manage" onPress={() => { setMsg(''); setStuck(false); setChanging(false); setOpen(true); }} />
-      </Row>
+      <ProfileHead me={session.user.id} handle={data.handle ?? ''}
+        manage={<Btn small title="Manage" style={{ flex: 1 }} onPress={() => { setMsg(''); setStuck(false); setChanging(false); setOpen(true); }} />} />
+      <Txt k="small">{line}</Txt>
       <Sheet open={open} onClose={() => setOpen(false)} title={changing ? 'Change password' : 'Account'}>
         <Txt k="mute">{session.user.email}</Txt>
         {changing ? (

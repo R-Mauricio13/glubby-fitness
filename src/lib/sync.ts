@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
 import { addMissingLibrary, PLATE_EQUIPMENT } from '@/db/schema';
+import { removePhotos } from './photos';
 import { stopRest } from './restTimer';
 import { clearSocial } from './socialCache';
 import { supabase } from './supabase';
@@ -240,6 +241,8 @@ export const leaveAccount = (db: SQLiteDatabase) => alone(async () => {
 
 /** Delete the account and its data on the server, then empty the phone. */
 export const deleteAccount = (db: SQLiteDatabase) => alone(async () => {
+  const { data } = await supabase!.auth.getSession();
+  if (data.session) await removePhotos(data.session.user.id);
   await call('delete_account');
   await clearPhone(db);
   setStatus({ state: 'idle', at: null });
