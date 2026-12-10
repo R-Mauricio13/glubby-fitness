@@ -98,7 +98,7 @@ Five features carry over from the RJ Program web app, two are new, and the found
 | Color themes | Carried over | All 12 themes |
 | Excel export | Carried over, generalized | One consistent template built from each user's own program: a tab per day, a block per week, set columns in order |
 | Rest timer | New | Started by hand from a bar above Back / Next, always there on exercise pages: rest length, −15 / +15 s, Start (Skip while running). Tap the time to type an exact length. Each exercise remembers its last length (2:00 until first changed). At zero: vibration, optional sound (switch in Profile), a notification if the screen is off or another app is open; the bar then counts up until dismissed |
-| Reminders | New | Workout-day and weigh-in reminders as phone notifications |
+| Reminders | New | Off until switched on in Profile. Workout days: one time of day, on the program's weekdays, or on days the user picks for rotation programs (names the workout up next); skipped if already trained that day. Weigh-in: daily at a set time; skipped if already logged |
 | Exercise notes and cues | Carried over | Per-exercise note for machine and settings; cue under the name |
 | RJ program import | One-time | Backup from the RJ Program web app imports program, sessions, weigh-ins, notes and plate setups |
 

@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
 import { themeOf, type Theme } from '@/theme/themes';
+import { watchReminders } from './reminders';
 import { loadRest } from './restTimer';
 import type { Unit } from './util';
 
@@ -50,6 +51,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setReady(true);
     })();
   }, [db]);
+
+  useEffect(() => (ready ? watchReminders(db, subscribe) : undefined), [db, ready]);
 
   // The data version is NOT in this context: a write must not re-render every themed component.
   const value = useMemo<Ctx>(() => ({

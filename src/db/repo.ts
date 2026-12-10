@@ -295,6 +295,13 @@ export const exercisesWithHistory = (db: DB) =>
 export const trainingDays = (db: DB, since: number) =>
   db.getAllAsync<{ finished_at: number }>('SELECT finished_at FROM sessions WHERE finished_at >= ? AND deleted = 0', since);
 
+/** For reminders: whether a workout (started or finished) and a weigh-in were logged since a time. */
+export async function loggedSince(db: DB, since: number) {
+  const s = await db.getFirstAsync('SELECT id FROM sessions WHERE deleted = 0 AND (finished_at >= ? OR (finished_at IS NULL AND started_at >= ?)) LIMIT 1', since, since);
+  const w = await db.getFirstAsync('SELECT id FROM weighins WHERE deleted = 0 AND ts >= ? LIMIT 1', since);
+  return { trainedToday: !!s, weighedToday: !!w };
+}
+
 /* ---------- weigh-ins ---------- */
 export const listWeighins = (db: DB) => db.getAllAsync<Weighin>('SELECT id, ts, weight FROM weighins WHERE deleted = 0 ORDER BY ts');
 export async function addWeighin(db: DB, ts: number, weight: number) {

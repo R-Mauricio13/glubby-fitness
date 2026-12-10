@@ -25,7 +25,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
   - [x] Tap the time to type an exact length
   - [x] Vibration, sound switch in Profile, local notification (`expo-notifications`), exact-alarm prompt on first timer
   - [ ] RJ: check screen-off timing on his phone, in Expo Go and in an APK
-- [ ] Reminders: workout-day and weigh-in notifications
+- [x] Reminders: workout-day and weigh-in notifications (Profile; `src/lib/reminders.ts`, rules in `reminderPlan.ts`)
+  - [ ] RJ: check one of each arrives on his phone
 - [ ] Excel export: one tab per program day, a block per week, set columns in order (generalized RJ layout)
 - [x] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
 - [ ] Edit home: drag handles instead of arrows

@@ -5,8 +5,8 @@ import { uid } from './util';
 
 const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
 
-// About this phone or this moment (a running rest, permissions already asked for): not worth carrying to another phone.
-const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked']);
+// About this phone or this moment (a running rest, permissions it was given): left out of backups and kept on restore.
+const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked', 'reminders']);
 
 /** Everything on this phone as one JSON document. */
 export async function exportBackup(db: SQLiteDatabase) {
@@ -20,8 +20,9 @@ export async function exportBackup(db: SQLiteDatabase) {
 export async function restoreBackup(db: SQLiteDatabase, json: { tables: Record<string, Record<string, unknown>[]> }) {
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) {
-      await db.runAsync(`DELETE FROM ${t}`);
+      await db.runAsync(`DELETE FROM ${t}${t === 'settings' ? " WHERE key NOT IN ('rest', 'restAsked', 'reminders')" : ''}`);
       for (const row of json.tables[t] ?? []) {
+        if (t === 'settings' && LOCAL_SETTINGS.has(row.key)) continue;
         const cols = Object.keys(row);
         if (!cols.every(c => /^[a-z_]+$/.test(c))) continue;
         await db.runAsync(`INSERT INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,

@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { RemindersCard } from '@/components/RemindersCard';
 import { Btn, Card, Row, Screen, Seg, Toggle, Txt } from '@/components/ui';
 import { exportBackup, importRJBackup, isRJBackup, restoreBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
@@ -56,6 +57,7 @@ export default function Profile() {
         <Seg value={unit} onChange={setUnit} options={[{ v: 'lb', label: 'lb' }, { v: 'kg', label: 'kg' }]} />
         <Txt k="small">Plates and rounding follow your unit. Changing it doesn’t convert numbers already logged.</Txt>
       </Card>
+      <RemindersCard />
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>

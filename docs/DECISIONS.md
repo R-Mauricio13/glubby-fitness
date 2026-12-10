@@ -75,6 +75,14 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **`expo-notifications`, local notifications only**: still available in Expo Go on Android (only push was removed).
 - **Exact lengths can be typed** (tap the time), besides ±15 s. RJ asked for this; the default stays 2:00.
 
+## 2026-12-10 · Reminders (grilling session)
+- **Rotation programs use reminder days the user picks**; weekday programs use their own days. The reminder names the workout.
+- **One time for all workout days**; weigh-in reminders are **daily** at their own time.
+- **Off by default, set up in Profile**: Android's permission prompt only appears when one is switched on.
+- **Scheduled 14 days ahead and rebuilt on app open and after writes** (not repeating notifications), so a reminder can be
+  skipped once you've trained or weighed in. Side effect: they stop after two weeks without opening the app.
+- Reminder settings stay with the phone: not in backups, and kept on restore, because the permission is per phone.
+
 ## 2026-12-10 · Plate calculator and review page (RJ)
 - **Plate calculator copies the RJ Program web app**: tap plates to load a drawn bar, tap one on the bar to remove it.
   Plates are drawn wider than on the web so they're easy to hit.

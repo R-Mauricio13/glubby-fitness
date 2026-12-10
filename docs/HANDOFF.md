@@ -17,6 +17,10 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Plate calculator built** (`src/components/PlateCalc.tsx`), copied from the RJ Program web app, on every set plus
   "Use for all sets"; typed rest times; duration
   removed from the review page. Barbell exercises now default to a 20 kg bar in kg (was 45). Browser-tested, not on a phone.
+- **Reminders built**. Scheduling rules checked with a script (days, skips, clock change), Profile screen and restore checked in
+  the browser; actual delivery not tested on a phone.
+- Found, not fixed: restoring a backup doesn't apply its unit and theme until the app restarts.
+- **Next in the plan: Excel export.**
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 
