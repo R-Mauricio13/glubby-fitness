@@ -11,17 +11,20 @@ import {
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
-import { DEFAULT_SCHEME } from '@/lib/training';
-import { fw } from '@/lib/util';
+import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
+import { fmtDuration, fw } from '@/lib/util';
 
 export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { db, bump, theme: t } = useApp();
+  const { db, bump, unit, theme: t } = useApp();
   const { width } = useWindowDimensions();
   // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
   const [rev, setRev] = useState(0);
   const reload = () => setRev(r => r + 1);
-  const data = useData(d => getSessionFull(d, id), [id, rev]);
+  const data = useData(async d => {
+    const full = await getSessionFull(d, id);
+    return full && { ...full, loadedAt: Date.now() }; // opening the review page reloads, so its duration is current
+  }, [id, rev]);
   // Sets with reps per exercise (keyed by slot + exercise, so a swap starts fresh) as you type, so the progress bar is live without a reload.
   const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -32,7 +35,8 @@ export default function Workout() {
   const [share, setShare] = useState(true);
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
-  const { session, items } = data;
+  const { session, items, loadedAt } = data;
+  const totals = sessionTotals(items);
   const quick = !session.program_id;
   const pages = items.length + (quick ? 1 : 0) + 1; // exercises, [add page], review
   const go = (i: number) => {
@@ -75,7 +79,7 @@ export default function Workout() {
         }} style={{ flex: 1 }}>
         {items.map(it => (
           <ScrollView key={`${it.se.id}:${it.ex.id}`} style={{ width }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-            <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} scheme={it.scheme} sets={it.sets}
+            <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets}
               onSwap={() => setPicking(it.se)}
               onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
               onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
@@ -91,6 +95,15 @@ export default function Workout() {
         ) : null}
         <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
           <Txt k="h2">{logged.length} of {items.length} logged</Txt>
+          <Card style={{ flexDirection: 'row' }}>
+            {[
+              ['Duration', fmtDuration((session.finished_at ?? loadedAt) - session.started_at)],
+              ['Volume', `${Math.round(totals.volume).toLocaleString()} ${unit}`],
+              ['Sets', String(totals.sets)],
+            ].map(([label, value]) => (
+              <View key={label} style={{ flex: 1, gap: 2 }}><Txt k="small">{label}</Txt><Txt k="h3" num>{value}</Txt></View>
+            ))}
+          </Card>
           <Card style={{ gap: 0, paddingVertical: 4 }}>
             {items.map((it, i) => {
               const done = it.sets.filter(s => (s.reps ?? 0) > 0);

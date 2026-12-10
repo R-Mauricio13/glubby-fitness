@@ -25,8 +25,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [ ] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
 - [ ] Edit home: drag handles instead of arrows
 - [ ] Exercise library to ~200 entries
-- [ ] Show program-level cues (`program_exercises.cue`) on the logger (exercise-level cue already shows)
-- [ ] Workout duration + total volume on the review page (needed for posts)
+- [x] Show program-level cues (`program_exercises.cue`) on the logger; the exercise's own cue wins when both exist
+- [x] Workout duration, total volume and set count on the review page (`sessionTotals`, reuse for posts)
 - [x] Set `expo.version` to match the release (0.1.0)
 - [x] Live testing with Expo Go + `scripts/live.mjs` auto-pull from the `live` branch (`docs/LIVE-TESTING.md`)
 - [x] RJ: first live-testing run on his phone

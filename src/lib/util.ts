@@ -23,6 +23,13 @@ export const fmtDate = (t: number, o: Intl.DateTimeFormatOptions = { month: 'sho
   new Date(t).toLocaleDateString(undefined, o);
 export const fmtTime = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+/** Length of time as "45 min" or "1 h 5 min". */
+export const fmtDuration = (ms: number) => {
+  const m = Math.max(1, Math.round(ms / 6e4));
+  const h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+};
+
 export const parseNum = (s: string) => {
   const v = parseFloat(s.replace(',', '.'));
   return Number.isFinite(v) ? v : null;

@@ -209,8 +209,9 @@ export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseI
   const t = now();
   await db.runAsync('UPDATE session_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.id);
   await db.runAsync('UPDATE session_sets SET deleted = 1, updated_at = ? WHERE session_exercise_id = ?', t, se.id);
+  // The slot's cue was written for the old exercise, so a permanent swap clears it.
   if (permanent && se.program_exercise_id)
-    await db.runAsync('UPDATE program_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.program_exercise_id);
+    await db.runAsync('UPDATE program_exercises SET exercise_id = ?, cue = NULL, updated_at = ? WHERE id = ?', exerciseId, t, se.program_exercise_id);
 }
 /** Change today's layout only (e.g. a set added mid-workout); the program is untouched. */
 export const updateSessionScheme = (db: DB, seId: string, scheme: Scheme) =>
@@ -230,17 +231,21 @@ export async function upsertSet(db: DB, seId: string, index: number, kind: strin
   );
 }
 
-export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; scheme: Scheme; sets: SetRow[] }[] };
+/** `cue`: the exercise's own cue, or else the program's cue for this slot (not carried over to a swapped-in exercise). */
+export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; scheme: Scheme; sets: SetRow[]; cue: string | null }[] };
 export async function getSessionFull(db: DB, id: string): Promise<FullSession | null> {
   const session = await db.getFirstAsync<Session>('SELECT * FROM sessions WHERE id = ?', id);
   if (!session) return null;
-  const ses = await db.getAllAsync<SessionExercise>('SELECT * FROM session_exercises WHERE session_id = ? AND deleted = 0 ORDER BY position', id);
+  const ses = await db.getAllAsync<SessionExercise & { program_cue: string | null }>(
+    `SELECT se.*, pe.cue AS program_cue FROM session_exercises se
+     LEFT JOIN program_exercises pe ON pe.id = se.program_exercise_id AND pe.exercise_id = se.exercise_id
+     WHERE se.session_id = ? AND se.deleted = 0 ORDER BY se.position`, id);
   const items: FullSession['items'] = [];
-  for (const se of ses) {
+  for (const { program_cue, ...se } of ses) {
     const ex = await getExercise(db, se.exercise_id);
     if (!ex) continue;
     const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 ORDER BY set_index', se.id);
-    items.push({ se, ex, scheme: parseScheme(se.scheme), sets });
+    items.push({ se, ex, scheme: parseScheme(se.scheme), sets, cue: ex.cue ?? program_cue });
   }
   return { session, items };
 }

@@ -9,14 +9,14 @@ import { alpha } from '@/theme/themes';
 export default function TabsLayout() {
   const t = useTheme();
   // Room for the phone's own navigation bar (gesture pill or 3 buttons), which differs per phone.
-  const ins = useSafeAreaInsets();
+  const bottom = Math.max(useSafeAreaInsets().bottom, 6);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.acc,
         tabBarInactiveTintColor: t.dim,
-        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 58 + ins.bottom, paddingTop: 6, paddingBottom: Math.max(ins.bottom, 6) },
+        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 58 + bottom, paddingTop: 6, paddingBottom: bottom },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
         sceneStyle: { backgroundColor: t.bg },
       }}>

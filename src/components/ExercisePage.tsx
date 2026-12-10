@@ -13,8 +13,8 @@ const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 type Vals = Record<number, { w: string; r: string }>;
 
 /** One exercise in a workout: note, warm-ups, then each working set as weight × reps. */
-export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemove, onScheme, onLogged }: {
-  seId: string; sessionId: string; ex: Exercise; scheme: Scheme; sets: SetRow[];
+export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, onRemove, onScheme, onLogged }: {
+  seId: string; sessionId: string; ex: Exercise; cue: string | null; scheme: Scheme; sets: SetRow[];
   onSwap: () => void; onRemove: () => void;
   /** Save today's layout (a set added or removed). */
   onScheme: (s: Scheme) => void;
@@ -91,7 +91,7 @@ export function ExercisePage({ seId, sessionId, ex, scheme, sets, onSwap, onRemo
       <View style={{ gap: 4 }}>
         <Txt k="small">{ex.muscle} · {ex.equipment}</Txt>
         <Txt k="h2">{ex.name}</Txt>
-        {ex.cue ? <Txt style={{ color: t.acc }}>• {ex.cue}</Txt> : null}
+        {cue ? <Txt style={{ color: t.acc }}>• {cue}</Txt> : null}
       </View>
 
       {noteOpen ? (

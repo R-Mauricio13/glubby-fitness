@@ -66,6 +66,12 @@ export function schemeSummary(s: Scheme) {
 export const warmupSets = (s: Scheme, first: number, unit: Unit) =>
   first > 0 ? warmupsOf(s).map(w => ({ ...w, weight: roundTo(first * w.pct / 100, stepOf(unit)) })) : [];
 
+/** Sets done (with reps) and total volume (weight × reps added up) for a workout's summary. */
+export function sessionTotals(items: { sets: { weight: number | null; reps: number | null }[] }[]) {
+  const done = items.flatMap(it => it.sets).filter(s => (s.reps ?? 0) > 0);
+  return { sets: done.length, volume: done.reduce((sum, s) => sum + (s.weight ?? 0) * s.reps!, 0) };
+}
+
 /* ---------- plates ---------- */
 export type PlateSetup = { base: number; both: boolean };
 export const PLATES: Record<Unit, number[]> = { lb: [45, 35, 25, 10, 5, 2.5], kg: [25, 20, 15, 10, 5, 2.5, 1.25] };

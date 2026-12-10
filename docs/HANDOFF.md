@@ -2,9 +2,17 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-10, 11:45 (Toronto)
+## Where things stand — 2026-12-10, afternoon (Toronto)
 
-### This session (2026-12-10, late morning)
+### Latest session (2026-12-10, local Claude Code on RJ's computer)
+- Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
+  permanent swap clears the slot's cue). Review page shows duration, volume and sets.
+- Tab labels no longer clipped when the phone reports no bottom inset.
+- Checks: tsc, eslint, web build, Playwright in Edge (import → workout → review → swap). Not yet seen on the phone.
+- RJ's clone has uncommitted `package-lock.json` edits (npm version churn). `live.mjs` refuses to pull while any
+  tracked file is modified, so auto-pull is stuck until he discards them.
+
+### Earlier session (2026-12-10, late morning)
 - **Live testing** works on RJ's phone: Expo Go + `node scripts/live.mjs --branch live` on his computer, which pulls
   `live` every 8 s and restarts Metro (with `--clear`) on dependency or app-config changes. Guide: `docs/LIVE-TESTING.md`.
 - Fixes and features from his first phone run, all on `live`:
@@ -36,6 +44,8 @@ See `docs/PRD.md` → Open questions (custom set as % of another set, comments o
 account deletion flow).
 
 ## Gotchas
+- Importing a backup fails in the browser build ("That file isn’t a backup"): expo-file-system's `File` can't read there.
+  For browser tests, patch the exported bundle to use `fetch(uri)`; phones aren't affected.
 - Expo Go has its own data, separate from the installed APK; RJ needs to import his backup there too.
 - See `CLAUDE.md` → Cloud-session constraints: Claude can't push tags, create releases or set secrets.
 - A fresh clone has no `node_modules`: run `npm ci` before `tsc`/`eslint` (the tsconfig extends `expo/tsconfig.base`).
