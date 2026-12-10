@@ -14,7 +14,8 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Rest timer built** (`src/lib/restTimer.ts`, `src/components/RestBar.tsx`). Browser-tested in Edge: v1 → v2 database
   upgrade, start / ±15 / skip / clear, swiping, reopening the app, remembered lengths, sound switch saved.
   **Not tested on Android**: notifications, sound, the permission prompts and screen-off timing.
-- **Plate calculator built** (`src/components/PlateCalc.tsx`), copied from the RJ Program web app; typed rest times; duration
+- **Plate calculator built** (`src/components/PlateCalc.tsx`), copied from the RJ Program web app, on every set plus
+  "Use for all sets"; typed rest times; duration
   removed from the review page. Barbell exercises now default to a 20 kg bar in kg (was 45). Browser-tested, not on a phone.
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.

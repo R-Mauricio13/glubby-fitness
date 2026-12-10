@@ -11,6 +11,8 @@ type Props = {
   onChange: (s: PlateSetup) => void;
   /** Where the weight goes, e.g. "as top set" or "for set 2". */
   target: string; onUse: (total: number) => void;
+  /** Fill several sets at once; left out when there's only one to fill. */
+  all?: { label: string; onUse: (total: number) => void };
 };
 
 /** Load the bar by tapping plates; tap one on the bar to take it off. Same layout as the RJ Program web app. */
@@ -18,7 +20,7 @@ export function PlateCalc({ open, onClose, ...rest }: Props & { open: boolean; o
   return <Sheet open={open} onClose={onClose} title="Plate calculator"><Body {...rest} /></Sheet>;
 }
 
-function Body({ exName, setup, onChange, target, onUse }: Props) {
+function Body({ exName, setup, onChange, target, onUse, all }: Props) {
   const { theme: t, unit } = useApp();
   const plates = PLATES[unit];
   const stack = setup.stack ?? [];
@@ -97,6 +99,7 @@ function Body({ exName, setup, onChange, target, onUse }: Props) {
             color: t.ink, textAlign: 'center', fontSize: 16, padding: 0 }, NUM]} />
       </Row>
       <Btn kind="primary" title={`Use ${fw(total)} ${unit} ${target}`} onPress={() => onUse(total)} disabled={!(total > 0)} />
+      {all ? <Btn title={all.label} onPress={() => all.onUse(total)} disabled={!(total > 0)} /> : null}
     </>
   );
 }

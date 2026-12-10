@@ -77,8 +77,10 @@ Add new decisions at the bottom of the right section with the date; never silent
 
 ## 2026-12-10 · Plate calculator and review page (RJ)
 - **Plate calculator copies the RJ Program web app**: tap plates to load a drawn bar, tap one on the bar to remove it.
-  Plates are drawn wider than on the web so they're easy to hit. It works for any set, since not every scheme has a top set.
-- **The plates you loaded are kept** (`plate_setup.stack`) and drawn when they match the weight, instead of the fewest plates.
+  Plates are drawn wider than on the web so they're easy to hit.
+- **Every set gets it the same way** (RJ: "universal for every set"): a Plates button on each set, tied to the exercise's
+  Plates switch, and "Use for all sets" for the sets without reps. Not offered for top + backdown: the backdown follows the top set.
+- **The plates you loaded are kept per weight** (`plate_setup.used`, last 12 loads) and drawn when they match the weight, instead of the fewest plates.
 - **No workout duration on the review page**: RJ doesn't need it. Volume and sets stay. Whether feed posts still show
   duration (PRD → Post content) is open.
 

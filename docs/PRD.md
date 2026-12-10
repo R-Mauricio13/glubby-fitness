@@ -93,7 +93,7 @@ Five features carry over from the RJ Program web app, two are new, and the found
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Plate calculator and plate visuals | Carried over | Same layout as the RJ Program app: a bar with tappable plates, round plate buttons, Undo / Clear, both or one side, bar / sled weight, "Use … as top set". Opens from the first set, or from any set's plate drawing; per-set plate drawings, per-exercise Plates switch, plates pop-ups in Progress and History |
+| Plate calculator and plate visuals | Carried over | Same layout as the RJ Program app: a bar with tappable plates, round plate buttons, Undo / Clear, both or one side, bar / sled weight, "Use … as top set". A Plates button on every set (when the exercise's Plates switch is on), plus "Use for all sets", which skips sets already logged; per-set plate drawings, per-exercise Plates switch, plates pop-ups in Progress and History |
 | Warm-up calculator | Carried over, now per exercise | Set in the program builder for any scheme: each warm-up is a % of the first working set × reps, with plates. Off for new exercises; one tap fills in 50% × 8, 80% × 2–4. Exercises saved before this change keep 50/80 on top + backdown |
 | Color themes | Carried over | All 12 themes |
 | Excel export | Carried over, generalized | One consistent template built from each user's own program: a tab per day, a block per week, set columns in order |

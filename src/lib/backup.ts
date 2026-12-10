@@ -117,7 +117,7 @@ export async function importRJBackup(db: SQLiteDatabase, old: OldBackup) {
     const e = await findExerciseByName(db, name);
     if (!e) continue;
     await updateExercise(db, e.id, {
-      plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true, stack: p.stack ?? [] }),
+      plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true, stack: p.stack ?? [], used: p.stack?.length ? [p.stack] : [] }),
       ...(p.on != null ? { uses_plates: p.on ? 1 : 0 } : {}),
     });
   }

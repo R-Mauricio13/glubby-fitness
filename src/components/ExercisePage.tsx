@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { deleteSet, lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
-import { PLATES, platesFor, slotsFor, warmupSets, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
+import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
 import { IconNote, IconSwap } from './icons';
 import { PlateCalc } from './PlateCalc';
@@ -93,10 +93,24 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
     setSetup(s);
     updateExercise(db, ex.id, { plate_setup: JSON.stringify(s) });
   };
-  const applyPlates = async (total: number) => {
+  const closeCalc = () => setCalc(c => ({ ...c, open: false }));
+  const applyPlates = (total: number) => {
     change(calc.slot.index, 'w', fw(total));
-    setCalc(c => ({ ...c, open: false }));
-    if (!ex.uses_plates) { await updateExercise(db, ex.id, { uses_plates: 1 }); bump(); }
+    saveSetup(rememberLoad(setup));
+    closeCalc();
+  };
+  // "All sets" leaves finished sets (with reps) alone. Not for top + backdown, where the backdown follows the top set.
+  const toFill = scheme.type === 'topback' ? [] : slots.filter(s => !(+(vals[s.index]?.r || 0) > 0));
+  const applyPlatesToAll = (total: number) => {
+    const w = fw(total);
+    const next = { ...vals };
+    for (const s of toFill) {
+      next[s.index] = { w, r: vals[s.index]?.r ?? '' };
+      write(s.index, s.kind, w, next[s.index].r);
+    }
+    setVals(next);
+    saveSetup(rememberLoad(setup));
+    closeCalc();
   };
 
   const first = +(vals[0]?.w || 0);
@@ -179,19 +193,22 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
               <Txt k="mute">×</Txt>
               <Stepper value={v.r} onChange={x => change(s.index, 'r', x)} step={1} unit="reps" placeholder={prev?.reps ? String(prev.reps) : '0'} />
             </Row>
-            {plates && +v.w > 0 ? (
-              <Pressable onPress={() => openCalc(s)} accessibilityRole="button" accessibilityLabel={`Change plates for ${s.label}`}>
-                <PlateLine total={+v.w} setup={setup} />
-              </Pressable>
+            {plates ? (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Pressable onPress={() => openCalc(s)} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Plates for ${s.label}`}>
+                  {+v.w > 0 ? <PlateLine total={+v.w} setup={setup} /> : <Txt k="small">No plates loaded</Txt>}
+                </Pressable>
+                <Btn small title="Plates" onPress={() => openCalc(s)} />
+              </Row>
             ) : null}
-            {s.index === 0 ? <Btn small title="Plate calculator" onPress={() => openCalc(s)} style={{ alignSelf: 'flex-end' }} /> : null}
             {prev ? <Txt k="small" num>Beat {fw(prev.weight)} × {prev.reps}: one more rep or a bit more weight</Txt> : null}
           </Card>
         );
       })}
-      <PlateCalc open={calc.open} onClose={() => setCalc(c => ({ ...c, open: false }))} exName={ex.name} setup={setup} onChange={saveSetup}
+      <PlateCalc open={calc.open} onClose={closeCalc} exName={ex.name} setup={setup} onChange={saveSetup}
         target={calc.slot.kind === 'top' ? 'as top set' : calc.slot.kind === 'back' ? 'as backdown' : `for ${calc.slot.label.toLowerCase()}`}
-        onUse={applyPlates} />
+        onUse={applyPlates}
+        all={toFill.length > 1 ? { label: toFill.length === slots.length ? `Use for all ${slots.length} sets` : `Use for the ${toFill.length} sets left`, onUse: applyPlatesToAll } : undefined} />
       <Btn title="+ Add a set" onPress={addSet} />
       <Txt k="small" style={[NUM]}>Added sets are for today only. Sets without reps count as skipped.</Txt>
     </View>
