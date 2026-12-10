@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
-import { addMissingLibrary } from '@/db/schema';
+import { addMissingLibrary, PLATE_EQUIPMENT } from '@/db/schema';
 import { stopRest } from './restTimer';
 import { supabase } from './supabase';
 
@@ -31,7 +31,8 @@ export const useSyncStatus = () => useSyncExternalStore(subscribe, getStatus);
 
 /* ---------- one thing at a time ---------- */
 let queue: Promise<unknown> = Promise.resolve();
-function alone<T>(fn: () => Promise<T>): Promise<T> {
+/** Also used by imports, so a sync never runs halfway through one. */
+export function alone<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn, fn);
   queue = run.catch(() => {});
   return run;
@@ -189,15 +190,44 @@ export const joinAccount = (db: SQLiteDatabase, userId: string, how: 'combine' |
 });
 
 /** Empty this phone: back to a fresh install, apart from settings that belong to the phone itself. */
-async function clearPhone(db: SQLiteDatabase) {
+async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
   stopRest(db);
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) await db.runAsync(`DELETE FROM ${t}`);
-    await db.runAsync("DELETE FROM settings WHERE key IN ('unit', 'theme', 'home', 'sync', 'handle')");
+    if (!keepSettings) await db.runAsync("DELETE FROM settings WHERE key IN ('unit', 'theme', 'home', 'sync', 'handle')");
     await addMissingLibrary(db);
     await db.runAsync('DELETE FROM sync_queue');
   });
 }
+
+// Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
+const BLANK: Record<(typeof TABLES)[number], string> = {
+  exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL",
+  programs: "name = '', notes = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL',
+  sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0',
+  session_sets: 'weight = NULL, reps = NULL', weighins: 'ts = 0, weight = 0',
+};
+
+/**
+ * Erase every program, workout, weigh-in, custom exercise and exercise note, but keep the account, units, theme and Home.
+ * Signed in, it needs a connection: it first fetches what other phones added, so nothing is missed. False when it couldn't.
+ */
+export const eraseData = (db: SQLiteDatabase) => alone(async () => {
+  if (!(await getLink(db))) { await clearPhone(db, true); return true; }
+  if (!(await run(db))) return false;
+  stopRest(db);
+  const now = Date.now(), plates = [...PLATE_EQUIPMENT].map(e => `'${e}'`).join(', ');
+  await db.withTransactionAsync(async () => {
+    for (const t of TABLES)
+      await db.runAsync(`UPDATE ${t} SET ${BLANK[t]}, deleted = 1, updated_at = MAX(updated_at + 1, ?)${t === 'exercises' ? ' WHERE is_custom = 1' : ''}`, now);
+    await db.runAsync(
+      `UPDATE exercises SET cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, uses_plates = (equipment IN (${plates})),
+         updated_at = MAX(updated_at + 1, ?) WHERE is_custom = 0 AND updated_at > 0`, now);
+    await addMissingLibrary(db);
+  });
+  await run(db); // if the signal just dropped, the rest goes out with the next sync
+  return true;
+});
 
 /** Sign out and remove the account's data from the phone. Sync first: whatever wasn't sent is lost. */
 export const leaveAccount = (db: SQLiteDatabase) => alone(async () => {

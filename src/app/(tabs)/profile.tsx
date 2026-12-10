@@ -3,41 +3,37 @@ import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AccountCard } from '@/components/AccountCard';
+import { EraseSheet } from '@/components/EraseSheet';
 import { ExcelSheet } from '@/components/ExcelSheet';
+import { ImportSheet, type PickedBackup } from '@/components/ImportSheet';
 import { RemindersCard } from '@/components/RemindersCard';
 import { Btn, Card, Row, Screen, Seg, Sheet, Toggle, Txt } from '@/components/ui';
-import { exportBackup, importRJBackup, isRJBackup, restoreBackup } from '@/lib/backup';
+import { describeBackup, exportBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
 import { shareFile, today } from '@/lib/shareFile';
 import { useApp, useData } from '@/lib/store';
 import { THEMES } from '@/theme/themes';
 
 export default function Profile() {
-  const { db, bump, reload, unit, setUnit, themeId, setTheme, theme: t } = useApp();
+  const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
   const [theming, setTheming] = useState(false);
   const [excel, setExcel] = useState(false);
+  const [picked, setPicked] = useState<PickedBackup | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const restSound = useData(d => getSetting(d, 'restSound', true));
 
-  const pickJson = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
-    if (r.canceled) return null;
-    try { return JSON.parse(await new File(r.assets[0].uri).text()); } catch { setMsg('That file isn’t a backup.'); return null; }
-  };
-
   const importFile = async () => {
-    const o = await pickJson();
-    if (!o) return;
-    if (isRJBackup(o)) {
-      const c = await importRJBackup(db, o);
-      if (o.unit) setUnit(o.unit);
-      setMsg(`Imported RJ Program: ${c.sessions} workouts and ${c.weighins} weigh-ins.`);
-    } else if (o?.format === 'glubby-backup') {
-      await restoreBackup(db, o);
-      await reload();
-      setMsg('Backup restored.');
-    } else { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
-    bump();
+    setMsg('');
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
+      if (r.canceled) return;
+      const json: unknown = JSON.parse(await new File(r.assets[0].uri).text());
+      const info = await describeBackup(db, json);
+      if (!info) { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
+      setPicked({ info, json }); setImporting(true);
+    } catch (e) { console.log('Import file:', e); setMsg('That file couldn’t be read as a backup.'); }
   };
 
   const exportFile = async () =>
@@ -73,12 +69,15 @@ export default function Profile() {
 
       <Card>
         <Txt k="h3">Your data</Txt>
-        <Txt k="mute">Import a backup from the original RJ Program app to bring over your program, workouts, weigh-ins, notes and plate setups.</Txt>
+        <Txt k="mute">Import a Glubby Fitness backup, or one from the original RJ Program app to bring over your program, workouts, weigh-ins, notes and plate setups.</Txt>
         <Btn kind="primary" title="Import a backup" onPress={importFile} />
         <Btn title="Export a backup" onPress={exportFile} />
         <Btn title="Export to Excel" onPress={() => setExcel(true)} />
+        <Btn kind="danger" title="Erase all data" onPress={() => setErasing(true)} />
         {msg ? <Txt style={{ color: t.acc }}>{msg}</Txt> : null}
       </Card>
+      <ImportSheet picked={picked} open={importing} onClose={() => setImporting(false)} onDone={setMsg} />
+      <EraseSheet open={erasing} onClose={() => setErasing(false)} onDone={setMsg} onExport={exportFile} />
       <ExcelSheet open={excel} onClose={() => setExcel(false)} />
       <Sheet open={theming} onClose={() => setTheming(false)} title="Color theme">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

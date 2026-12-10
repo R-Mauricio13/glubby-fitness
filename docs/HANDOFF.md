@@ -41,6 +41,12 @@ Update this at the end of every session: what changed, where things stand, what 
   - Tested in the browser against the real project with two throwaway accounts (since deleted): sign-up, first upload, sync both ways,
     taken username, accounts can't see or write each other's rows, delete account. **Not tested:** Google, password reset, a phone.
   - RJ's C: drive had 3.3 GB free: too little for Supabase's local Docker images.
+- **Import fixed after RJ's feedback** ("doesn't really work well", no details): importing an RJ Program file twice used to double everything, gave
+  no sign it was running and hid errors. `ImportSheet.tsx` now previews first; `importRJBackup` matches earlier imports by exact time.
+  Doubles made before this fix stay until he erases and imports once. Ask whether that was the problem he saw.
+- **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.
+- **Passwords**: change it in Profile → Manage; "Forgot password?" emails a link that opens `src/app/auth.tsx` (PKCE, same phone only).
+  Tested against the real project except the reset email and its link, which only ran against the stand-in server.
 - Restoring a backup now applies its unit and theme straight away.
 - **0.2.0 APK built** from `d9636d3` (before accounts); RJ still has to try it.
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with

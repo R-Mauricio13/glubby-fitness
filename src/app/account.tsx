@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Btn, Card, Field, Screen, Seg, Txt } from '@/components/ui';
 import { setSetting } from '@/db/repo';
-import { authMessage, claimHandle, finishReset, getHandle, HANDLE, RESET_READY, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
+import { authMessage, claimHandle, getHandle, HANDLE, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { accountSummary, isEmpty, joinAccount, linkedUser, pendingChanges, phoneSummary, type AccountSummary } from '@/lib/sync';
 import type { Unit } from '@/lib/util';
@@ -37,7 +37,6 @@ function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const { busy, msg, act } = useAction();
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
@@ -55,19 +54,12 @@ function Login() {
     return (
       <Card>
         <Txt k="h3">Reset your password</Txt>
-        <Txt k="mute">{sent ? `We emailed a code to ${email.trim()}. Enter it with a new password.` : 'We’ll email you a code to set a new one.'}</Txt>
-        {sent ? (
-          <>
-            <Field value={code} onChangeText={setCode} placeholder="Code from the email" accessibilityLabel="Code" keyboardType="number-pad" autoComplete="one-time-code" />
-            {passBox}
-            <Btn kind="primary" title="Set password and sign in" disabled={busy || !code.trim() || !passOk} onPress={() => act(() => finishReset(email, code, password))} />
-          </>
-        ) : (
-          <>
-            {emailBox}
-            <Btn kind="primary" title="Email me a code" disabled={busy || !emailOk} onPress={() => act(async () => { await startReset(email); setSent(true); })} />
-          </>
-        )}
+        <Txt k="mute">
+          {sent ? `If ${email.trim()} has an account, a link is on its way. Open it on this phone to set a new password.` : 'We’ll email you a link to set a new one.'}
+        </Txt>
+        {emailBox}
+        <Btn kind={sent ? 'plain' : 'primary'} title={sent ? 'Send it again' : 'Email me a link'} disabled={busy || !emailOk}
+          onPress={() => act(async () => { await startReset(email); setSent(true); })} />
         {msg ? <Txt>{msg}</Txt> : null}
         <Btn kind="ghost" title="Back to sign in" onPress={() => { setMode('in'); setSent(false); setPassword(''); }} />
       </Card>
@@ -86,7 +78,7 @@ function Login() {
             if (!(await signUp(email, password))) return 'Check your email for a link to confirm your account, then sign in.';
           })} />
         {msg ? <Txt>{msg}</Txt> : null}
-        {mode === 'in' && RESET_READY ? <Btn kind="ghost" small title="Forgot password?" onPress={() => setMode('reset')} /> : null}
+        {mode === 'in' ? <Btn kind="ghost" small title="Forgot password?" onPress={() => setMode('reset')} /> : null}
       </Card>
       <Btn title="Continue with Google" disabled={busy} onPress={() => act(async () => { await signInWithGoogle(); })} />
     </>

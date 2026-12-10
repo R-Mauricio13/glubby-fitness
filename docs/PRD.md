@@ -41,6 +41,7 @@ weight stays private unless the user chooses to share it.
 | Sign-in | Optional: the app works fully without an account. Email and password, plus Google (a browser page for now, native one-tap later); stays signed in offline after the first login |
 | Email check | None during the beta; turn on confirmation (and a proper email service) before a public launch |
 | First sign-in | An empty account gets the phone's data. If both already have data, the app asks: use the account's, or combine both |
+| Your data | Change or reset the password; erase all training data but keep the account; delete the account |
 | Signing out | Uploads what's left, then removes the workouts from the phone; warns first if something can't upload. They come back on the next sign-in |
 | What syncs | Programs, workouts, weigh-ins, exercises (custom ones, notes, cues, plates), units, theme and Home cards. Not reminders, rest sound or a running rest: those belong to the phone |
 | Profile privacy | Public by default; a private account approves each new follower |

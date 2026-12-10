@@ -28,7 +28,11 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: 'Too many emails sent for now. Try again in an hour.',
   email_address_not_authorized: 'Password emails aren’t set up for everyone yet. Ask whoever gave you the app.',
   over_request_rate_limit: 'Too many tries. Wait a minute and try again.',
-  otp_expired: 'That code is wrong or has expired.',
+  otp_expired: 'That link was already used or has expired. Ask for a new one.',
+  flow_state_expired: 'That link has expired. Ask for a new one.',
+  flow_state_not_found: 'That link was already used or has expired. Ask for a new one.',
+  bad_code_verifier: 'Open the link on the phone you asked from, or ask for a new one here.',
+  pkce_code_verifier_not_found: 'Open the link on the phone you asked from, or ask for a new one here.',
   same_password: 'That’s already your password.',
 };
 export function authMessage(e: unknown) {
@@ -54,6 +58,7 @@ export async function signUp(email: string, password: string) {
 /** Google in a browser page. False when it was closed without finishing. */
 export async function signInWithGoogle() {
   const redirectTo = Linking.createURL('auth');
+  endReset(); // both come back to the same screen
   const { data, error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw error;
   if (Platform.OS === 'web') { window.location.assign(data.url); return false; }
@@ -66,20 +71,34 @@ export async function signInWithGoogle() {
   return true;
 }
 
-/** Turn on once an email service is connected and the reset email shows the code (docs/SUPABASE.md). */
-export const RESET_READY: boolean = false;
+/* ---------- passwords ---------- */
+const RESET = 'resetting'; // set while we wait for the link in a reset email to be opened
 
-/** Forgotten password: emails a 6-digit code, then `finishReset` signs in with it and sets the new password. */
-export async function startReset(email: string) {
-  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim());
-  if (error) throw error;
+/** Set a new password while signed in. `current` is null for accounts that only used Google so far. */
+export async function changePassword(email: string, current: string | null, password: string) {
+  if (current != null) await signIn(email, current);
+  await setPassword(password);
 }
-export async function finishReset(email: string, code: string, password: string) {
-  const r = await supabase!.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' });
-  if (r.error) throw r.error;
+export async function setPassword(password: string) {
   const { error } = await supabase!.auth.updateUser({ password });
   if (error) throw error;
 }
+
+/** Forgotten password: emails a link that opens the app at src/app/auth.tsx. It only works on the phone that asked. */
+export async function startReset(email: string) {
+  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), { redirectTo: Linking.createURL('auth') });
+  if (error) throw error;
+  localStorage.setItem(RESET, '1');
+}
+export const isResetting = () => localStorage.getItem(RESET) === '1';
+let opened: { code: string; done: Promise<void> } | undefined;
+/** The link was opened: signs in with its code (which works once). */
+export function openReset(code: string) {
+  if (opened?.code !== code)
+    opened = { code, done: supabase!.auth.exchangeCodeForSession(code).then(({ error }) => { if (error) throw error; }) };
+  return opened.done;
+}
+export const endReset = () => localStorage.removeItem(RESET);
 
 /* ---------- handle ---------- */
 export const HANDLE = /^[a-z0-9_]{3,20}$/;

@@ -32,8 +32,8 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 4. While the Google app is in "Testing", only people listed under **Audience → Test users** can use it. Publish it to let everyone in.
 
 ## Good to know
-- **No password reset yet.** It needs an email service connected first (Authentication → Emails → Set up SMTP): without one, Supabase only
-  emails your own team and doesn't let you edit the messages. Once connected: in **Emails → Reset password**, replace the link with
-  `Your code: {{ .Token }}`, then set `RESET_READY` to true in `src/lib/auth.ts`. Until then, "Forgot password?" is hidden.
+- **Password reset emails only reach you for now.** Supabase's built-in email sends about 2 messages an hour, and only to members of your
+  Supabase team. Before friends rely on it, connect an email service (Authentication → Emails → Set up SMTP). The standard message works as
+  it is: its link opens the app, on the phone that asked.
 - **The free plan pauses** after about a week without activity. Syncing then stops until you restore it in the dashboard; nothing on the phones is lost.
 - Later database changes are new files in `supabase/migrations/`, run the same way, in order.

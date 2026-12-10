@@ -7,6 +7,7 @@ import { useApp, useData } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { deleteAccount, leaveAccount, linkedUser, pendingChanges, syncNow, useSyncStatus } from '@/lib/sync';
 import { fmtDate, fmtTime, startOfDay } from '@/lib/util';
+import { PasswordForm } from './PasswordForm';
 import { Btn, Card, ConfirmBtn, Row, Sheet, Txt } from './ui';
 
 /** Profile: sign in, or who's signed in and whether everything is synced. */
@@ -19,6 +20,7 @@ export function AccountCard() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [stuck, setStuck] = useState(false); // signing out would lose changes
+  const [changing, setChanging] = useState(false); // the password
   const [today, setToday] = useState(0);
   useEffect(() => { void Promise.resolve().then(() => setToday(startOfDay(Date.now()))); }, [sync.at]);
 
@@ -66,23 +68,30 @@ export function AccountCard() {
           <Txt k="h3">{data.handle ? `@${data.handle}` : 'Account'}</Txt>
           <Txt k="small">{line}</Txt>
         </View>
-        <Btn small title="Manage" onPress={() => { setMsg(''); setStuck(false); setOpen(true); }} />
+        <Btn small title="Manage" onPress={() => { setMsg(''); setStuck(false); setChanging(false); setOpen(true); }} />
       </Row>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Account">
+      <Sheet open={open} onClose={() => setOpen(false)} title={changing ? 'Change password' : 'Account'}>
         <Txt k="mute">{session.user.email}</Txt>
-        <Txt k="mute">{line}</Txt>
-        <Btn kind="primary" title="Sync now" disabled={busy || sync.state === 'syncing'} onPress={() => { void syncNow(db); }} />
-        <Btn title={busy ? 'One moment…' : 'Sign out'} disabled={busy} onPress={signOut} />
-        <Txt k="small">Signing out uploads your workouts, then removes them from this phone. They come back when you sign in.</Txt>
-        {msg ? <Txt>{msg}</Txt> : null}
-        {stuck ? (
-          <ConfirmBtn title="Sign out anyway" confirm="Tap again: unsynced changes are lost" onPress={async () => { await leaveAccount(db); await reload(); setOpen(false); }} />
-        ) : null}
-        <ConfirmBtn small title="Delete account" confirm="Tap again to delete everything, for good" onPress={async () => {
-          setBusy(true);
-          try { await deleteAccount(db); await reload(); setOpen(false); } catch (e) { setMsg(`Account not deleted. ${authMessage(e)}`); }
-          setBusy(false);
-        }} />
+        {changing ? (
+          <PasswordForm user={session.user} onBack={() => setChanging(false)} onDone={() => { setChanging(false); setMsg('Password changed.'); }} />
+        ) : (
+          <>
+            <Txt k="mute">{line}</Txt>
+            <Btn kind="primary" title="Sync now" disabled={busy || sync.state === 'syncing'} onPress={() => { void syncNow(db); }} />
+            <Btn title={busy ? 'One moment…' : 'Sign out'} disabled={busy} onPress={signOut} />
+            <Txt k="small">Signing out uploads your workouts, then removes them from this phone. They come back when you sign in.</Txt>
+            {msg ? <Txt>{msg}</Txt> : null}
+            {stuck ? (
+              <ConfirmBtn title="Sign out anyway" confirm="Tap again: unsynced changes are lost" onPress={async () => { await leaveAccount(db); await reload(); setOpen(false); }} />
+            ) : null}
+            <Btn title="Change password" disabled={busy} onPress={() => { setMsg(''); setChanging(true); }} />
+            <ConfirmBtn small title="Delete account" confirm="Tap again to delete everything, for good" onPress={async () => {
+              setBusy(true);
+              try { await deleteAccount(db); await reload(); setOpen(false); } catch (e) { setMsg(`Account not deleted. ${authMessage(e)}`); }
+              setBusy(false);
+            }} />
+          </>
+        )}
       </Sheet>
     </Card>
   );

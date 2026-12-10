@@ -46,13 +46,15 @@ Each item should be shippable on its own (an APK RJ can install and try).
 ## Phase 1b · Accounts and sync
 - [x] Supabase project created and connected (`docs/SUPABASE.md`, steps 1–3; values in `.env`)
 - [ ] **RJ: Google sign-in** (`docs/SUPABASE.md`, step 4)
-- [x] Sign-in: email/password, password reset by code, Google through a browser page; @handle and units at signup
+- [x] Sign-in: email/password, password reset by emailed link, change password, Google through a browser page; @handle and units at signup
   - [ ] Try both on RJ's phone (email works against the real project in the browser; Google is untested until step 4)
   - [ ] Google native one-tap (needs a dev build)
-  - [ ] Email service (SMTP): needed for password reset (hidden until then, `RESET_READY`) and for email confirmation before a public launch
+  - [ ] Email service (SMTP): needed for password resets for anyone but RJ, and for email confirmation before a public launch
+  - [ ] RJ: try a password reset on his phone (the real email and its link are untested)
 - [x] Postgres schema mirroring the SQLite tables, row-level security per user (`supabase/migrations/0001…`)
 - [x] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data (`src/lib/sync.ts`)
-- [x] Profile: account, sign out, delete account
+- [x] Profile: account, sign out, delete account, erase all data (account and settings stay)
+- [x] Import: shows what's in the file first; RJ Program imports can be repeated without doubling anything
 
 ## Phase 2 · Social
 - [ ] Follows (public / private with approval), username search, profile link + QR

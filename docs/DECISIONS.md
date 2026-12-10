@@ -100,6 +100,9 @@ Add new decisions at the bottom of the right section with the date; never silent
 - Built with two server functions (`sync_push`, `sync_pull`) rather than table upserts: "latest edit wins" is decided on the server,
   and a server counter, not phone clocks, says what's new.
 - **Built-in exercises have fixed ids** (`lib-…`) so the same exercise is the same row on every phone.
+- Password reset uses the **link** in Supabase's standard email instead of a code: the message can't be edited without an email service.
+- RJ asked for a way to wipe his data: **Erase all data** keeps the login, username, units and theme, and needs a connection when signed in.
+- Importing an RJ Program backup again **adds only what's new**; restoring a Glubby Fitness backup still replaces everything, after asking.
 
 ## 2026-12-10 · Excel export (RJ)
 - **Weight and reps in separate columns**, so they stay numbers; "Top set" / "Backdown" names when a whole day uses that layout.
