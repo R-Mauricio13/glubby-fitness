@@ -32,7 +32,9 @@ Update this at the end of every session: what changed, where things stand, what 
 - RJ: Excel export is good.
 - **Drag handles in Edit home** (`src/components/DragList.tsx`, reusable for short lists). Touch-tested in the browser, not on a phone.
   The program builder still uses arrows.
-- **Next in the plan: exercise library to ~200.**
+- **Exercise library is now 224** (database v3). `addMissingLibrary` in `schema.ts` adds built-ins a phone lacks, by name; it runs on
+  upgrade and after a backup restore. To add more exercises later: extend `src/data/exercises.ts` and add a migration step that calls it.
+- **Next: what's left of phase 1a in PLAN, then phase 1b (accounts and sync).**
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 

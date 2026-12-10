@@ -68,6 +68,29 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 2;
   }
+  if (v < 3) {
+    // The library grew from about 100 to 200 exercises.
+    await db.withTransactionAsync(async () => {
+      await addMissingLibrary(db);
+      await db.execAsync('PRAGMA user_version = 3');
+    });
+    v = 3;
+  }
+}
+
+/**
+ * Add built-in exercises this phone doesn't have yet. Matched by name, so a custom exercise with the same name is kept as
+ * it is. Also run after restoring a backup, which may come from a version with a smaller library.
+ */
+export async function addMissingLibrary(db: SQLiteDatabase) {
+  const have = new Set((await db.getAllAsync<{ name: string }>('SELECT name FROM exercises')).map(r => r.name.trim().toLowerCase()));
+  const now = Date.now();
+  for (const e of EXERCISE_LIBRARY)
+    if (!have.has(e.name.toLowerCase()))
+      await db.runAsync(
+        'INSERT INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,0,?,?)',
+        uid(), e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0, now,
+      );
 }
 
 /** Equipment that is loaded with plates: these exercises start with plate drawings switched on. */

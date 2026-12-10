@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { RJ_DAYS } from '@/data/rjProgram';
 import { createCustomExercise, findExerciseByName, setSetting, updateExercise } from '@/db/repo';
+import { addMissingLibrary } from '@/db/schema';
 import { uid } from './util';
 
 const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
@@ -29,6 +30,7 @@ export async function restoreBackup(db: SQLiteDatabase, json: { tables: Record<s
           ...cols.map(c => row[c] as string | number | null));
       }
     }
+    await addMissingLibrary(db);
   });
 }
 

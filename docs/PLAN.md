@@ -31,7 +31,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
   - [ ] RJ: export once from his phone and open the file
 - [x] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
 - [x] Edit home: drag handles instead of arrows
-- [ ] Exercise library to ~200 entries
+- [x] Exercise library to ~200 entries (224), with search by equipment, muscle and other names
 - [x] Show program-level cues (`program_exercises.cue`) on the logger; the exercise's own cue wins when both exist
 - [x] Total volume and set count on the review page (duration removed at RJ's request) (`sessionTotals`, reuse for posts)
 - [x] Set `expo.version` to match the release (0.1.0)
