@@ -50,7 +50,8 @@ Update this at the end of every session: what changed, where things stand, what 
 - Checks: tsc, eslint, web build, Playwright click-through (program → warm-ups → workout → add/remove set → review).
 
 ### Latest build / release
-- **`live` is ahead of `main`** by everything above; `main` = v0.1.0 + handoff kit (build `8c82952` passed).
+- **0.2.0 merged to `main`** on 2026-12-10 at RJ's request (everything above); the push builds the APK. The release is not published yet:
+  RJ tests the APK, then publishes `v0.2.0`.
 - Released **v0.1.0** (on RJ's phone as an APK): https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
 
 ### What RJ is testing
