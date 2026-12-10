@@ -10,6 +10,8 @@ Update this at the end of every session: what changed, where things stand, what 
   `scripts/live.mjs` (runs `expo start --go`, pulls the followed branch every 8 s, reinstalls deps and restarts
   Metro if `package-lock.json` changes). Guide for RJ: `docs/LIVE-TESTING.md`. Tested here against a local
   remote: a pushed commit was pulled and Metro built the Android bundle. Not yet tried on RJ's phone.
+- RJ got live testing working. First fix from his phone: tab bar sat under Android's navigation bar (fixed
+  `height: 64` overrode the bottom inset). Tab bar and `Screen` now add `useSafeAreaInsets().bottom`.
 - New workflow: Claude pushes to the **`live`** branch (no APK build); `main` only when RJ wants an APK.
 
 ### Earlier (2026-12-09 → 12-10)

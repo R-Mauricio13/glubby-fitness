@@ -11,7 +11,9 @@ export const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export function Screen({ children, scroll = true, pad = true }: { children: ReactNode; scroll?: boolean; pad?: boolean }) {
   const t = useTheme();
-  const body = <View style={{ padding: pad ? 18 : 0, paddingBottom: 32, gap: 12 }}>{children}</View>;
+  // Bottom inset keeps the last items clear of the phone's navigation bar on screens outside the tabs.
+  const ins = useSafeAreaInsets();
+  const body = <View style={{ padding: pad ? 18 : 0, paddingBottom: 32 + ins.bottom, gap: 12 }}>{children}</View>;
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{body}</ScrollView> : body}

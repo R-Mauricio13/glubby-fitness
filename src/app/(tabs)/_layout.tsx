@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconFeed, IconHome, IconProfile, IconProgress, IconTrain } from '@/components/icons';
 import { useTheme } from '@/lib/store';
 import { alpha } from '@/theme/themes';
@@ -7,13 +8,15 @@ import { alpha } from '@/theme/themes';
 /** Feed · Train · Home · Progress · Profile, with Home in the center and opening first. */
 export default function TabsLayout() {
   const t = useTheme();
+  // Room for the phone's own navigation bar (gesture pill or 3 buttons), which differs per phone.
+  const ins = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.acc,
         tabBarInactiveTintColor: t.dim,
-        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 64, paddingTop: 6 },
+        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 58 + ins.bottom, paddingTop: 6, paddingBottom: Math.max(ins.bottom, 6) },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
         sceneStyle: { backgroundColor: t.bg },
       }}>
