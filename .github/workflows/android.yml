@@ -5,6 +5,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+    # Docs and Claude notes don't change the app: skip the ~18 min APK build for them.
+    paths-ignore: ['docs/**', '**/*.md', '.claude/**', 'scripts/**']
   release:
     types: [published]
   workflow_dispatch:

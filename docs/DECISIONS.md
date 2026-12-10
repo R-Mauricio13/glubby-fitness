@@ -1,0 +1,55 @@
+# Decisions
+
+Why things are the way they are. Each line records what was chosen in a grilling session and the reason.
+Add new decisions at the bottom of the right section with the date; never silently reverse one — note what changed.
+
+## 2026-12-09 · Grilling session: taking the RJ Program to a public app
+
+### Foundations
+- **Expo (React Native)** over Capacitor, Flutter or native Kotlin: one codebase for Android now and iOS later, native feel, on-device SQLite.
+- **Supabase** over Firebase or PocketBase: free tier, Postgres for stats queries, row-level privacy rules, open source (no lock-in).
+- **GitHub Releases first, Play Store later**: free sideloaded APK for the friends beta; Play Store ($25) once stable.
+- **Latest edit wins per item** for offline conflicts: simple and predictable; logs rarely conflict.
+- **Offline-first**: the phone's database is the source of truth; the server is a sync target. Resolves "standalone APK" vs "social feed".
+
+### Accounts and social
+- Sign-in: **Google + email/password**.
+- Privacy: **public by default, private option** with follower approval.
+- Posting: **auto-post finished workouts**, with a per-workout Share to feed switch and caption.
+- Post content: **exercises + top sets, summary stats, optional photo + caption**. PR badges not chosen for posts.
+- Reactions: **kudos + comments**.
+- Weigh-ins: **private by default, opt-in to share full details** (numbers and chart), as in the web app's Weigh-in tab.
+- Finding people: **username search, profile link / QR code** (no contacts, no suggestions).
+- Safety: **block + report + admin review** (needed for Play Store apps with user posts).
+
+### Home and navigation
+- Home customization: **card list with on/off + reorder**.
+- Cards: weigh-in trend (always on by default), quick weigh-in, next session/resume, streak + consistency, strength movers, friends' activity.
+  Not chosen: body measurements/photos, weekly volume by muscle, muscle heatmap (on the later list).
+- Default on (2026-12-09, second round): weigh-in trend, quick weigh-in, next session, streak.
+- Tabs: **Feed · Train · Home · Progress · Profile**, Home in the center.
+
+### Programs and workouts
+- Builder: **days → fixed exercises** (not per-slot variation lists like the RJ Program).
+- Schemes: **top set + backdown %, straight sets, and custom** ("let people decide themselves").
+- Schedule: **both rotation and fixed weekdays; the user picks**.
+- Exercises: **built-in library (~200, muscle + equipment tags) + custom**.
+- Swaps: **one-time swap from library or custom exercises**, with an option to make it permanent.
+- Units: **lb/kg picked at signup**, changeable in settings.
+
+### Carried over and new
+- Keep: plate calculator + plate visuals, warm-up calculator, 12 themes, Excel export (one consistent template generated from each user's program).
+- New in v1: rest timer, reminders.
+- RJ's data: **imported into his account** from the web app's backup.
+- Watch: **Wear OS companion right after v1** (phone runs the workout; watch shows current exercise, steppers, Submit → next, rest timer).
+  Needs a separate native Kotlin app because Expo can't build watch apps.
+- Rollout: **phases** (core → social → watch → stores).
+
+### Name
+- Working name "Chaddify" (2026-12-09) → **Glubby Fitness** (2026-12-10). Android package `app.glubbyfitness`.
+  The signing key alias stayed `chaddify`.
+
+## 2026-12-09 · Build setup
+- APKs build in **GitHub Actions** (public repo = free minutes), not EAS, so there's no Expo account dependency.
+- Release signing via a config plugin reading env vars, so `android/` stays generated (Continuous Native Generation).
+- Builds target `arm64-v8a` and `armeabi-v7a` only (real phones), roughly halving build time.

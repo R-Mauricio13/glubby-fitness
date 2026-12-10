@@ -1,0 +1,56 @@
+# Glubby Fitness — build plan
+
+Phases follow `docs/PRD.md` → Rollout. Tick items as they land; add new ones where they belong.
+Each item should be shippable on its own (an APK RJ can install and try).
+
+## Phase 1a · Offline core app — v0.1.0 (released 2026-12-10)
+- [x] Expo Router tabs: Feed · Train · Home (center, opens first) · Progress · Profile
+- [x] SQLite schema, sync-ready (UUID ids, `updated_at`, soft deletes), migrations via `user_version`
+- [x] Home cards: weigh-in trend, quick weigh-in, next session/resume, streak (on); strength movers, friends (off)
+- [x] Edit home: on/off + reorder (arrows; PRD says drag handles — see below)
+- [x] Programs: days with fixed exercises; schemes top+backdown %, straight, custom; rotation or weekdays; N-week blocks
+- [x] Workout logger: swipe pages, last-time prefill, auto backdown, warm-ups, plate drawings, Plates switch,
+      notes, swap today/permanent, quick workout, review with caption + Share to feed switch, discard
+- [x] Progress: best-set and est. 1RM chart per exercise, plates per past set; weigh-in history with deletes
+- [x] 12 themes, lb/kg
+- [x] RJ Program backup import; JSON backup export/restore
+- [x] GitHub Actions: signed release APK on every push to main; APK attached to published releases
+
+## Phase 1a · still to do (before friends beta)
+- [ ] **RJ to test v0.1.0 on a real phone** and report bugs (first real-device run; nothing verified on Android yet)
+- [ ] Rest timer: starts on logging a set; vibration + notification with screen off (expo-notifications)
+- [ ] Reminders: workout-day and weigh-in notifications
+- [ ] Excel export: one tab per program day, a block per week, set columns in order (generalized RJ layout)
+- [ ] Plate calculator sheet (tap plates, both sides / one side, bar/sled weight, "Use as top set"), saved per exercise
+- [ ] Edit home: drag handles instead of arrows
+- [ ] Exercise library to ~200 entries
+- [ ] Show program-level cues (`program_exercises.cue`) on the logger (exercise-level cue already shows)
+- [ ] Workout duration + total volume on the review page (needed for posts)
+- [ ] Set `expo.version` to match each release (now 0.1.0)
+
+## Phase 1b · Accounts and sync
+- [ ] RJ creates a free Supabase project; app reads URL + anon key from app config
+- [ ] Sign-in: Google one-tap + email/password; stays signed in offline; @handle and units at signup
+- [ ] Postgres schema mirroring the SQLite tables, row-level security per user
+- [ ] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data
+- [ ] Profile: account, sign out, delete account
+
+## Phase 2 · Social
+- [ ] Follows (public / private with approval), username search, profile link + QR
+- [ ] Feed of followed users' finished workouts (exercises + top sets, summary stats, photo + caption)
+- [ ] Kudos and comments
+- [ ] Opt-in weigh-in sharing
+- [ ] Block, report, admin review list
+- [ ] Home "Friends' activity" card goes live
+
+## Phase 3 · Wear OS companion (v1.1)
+- [ ] Kotlin / Compose for Wear OS app paired with the phone app
+- [ ] Current exercise, warm-ups, target, weight/reps steppers, Submit → next, rest timer
+
+## Phase 4 · Play Store + iOS
+- [ ] Play Store listing ($25 one-time), privacy policy, account deletion flow
+- [ ] iOS build, Apple Watch later
+
+## Later list
+Copy a friend's program · Health Connect · PR badges on posts · body measurements and progress photos ·
+weekly volume by muscle · muscle heatmap

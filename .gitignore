@@ -41,3 +41,4 @@ yarn-error.*
 /android
 /android
 *.keystore
+/node_modules

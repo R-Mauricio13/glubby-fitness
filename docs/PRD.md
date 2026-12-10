@@ -1,0 +1,134 @@
+# Glubby Fitness — product spec v1
+
+As of 2026-12-10 · RJ · Source of truth for the product. Mirrors the Claude Doc
+"Glubby Fitness — product spec v1" (https://claude.ai/artifact/LcH9kwcgw2HWH2BfdF4MoW); edit here from now on.
+
+## Summary
+
+Glubby Fitness turns the RJ Program tracker into a public, offline-first Android app: every user gets an account,
+builds or starts programs, logs workouts and weigh-ins, and follows friends whose workouts appear in a Strava-style feed.
+
+- **Offline-first.** Everything works and saves on the phone with no signal; data syncs to the server when a connection returns.
+- **Android first, iOS later.** One codebase covers both; the first release is an APK.
+- **Built from the current app.** Plate calculator, warm-ups, themes and Excel export carry over, and the existing
+  RJ program and its full history are imported into the founder's account.
+
+## Architecture
+
+The phone is the source of truth: every action writes to an on-device database first, and a sync queue pushes
+changes to Supabase whenever there is a connection.
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| App | React Native with Expo | One codebase for Android now and iOS later; native feel |
+| On-device data | SQLite | Works fully offline; fast charts and history |
+| Server | Supabase: login, Postgres, photo storage, row-level privacy rules | Free to start, open source, no lock-in |
+| Sync rule | Latest edit wins, per item (set, weigh-in, note) | Simple and predictable; logs rarely conflict |
+| Watch | Native Kotlin Wear OS app talking to the phone app | Expo cannot build watch apps |
+| Distribution | APK on GitHub Releases; Google Play later | Free; Play Store costs $25 one-time |
+
+**Cost note:** the Supabase Free plan pauses a project after a week of low activity and caps the database at 500 MB;
+the Pro plan is $25 a month and never pauses ([Supabase pricing](https://supabase.com/pricing),
+[free-tier pausing](https://supabase.com/kb/faqs/platform/free-project-pausing)).
+
+## Accounts and social
+
+Accounts are public by default with a private option, finished workouts post to the feed automatically, and body
+weight stays private unless the user chooses to share it.
+
+| Area | Decision |
+| --- | --- |
+| Sign-in | Google one-tap plus email and password; the app stays signed in offline after the first login |
+| Profile privacy | Public by default; a private account approves each new follower |
+| Usernames | Unique @handle chosen at signup |
+| Posting | Finished workouts post automatically; the finish screen has a Share to feed switch (on) and an optional caption |
+| Post content | Exercises with top sets; summary stats (duration, total volume, set count, program name and week); optional photo and caption |
+| Not in posts | PR badges are not shown on posts in v1 |
+| Reactions | Kudos and comments |
+| Finding people | Username search; profile link and QR code |
+| Weigh-ins | Private by default; the user can opt in to share full details (numbers and chart) with followers |
+| Safety | Block, report posts and comments, and an admin review list to remove content |
+
+## Home screen and navigation
+
+Home is a stack of cards the user turns on, off and reorders; the weigh-in trend card is on by default and Home sits
+in the center of the bottom bar.
+
+**Navigation:** Feed · Train · **Home** · Progress · Profile. Train opens programs and Quick workout; weigh-ins live
+on Home and in Progress.
+
+**Customizing:** an Edit home screen lists every card with an on/off switch and a drag handle.
+
+| Card | Shows | Default |
+| --- | --- | --- |
+| Weigh-in trend | Chart with 7-day average, latest weight, week and month change | On |
+| Quick weigh-in | Log today's weight from Home | On |
+| Next session / resume | Up next in the active program, or resume an unfinished workout | On |
+| Streak and consistency | Calendar grid of training days, current streak, sessions this week | On |
+| Strength movers | Exercises with the biggest estimated 1RM gain this month, with mini charts | Off |
+| Friends' activity | Latest 3 posts from people you follow, linking to the feed | Off |
+
+## Programs and workouts
+
+Users either follow a program they built or start a spontaneous Quick workout; both log the same way and both post
+to the feed.
+
+| Area | Decision |
+| --- | --- |
+| Program shape | Days, each a fixed list of exercises (no per-slot variation lists) |
+| Set schemes | Top set + backdown %, straight sets, or custom: the user defines each set's reps and weight or % |
+| What's next | User picks: rotation (next unfinished day, then the next week) or fixed weekdays with reminders |
+| Exercise library | About 200 built-in exercises tagged by muscle and equipment, searchable, plus the user's own custom exercises |
+| Equipment tag | Barbell, Smith and plate-loaded equipment turns the Plates switch on automatically |
+| Swaps mid-workout | One-time swap to any library or custom exercise; logged as that exercise today; option to make it permanent in the program |
+| Quick workout | Empty session: add exercises from the library or custom list as you go, then finish and post |
+| Programs are personal | Each user's program is theirs; copying a friend's program is on the later list |
+
+**Units:** each user picks lb or kg at signup (defaulting from the phone's region) and can change it in settings;
+plate sets follow the unit (lb: 45, 35, 25, 10, 5, 2.5; kg: 25, 20, 15, 10, 5, 2.5, 1.25).
+
+## Features in v1
+
+Five features carry over from the RJ Program web app, two are new, and the founder's existing data is imported once.
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Plate calculator and plate visuals | Carried over | Calculator, per-set plate drawings, per-exercise Plates switch, plates pop-ups in Progress and History |
+| Warm-up calculator | Carried over | 50% × 8 and 80% × 2–4 from the top set, with plates; applies to the top set + backdown scheme |
+| Color themes | Carried over | All 12 themes |
+| Excel export | Carried over, generalized | One consistent template built from each user's own program: a tab per day, a block per week, set columns in order |
+| Rest timer | New | Starts when a set is logged; vibration and notification when done, even with the screen off |
+| Reminders | New | Workout-day and weigh-in reminders as phone notifications |
+| Exercise notes and cues | Carried over | Per-exercise note for machine and settings; cue under the name |
+| RJ program import | One-time | Backup from the RJ Program web app imports program, sessions, weigh-ins, notes and plate setups |
+
+## Watch app
+
+A Wear OS companion app ships right after v1 (as v1.1); it mirrors the workout running on the phone so the phone can
+stay in a bag.
+
+- **Devices:** Wear OS watches (Pixel Watch, Galaxy Watch 4 and newer). Apple Watch comes with the iOS app.
+- **On the watch:** current exercise, warm-ups and target, weight and reps steppers, Submit to log the set and move to the next, and the rest timer.
+- **How it connects:** the workout starts on the phone; the watch talks to the phone app, which saves and syncs.
+- **Build note:** Expo cannot build watch apps, so this is a separate small native Kotlin (Compose for Wear OS) app paired with the phone app.
+
+## Rollout
+
+Glubby Fitness ships in four phases; the core app goes to a friends beta before any social features are built.
+
+| Phase | Scope | Gate |
+| --- | --- | --- |
+| 1 · Core app | Accounts and sign-in, programs and logging, Home cards and weigh-ins, offline sync, plates and warm-ups, themes and Excel export, rest timer and reminders, RJ data import | Friends beta: APK on GitHub Releases |
+| 2 · Social | Follows and privacy, workout feed, kudos and comments, username search and QR, block/report/review, weigh-in sharing | |
+| 3 · Watch app (v1.1) | Wear OS companion: current exercise, weight/reps/submit, rest timer on the wrist | |
+| 4 · Play Store + iOS | Google Play listing, iOS app from Expo, Apple Watch | |
+
+**Later list** (not scheduled): copy a friend's program, Health Connect sync (smart-scale weight in, workouts out),
+PR badges on posts, body measurements and progress photos, weekly volume by muscle, muscle heatmap.
+
+## Open questions
+
+- [ ] Custom set scheme: can a custom set be a % of another set, or only fixed reps and weight?
+- [ ] Comments: can a private account's followers comment, and can a user turn comments off on a post?
+- [ ] Supabase free tier pauses after a week with no activity: accept for the friends beta, or plan the $25/month Pro tier before public launch?
+- [ ] Account deletion and data export: needed for the Play Store; confirm the flow before phase 4.
