@@ -18,6 +18,6 @@ npx expo export -p web  # browser build used for quick UI checks
 
 ## Build
 GitHub Actions builds a signed release APK on every push to `main` (download it from the run's Artifacts).
-Push a tag like `v0.1.0` to publish it on the Releases page. Signing uses these repository secrets:
+Publish a release on GitHub (tag like `v0.1.0`) and the workflow attaches the APK to it. Signing uses these repository secrets:
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 Without them the build falls back to the debug key, and phones can't update in place between builds.
