@@ -1,9 +1,10 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { WeighTrend } from '@/components/HomeCards';
 import { LiftCard, LiftList } from '@/components/Lifts';
 import { Avatar, FeedStatus, PostList } from '@/components/Post';
+import { ReportSheet } from '@/components/ReportSheet';
 import { Btn, Card, ConfirmBtn, Row, Screen, Seg, Txt } from '@/components/ui';
 import type { Weighin } from '@/db/repo';
 import { exerciseName, social, socialMessage, useMe, useSocial, type FeedPage, type Profile } from '@/lib/social';
@@ -11,18 +12,19 @@ import { e1rm, type Unit } from '@/lib/util';
 
 /** Someone's profile: their name and counts, and what you may see of their workouts, lifts and weigh-ins. */
 export default function PersonScreen() {
-  const { id, lift } = useLocalSearchParams<{ id: string; lift?: string }>(); // `lift`: opened from an exercise in a post
+  const { id, handle, lift } = useLocalSearchParams<{ id: string; handle?: string; lift?: string }>(); // `lift`: opened from an exercise in a post
   const me = useMe();
   if (me === undefined) return <Screen>{null}</Screen>;
-  return me ? <One key={id} me={me} id={id} lift={lift} /> : <Redirect href="/account" />;
+  return me ? <One key={id} me={me} id={id} handle={handle} lift={lift} /> : <Redirect href="/account" />;
 }
 
-function One({ me, id, lift: first }: { me: string; id: string; lift?: string }) {
+function One({ me, id, handle, lift: first }: { me: string; id: string; handle?: string; lift?: string }) {
   const who = useSocial<Profile | null>(me, 'person', { person_id: id });
   const feed = useSocial<FeedPage>(me, 'feed', { whose: 'person', person_id: id });
   const [tab, setTab] = useState<'posts' | 'lifts' | 'weight'>(first ? 'lifts' : 'posts');
   const [lift, setLift] = useState(first);
   const [pulled, setPulled] = useState(0); // refreshes the lifts and weigh-ins too
+  const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const refresh = async () => { setPulled(n => n + 1); await Promise.all([who.refresh(), feed.refresh()]); };
@@ -34,15 +36,17 @@ function One({ me, id, lift: first }: { me: string; id: string; lift?: string })
   };
 
   const p = who.data;
-  if (!p) return <Screen onRefresh={refresh}><Txt k="mute">{who.msg || (p === null ? 'This person isn’t available.' : 'Loading…')}</Txt></Screen>;
+  // The username is the page's title, so the bar with the back arrow isn't empty.
+  const title = <Stack.Screen options={{ title: p || handle ? `@${p?.handle ?? handle}` : '' }} />;
+  if (!p) return <Screen onRefresh={refresh}>{title}<Txt k="mute">{who.msg || (p === null ? 'This person isn’t available.' : 'Loading…')}</Txt></Screen>;
   return (
     <Screen onRefresh={refresh}>
+      {title}
       <Card>
         <Row gap={14}>
           <Avatar handle={p.handle} photo={p.avatar} size={64} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt k="h2" numberOfLines={1}>@{p.handle}</Txt>
-            <Txt k="mute" num>{p.followers} {p.followers === 1 ? 'follower' : 'followers'} · {p.following} following</Txt>
+            <Txt num><Txt num style={{ fontWeight: '700' }}>{p.followers}</Txt> {p.followers === 1 ? 'follower' : 'followers'}   <Txt num style={{ fontWeight: '700' }}>{p.following}</Txt> following</Txt>
             {p.follows_me ? <Txt k="small">Follows you</Txt> : null}
           </View>
         </Row>
@@ -71,13 +75,17 @@ function One({ me, id, lift: first }: { me: string; id: string; lift?: string })
                 <>
                   <FeedStatus feed={feed} />
                   {feed.data && !feed.data.posts.length ? <Txt k="mute">No shared workouts yet.</Txt> : null}
-                  <PostList me={me} feed={feed} whose="person" personId={id} onLift={x => { setLift(x); setTab('lifts'); }} />
+                  <PostList me={me} feed={feed} whose="person" personId={id} />
                 </>
               )}
           </>
         )}
       {p.state !== 'me' && p.state !== 'blocked' ? (
-        <ConfirmBtn key="block" small title="Block" confirm="Tap again to block: you won’t see each other" onPress={() => act('block')} />
+        <>
+          {p.avatar || p.bio ? <Btn small title="Report photo or bio" onPress={() => setReporting(true)} /> : null}
+          <ConfirmBtn key="block" small title="Block" confirm="Tap again to block: you won’t see each other" onPress={() => act('block')} />
+          <ReportSheet what={{ kind: 'profile', person_id: id }} open={reporting} onClose={() => setReporting(false)} onDone={refresh} />
+        </>
       ) : null}
     </Screen>
   );

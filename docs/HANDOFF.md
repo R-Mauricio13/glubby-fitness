@@ -62,6 +62,9 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Spacing pass**: `Screen` no longer adds status-bar room under a header, nor navigation-bar room above the tab bar (extra gaps only phones showed);
   `Rows` in `ui.tsx` draws lines between rows with even space; edges and number rows line up; Progress uses the same switch as Feed; the review page
   has one Finish button. Checked in browser screenshots, not on a phone.
+- **Comments, reports, activity built** (migration 0005, **RJ still has to run it**; until then posts open without comments and the bell says it isn't
+  switched on): `post/[id].tsx` (one page per post), `Comments.tsx`, `ReportSheet.tsx`, `ActivitySheet.tsx`, `lib/activity.ts` (the dot), `review.tsx` (admin).
+  Admin: `update public.profiles set admin = true where handle = '…'`. Server rules and screens tested against the stand-in server only.
 - **Weigh-ins for a past day and time, and editing** (`WeighSheet.tsx`, `WhenFields.tsx`; reminders use the same time fields). Browser-tested.
 - **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login), with a drawn photo, a bio, 4 posts, 16 older workouts and shared weigh-ins. Delete it before friends join.
 - **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.

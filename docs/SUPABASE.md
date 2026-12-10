@@ -33,6 +33,10 @@ Open **SQL Editor**, paste all of `supabase/migrations/0003_profile_photo_and_bi
 ## Update: friends' lifts and weigh-in sharing (done 2026-12-10)
 Open **SQL Editor**, paste all of `supabase/migrations/0004_friends_lifts_and_weighins.sql`, and press **Run** once. Nobody's weigh-ins are shared until they switch it on.
 
+## Update: comments, reports and activity (run once)
+1. Open **SQL Editor**, paste all of `supabase/migrations/0005_comments_reports_activity.sql`, and press **Run** once.
+2. Make yourself the admin who reviews reports. Run this with your own username: `update public.profiles set admin = true where handle = 'your_username';`
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

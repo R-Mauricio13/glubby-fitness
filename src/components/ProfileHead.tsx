@@ -16,7 +16,7 @@ export function ProfileHead({ me, handle, manage }: { me: string; handle: string
   return (
     <>
       <Row gap={14}>
-        <Pressable onPress={() => router.push({ pathname: '/person/[id]', params: { id: me } })} accessibilityRole="button" accessibilityLabel="See your profile as others do">
+        <Pressable onPress={() => router.push({ pathname: '/person/[id]', params: { id: me, handle } })} accessibilityRole="button" accessibilityLabel="See your profile as others do">
           <Avatar handle={handle} photo={p?.avatar} size={72} />
         </Pressable>
         <View style={{ flex: 1, gap: 4 }}>
@@ -32,6 +32,7 @@ export function ProfileHead({ me, handle, manage }: { me: string; handle: string
         <Btn small title="Edit profile" style={{ flex: 1 }} disabled={!p} onPress={() => { setEditing(n => n + 1); setOpen(true); }} />
         {manage}
       </Row>
+      {p?.reviews ? <Btn small kind="primary" title={`${p.reviews} ${p.reviews === 1 ? 'report' : 'reports'} to review`} onPress={() => router.push('/review')} /> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Edit profile">
         {p ? <EditProfile key={editing} me={me} profile={p} onDone={async () => { await refresh(); setOpen(false); }} /> : null}
       </Sheet>

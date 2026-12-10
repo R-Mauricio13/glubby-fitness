@@ -47,16 +47,17 @@ weight stays private unless the user chooses to share it.
 | Profile privacy | Public by default; a private account approves each new follower |
 | Usernames | Unique @handle chosen at signup |
 | Posting | Finished workouts post automatically; the finish screen has a Share to feed switch (on) and an optional caption |
-| Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration. Each exercise shows its change since the last time: more weight, or the same weight for more reps, in green; anything else in grey. Tapping a post shows every set, and tapping an exercise there opens that lift's chart |
+| Post content | Exercises with top sets; total volume, set count, program name, block and week; optional caption, later a photo. No duration. Each exercise shows its change since the last time: more weight, or the same weight for more reps, in green; anything else in grey. Tapping a post opens it as a page with every set, kudos and comments; tapping an exercise there opens that lift's chart |
 | What gets posted | Workouts finished after joining, with Share to feed on. Imported and earlier workouts never post. A post can be taken off the feed; the workout stays in the history |
 | Profile page | Photo, username, follower and following counts, optional bio (up to 160 characters), then Workouts (their posts), Lifts (the same charts as Progress) and Body weight if they share it. Photo and bio are visible to anyone signed in, also on private accounts |
 | Who can see | Only signed-in people. Private accounts: approved followers only. Blocking hides both from each other |
 | Not in posts | PR badges are not shown on posts in v1 |
-| Reactions | Kudos and comments |
+| Reactions | Kudos and comments. Anyone who can see a post can comment (up to 500 characters). The writer and the post's owner can delete a comment; the owner can turn comments off per post, which also hides earlier ones |
+| Activity | A bell on the feed with a list: comments and kudos on your posts, comments after yours on someone else's, new followers and requests. A dot on the Feed tab when something is new. Phone notifications later |
 | Lifts on a profile | Seen by whoever can see their posts. From all finished workouts, old and imported ones too, except those with Share to feed off |
 | Finding people | Friends' photos in a row on top of the feed, one tap from their profile; username search; profile link and QR code |
 | Weigh-ins | Switch under Find people. Private by default; the user can opt in to share full details (numbers and chart) with followers |
-| Safety | Block, report posts and comments, and an admin review list to remove content |
+| Safety | Block; report a comment, a post, or someone's photo and bio (pick a reason). It disappears for whoever reported it at once, and for everyone when the admin removes it. The admin (RJ) sees "reports to review" on Profile and removes or keeps each one |
 
 ## Home screen and navigation
 
@@ -139,6 +140,6 @@ PR badges on posts, body measurements and progress photos, weekly volume by musc
 ## Open questions
 
 - [ ] Custom set scheme: can a custom set be a % of another set, or only fixed reps and weight?
-- [ ] Comments: can a private account's followers comment, and can a user turn comments off on a post?
+- [x] Comments: a private account's followers can comment, and comments can be turned off per post
 - [ ] Supabase free tier pauses after a week with no activity: accept for the friends beta, or plan the $25/month Pro tier before public launch?
 - [ ] Account deletion and data export: needed for the Play Store; confirm the flow before phase 4.

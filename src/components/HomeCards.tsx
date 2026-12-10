@@ -10,6 +10,7 @@ import { useMe, useSocial, type FeedPage } from '@/lib/social';
 import { useApp, useData } from '@/lib/store';
 import { ago, DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
 import { LineChart } from './LineChart';
+import { openPost } from './Post';
 import { Btn, Card, Chip, Field, NUM, Row, Txt } from './ui';
 import { WeighSheet } from './WeighSheet';
 
@@ -261,7 +262,7 @@ function FriendsPosts({ me }: { me: string }) {
   return (
     <>
       {data.posts.map(p => (
-        <Pressable key={`${p.user_id}:${p.id}`} onPress={() => router.navigate('/feed')} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}>
+        <Pressable key={`${p.user_id}:${p.id}`} onPress={() => openPost(p, me)} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}>
           <Txt numberOfLines={1}>@{p.handle} · {p.name}</Txt>
           <Txt k="small">{ago(p.finished_at, now)}</Txt>
         </Pressable>

@@ -2,12 +2,15 @@ import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconFeed, IconHome, IconProfile, IconProgress, IconTrain } from '@/components/icons';
+import { useActivityWatch, useNewActivity } from '@/lib/activity';
 import { useTheme } from '@/lib/store';
 import { alpha } from '@/theme/themes';
 
 /** Feed · Train · Home · Progress · Profile, with Home in the center and opening first. */
 export default function TabsLayout() {
   const t = useTheme();
+  useActivityWatch();
+  const news = useNewActivity();
   // Room for the phone's own navigation bar (gesture pill or 3 buttons), which differs per phone.
   const bottom = Math.max(useSafeAreaInsets().bottom, 6);
   return (
@@ -20,7 +23,15 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
         sceneStyle: { backgroundColor: t.bg },
       }}>
-      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color }) => <IconFeed color={color} /> }} />
+      <Tabs.Screen name="feed" options={{
+        title: 'Feed', tabBarAccessibilityLabel: news ? `Feed, ${news} new` : 'Feed',
+        tabBarIcon: ({ color }) => (
+          <View>
+            <IconFeed color={color} />
+            {news ? <View style={{ position: 'absolute', top: -2, right: -5, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: t.bg, backgroundColor: t.acc }} /> : null}
+          </View>
+        ),
+      }} />
       <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: ({ color }) => <IconTrain color={color} /> }} />
       <Tabs.Screen
         name="index"

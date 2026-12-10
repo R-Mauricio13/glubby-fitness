@@ -134,3 +134,11 @@ Add new decisions at the bottom of the right section with the date; never silent
 - Weigh-ins: off by default, **followers only** once switched on, also on public accounts (as decided in the spec).
 - **No duplicate pages** (RJ): a post opens as a sheet, its exercises open the one lift chart (a friend's on their profile, your own in Progress).
 - Weigh-ins can be logged for a **past day and time**, never a future one.
+
+## 2026-12-10 · Comments, reports, activity (RJ)
+- **Anyone who can see a post can comment**, as with kudos. Comments can be turned off **per post**; that hides earlier ones too.
+- A report **hides it for the reporter only**; everyone else still sees it until RJ removes or keeps it. No automatic hiding, so a group can't misuse it.
+- New comments, kudos and followers: **a dot on Feed and a list behind a bell**, since phone notifications aren't possible in Expo Go.
+- A post now opens as **a page** instead of a sheet, so every set, kudos and comments are in one place and the list can link to it.
+- Admin is a column only the database can change. A removed photo or bio only goes if it's still the reported one. At most 30 comments per 10 minutes.
+- A profile's username is the page title, not repeated in the card (RJ: the empty title bar looked awkward).

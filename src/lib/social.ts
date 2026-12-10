@@ -15,7 +15,8 @@ import { fw, type Unit } from './util';
 export type Person = { id: string; handle: string; avatar?: string | null; private: boolean; state: 'me' | 'none' | 'requested' | 'following' | 'blocked' };
 export type Profile = Person & { bio?: string | null; followers: number; following: number; sees: boolean; follows_me: boolean;
   // From 0004 on. `weighins`: you may see theirs; on your own profile, whether followers see yours.
-  weighins?: boolean; unit?: Unit };
+  weighins?: boolean; unit?: Unit;
+  /** For the admin, on their own profile: how much is waiting for review. */ reviews?: number | null };
 export type People = { me: Person; requests: Person[]; following: Person[]; followers: Person[]; blocked: Person[] };
 type Best = { weight: number | null; reps: number };
 /** The best set, and since 0004 every set ([weight, reps]) and the best set the last time they did this exercise. */
@@ -25,6 +26,7 @@ export type Post = {
   finished_at: number; caption: string | null; unit: Unit; sets: number; volume: number;
   exercises: PostExercise[];
   kudos: number; kudos_by_me: boolean;
+  /** From 0005 on. */ comments?: number; comments_off?: boolean;
 };
 export type FeedPage = { posts: Post[]; more: boolean; requests: number };
 
@@ -38,6 +40,7 @@ export async function social<T = void>(fn: string, args?: Record<string, unknown
 export function socialMessage(e: unknown) {
   const { code, message } = (e ?? {}) as { code?: string; message?: string };
   if (code === 'PGRST202' || /bucket not found/i.test(message ?? '')) return 'This isn’t switched on yet on the server.';
+  if (code === '54000') return 'That’s a lot of comments. Try again in a few minutes.';
   if (code === 'P0002') return 'That’s no longer available.';
   return authMessage(e);
 }
@@ -50,12 +53,15 @@ export function useMe() {
   return session && session.user.id === linked ? linked : null;
 }
 
+/** Where the last answer of a server function is kept on the phone. */
+export const socialKey = (me: string, fn: string, args: Record<string, unknown>) => `${me}:${fn}:${JSON.stringify(args)}`;
+
 /**
  * A server function's answer for a screen: the saved one first, then fresh each time the screen is shown (and whenever
  * `version` changes). `update` shows a change before the server confirms it.
  */
 export function useSocial<T>(me: string, fn: string, args: Record<string, unknown> = {}, version: unknown = 0) {
-  const json = JSON.stringify(args), key = `${me}:${fn}:${json}`;
+  const json = JSON.stringify(args), key = socialKey(me, fn, args);
   const [got, setGot] = useState<{ key: string; data?: T }>(() => ({ key, data: readCache<T>(key) }));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);

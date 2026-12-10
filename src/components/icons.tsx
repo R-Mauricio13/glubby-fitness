@@ -21,6 +21,9 @@ export const IconDrag = (p: P) => <S {...p}><Path d="M5 9h14M5 15h14" /></S>;
 export const IconUp = (p: P) => <S {...p}><Path d="M6 15l6-6 6 6" /></S>;
 export const IconDown = (p: P) => <S {...p}><Path d="M6 9l6 6 6-6" /></S>;
 
+export const IconComment = (p: P) => <S {...p}><Path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z" /></S>;
+export const IconBell = (p: P) => <S {...p}><Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" /></S>;
+export const IconMore = (p: P) => <S {...p}><Path strokeWidth={2.6} d="M5 12h.01M12 12h.01M19 12h.01" /></S>;
 export const IconHeart = ({ color, fill }: { color: string; fill?: boolean }) => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill={fill ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinejoin="round">
     <Path d="M12 20.2s-7.8-4.6-7.8-10.3A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.3-7.8 10.3Z" />

@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivitySheet } from '@/components/ActivitySheet';
+import { IconBell } from '@/components/icons';
 import { Avatar, FeedStatus, openPerson, PostList } from '@/components/Post';
 import { Btn, Card, Row, Screen, Seg, Txt } from '@/components/ui';
 import { listFinishedSessions } from '@/db/repo';
 import { useMe, useSocial, type FeedPage, type People } from '@/lib/social';
-import { useData } from '@/lib/store';
+import { sawActivity, useNewActivity } from '@/lib/activity';
+import { useData, useTheme } from '@/lib/store';
 import { useSyncStatus } from '@/lib/sync';
 import { fmtDate } from '@/lib/util';
 
@@ -36,7 +39,10 @@ function Following({ me }: { me: string }) {
     <Screen onRefresh={tab === 'feed' ? feed.refresh : undefined}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt k="h1">Feed</Txt>
-        <Btn small title={requests ? `${requests} follow ${requests === 1 ? 'request' : 'requests'}` : 'Find people'} onPress={() => router.push('/people')} />
+        <Row>
+          <Bell me={me} />
+          <Btn small title={requests ? `${requests} follow ${requests === 1 ? 'request' : 'requests'}` : 'Find people'} onPress={() => router.push('/people')} />
+        </Row>
       </Row>
       <Friends me={me} />
       <Seg value={tab} onChange={setTab} options={[{ v: 'feed', label: 'Following' }, { v: 'mine', label: 'Your history' }]} />
@@ -54,6 +60,23 @@ function Following({ me }: { me: string }) {
         </>
       )}
     </Screen>
+  );
+}
+
+/** New comments, kudos and followers: how many, and the list. */
+function Bell({ me }: { me: string }) {
+  const t = useTheme();
+  const news = useNewActivity();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => { setOpen(true); void sawActivity(); }} accessibilityRole="button" accessibilityLabel={news ? `Activity, ${news} new` : 'Activity'}
+        style={({ pressed }) => ({ flexDirection: 'row', gap: 4, minWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        <IconBell color={news ? t.acc : t.mute} />
+        {news ? <Text style={{ color: t.acc, fontSize: 14, fontWeight: '700' }}>{news}</Text> : null}
+      </Pressable>
+      <ActivitySheet me={me} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

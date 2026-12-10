@@ -39,6 +39,9 @@ export async function saveProfile(me: string, bio: string, photo: string | null 
   if (current && path !== current) await files().remove([current]);
 }
 
+/** For the admin, after removing a reported photo. */
+export const removeFile = async (path: string) => { const { error } = await files().remove([path]); if (error) throw error; };
+
 /** Before deleting the account: its photos aren't removed with it. */
 export async function removePhotos(me: string) {
   const { data } = await files().list(me);

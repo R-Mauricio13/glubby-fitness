@@ -3,21 +3,27 @@ import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { stopSharing } from '@/db/repo';
 import { photoUrl } from '@/lib/photos';
-import { exerciseName, sinceLast, social, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
+import { exerciseName, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
+import { saveCache } from '@/lib/socialCache';
 import { useApp } from '@/lib/store';
 import { syncNow } from '@/lib/sync';
 import { ago, fmtDate, fw, type Unit } from '@/lib/util';
 import { alpha } from '@/theme/themes';
-import { IconHeart } from './icons';
-import { Btn, Card, ConfirmBtn, NUM, Row, Rows, Sheet, Txt } from './ui';
+import { IconComment, IconHeart, IconMore } from './icons';
+import { ReportSheet } from './ReportSheet';
+import { Btn, Card, ConfirmBtn, NUM, Row, Rows, Sheet, Toggle, Txt } from './ui';
 
 const SHOWN = 4; // exercises before "+ 3 more"
 export const openPerson = (id: string, handle: string) => router.push({ pathname: '/person/[id]', params: { id, handle } });
+/** Open one workout. With the whole post (and who's looking) it shows at once, also offline. */
+export const openPost = (p: Post | { user_id: string; id: string }, me?: string) => {
+  if (me && 'exercises' in p) saveCache(socialKey(me, 'feed', { whose: 'post', person_id: p.user_id, only_post: p.id }), { posts: [p], more: false, requests: 0 });
+  router.push({ pathname: '/post/[id]', params: { id: p.id, owner: p.user_id } });
+};
 
 /** Posts from one source, with "Show more". `feed` is the first page, loaded by the screen so it can refresh it. */
-export function PostList({ me, feed, whose, personId, onLift }: {
+export function PostList({ me, feed, whose, personId }: {
   me: string; feed: ReturnType<typeof useSocial<FeedPage>>; whose: 'all' | 'person'; personId?: string;
-  /** Show a lift of theirs; without it, their profile opens on that lift. Your own open in Progress. */ onLift?: (id: string) => void;
 }) {
   const { data, update } = feed;
   // Later pages belong to the first page they were loaded after; a refresh starts over.
@@ -45,20 +51,23 @@ export function PostList({ me, feed, whose, personId, onLift }: {
 
   return (
     <>
-      {posts.map(p => <PostCard key={`${p.user_id}:${p.id}`} post={p} mine={p.user_id === me} onChange={to => change(p, to)} link={whose !== 'person'}
-        onLift={lift => (p.user_id === me ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
-          : onLift ? onLift(lift) : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }))} />)}
+      {posts.map(p => <PostCard key={`${p.user_id}:${p.id}`} me={me} post={p} onChange={to => change(p, to)} link={whose !== 'person'} />)}
       {(extra ?? data).more ? <Btn title={busy ? 'Loading…' : 'Show more'} disabled={busy} onPress={showMore} /> : null}
       {msg ? <Txt k="mute">{msg}</Txt> : null}
     </>
   );
 }
 
-function PostCard({ post: p, mine, link, onChange, onLift }: {
-  post: Post; mine: boolean; link: boolean; onChange: (to: Partial<Post> | null) => void; onLift: (id: string) => void;
+/** One post. In lists it's a summary that opens the whole workout; `full` is that whole workout. `onChange(null)`: it's gone. */
+export function PostCard({ me, post: p, link, full, onChange }: {
+  me: string; post: Post; /** The name opens their profile. */ link?: boolean; full?: boolean; onChange: (to: Partial<Post> | null) => void;
 }) {
+  const mine = p.user_id === me;
+  // Your own lifts are in Progress, a friend's on their profile.
+  const openLift = (lift: string) => (mine ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
+    : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }));
   const { db, theme: t } = useApp();
-  const [sheet, setSheet] = useState<'workout' | 'kudos' | 'mine' | null>(null);
+  const [sheet, setSheet] = useState<'kudos' | 'mine' | 'report' | null>(null);
   const [now] = useState(() => Date.now());
   const where = [p.program, p.block != null && p.week != null ? `block ${p.block}, week ${p.week}` : null].filter(Boolean).join(' · ');
 
@@ -77,15 +86,20 @@ function PostCard({ post: p, mine, link, onChange, onLift }: {
           <Avatar handle={p.handle} photo={p.avatar} />
           <View style={{ flex: 1 }}><Txt style={{ fontWeight: '600' }} numberOfLines={1}>@{p.handle}</Txt><Txt k="small">{ago(p.finished_at, now)}</Txt></View>
         </Pressable>
-        {mine ? <Btn small kind="ghost" title="Edit" onPress={() => setSheet('mine')} /> : null}
+        {mine ? <Btn small kind="ghost" title="Edit" onPress={() => setSheet('mine')} /> : p.comments == null ? null : (
+          <Pressable onPress={() => setSheet('report')} accessibilityRole="button" accessibilityLabel="Report this post" style={{ width: 40, height: 40, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}>
+            <IconMore color={t.mute} size={20} />
+          </Pressable>
+        )}
       </Row>
-      <Pressable onPress={() => setSheet('workout')} accessibilityRole="button" accessibilityHint="Shows every set" style={({ pressed }) => ({ gap: 10, opacity: pressed ? 0.7 : 1 })}>
+      <Pressable disabled={full} onPress={() => openPost(p, me)} accessibilityRole={full ? undefined : 'button'} accessibilityHint={full ? undefined : 'Shows every set and the comments'}
+        style={({ pressed }) => ({ gap: 10, opacity: pressed ? 0.7 : 1 })}>
         <View>
           <Txt k="h3">{p.name}</Txt>
           {where ? <Txt k="small">{where}</Txt> : null}
         </View>
         {p.caption ? <Txt>{p.caption}</Txt> : null}
-        {p.exercises.length ? (
+        {p.exercises.length && !full ? (
           <View style={{ gap: 6 }}>
             {p.exercises.slice(0, SHOWN).map((e, i) => (
               <Row key={i} gap={10}>
@@ -100,12 +114,20 @@ function PostCard({ post: p, mine, link, onChange, onLift }: {
           </View>
         ) : null}
       </Pressable>
+      {full ? <EverySet post={p} onLift={openLift} /> : null}
       {/* The heart's tap area is bigger than the heart: pull it out so the heart lines up with the card's edges. */}
-      <Row style={{ justifyContent: 'space-between', marginTop: -4, marginBottom: -8, marginRight: -8 }}>
+      <Row style={{ justifyContent: 'space-between', marginTop: full ? -12 : -4, marginBottom: -8, marginRight: -8 }}>
         <Txt k="small" num>{p.sets} {p.sets === 1 ? 'set' : 'sets'}{p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}</Txt>
         <Row gap={2}>
+          {p.comments == null || p.comments_off || full ? null : (
+            <Pressable onPress={() => openPost(p, me)} accessibilityRole="button" accessibilityLabel={`${p.comments} ${p.comments === 1 ? 'comment' : 'comments'}`}
+              style={({ pressed }) => ({ flexDirection: 'row', gap: 6, minHeight: 40, minWidth: 40, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+              {p.comments ? <Text style={[{ color: t.ink, fontSize: 15, fontWeight: '600' }, NUM]}>{p.comments}</Text> : null}
+              <IconComment color={t.mute} />
+            </Pressable>
+          )}
           {p.kudos ? (
-            <Pressable onPress={() => setSheet('kudos')} accessibilityRole="button" accessibilityLabel={`${p.kudos} kudos, see who`} style={{ minHeight: 40, minWidth: 32, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => setSheet('kudos')} accessibilityRole="button" accessibilityLabel={`${p.kudos} kudos, see who`} style={{ minHeight: 40, minWidth: 32, marginRight: -4, alignItems: 'flex-end', justifyContent: 'center' }}>
               <Text style={[{ color: t.ink, fontSize: 15, fontWeight: '600' }, NUM]}>{p.kudos}</Text>
             </Pressable>
           ) : null}
@@ -115,13 +137,23 @@ function PostCard({ post: p, mine, link, onChange, onLift }: {
           </Pressable>
         </Row>
       </Row>
-      <Sheet open={sheet === 'workout'} onClose={() => setSheet(null)} title={p.name}>
-        <Workout post={p} onLift={id => { setSheet(null); onLift(id); }} />
-      </Sheet>
       <Sheet open={sheet === 'kudos'} onClose={() => setSheet(null)} title="Kudos">
         {sheet === 'kudos' ? <KudosFrom post={p} onOpen={x => { setSheet(null); openPerson(x.id, x.handle); }} /> : null}
       </Sheet>
+      <ReportSheet what={{ kind: 'post', person_id: p.user_id, post_id: p.id }} open={sheet === 'report'} onClose={() => setSheet(null)} onDone={() => onChange(null)} />
       <Sheet open={sheet === 'mine'} onClose={() => setSheet(null)} title={p.name}>
+        {p.comments == null ? null : (
+          <Row gap={16} style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt k="h3">Comments</Txt>
+              <Txt k="small">{p.comments_off ? 'Nobody can comment, and earlier ones are hidden.' : 'Anyone who can see this workout can comment.'}</Txt>
+            </View>
+            <Toggle value={!p.comments_off} onChange={async on => {
+              onChange({ comments_off: !on });
+              try { await social('set_comments_off', { post_id: p.id, is_off: !on }); } catch { onChange({ comments_off: on }); }
+            }} />
+          </Row>
+        )}
         <Txt k="mute">Removing it from the feed keeps the workout in your own history.</Txt>
         <ConfirmBtn title="Remove from feed" confirm="Tap again to remove it" onPress={async () => {
           setSheet(null);
@@ -148,12 +180,12 @@ function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
   );
 }
 
-/** A posted workout in full: every set, and last time's best next to it. */
-function Workout({ post: p, onLift }: { post: Post; onLift: (id: string) => void }) {
+/** Every set, and last time's best next to it. */
+function EverySet({ post: p, onLift }: { post: Post; onLift: (id: string) => void }) {
   const { theme: t } = useApp();
   return (
-    <>
-      <Txt k="mute">Tap an exercise to see its progress.</Txt>
+    <View>
+      <Txt k="mute" style={{ paddingBottom: 10 }}>Tap an exercise to see its progress.</Txt>
       <Rows top>{p.exercises.map((e, i) => (
         <Pressable key={i} onPress={() => onLift(e.id)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
@@ -166,7 +198,7 @@ function Workout({ post: p, onLift }: { post: Post; onLift: (id: string) => void
           {e.last ? <Txt k="small" num>Best set last time: {setText(e.last.weight, e.last.reps)}, {fmtDate(e.last.t)}</Txt> : null}
         </Pressable>
       ))}</Rows>
-    </>
+    </View>
   );
 }
 

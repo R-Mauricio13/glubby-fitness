@@ -73,7 +73,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ ran `0004_friends_lifts_and_weighins.sql`; tested on the real project
 - [x] Spacing pass over every screen (RJ asked)
   - [ ] RJ: check on his phone
-- [ ] Comments, with report (also for photos and bios) and an admin review list
+- [x] Comments, reports (also for photos and bios), admin review list, activity list
+  - [ ] RJ: run `supabase/migrations/0005_comments_reports_activity.sql` and make himself admin; then test on the real project
 - [ ] Photo on posts
 - [ ] Profile link + QR
 - [x] Opt-in weigh-in sharing (part of `0004`)
