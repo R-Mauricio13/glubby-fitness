@@ -25,7 +25,11 @@ Update this at the end of every session: what changed, where things stand, what 
   a sheet opened from a button in Profile. Browser-tested; ask RJ how the new version feels on the phone.
   RJ confirmed reminders switch on in Expo Go after the channel fix.
 - Found, not fixed: restoring a backup doesn't apply its unit and theme until the app restarts.
-- **Next in the plan: Excel export.**
+- RJ: the sheets are smooth now.
+- **Excel export built** (Profile → Export to Excel): `src/lib/xlsx.ts` (writer, no library), `src/lib/excel.ts` (layout),
+  `src/components/ExcelSheet.tsx`, `src/lib/shareFile.ts` (also used by the backup export). Files opened in real Excel on RJ's computer;
+  the share step is not tested on a phone.
+- **Next in the plan: drag handles in Edit home, then exercise library to ~200.**
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 

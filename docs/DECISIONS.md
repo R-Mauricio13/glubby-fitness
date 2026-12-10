@@ -92,6 +92,12 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **No workout duration on the review page**: RJ doesn't need it. Volume and sets stay. Whether feed posts still show
   duration (PRD → Post content) is open.
 
+## 2026-12-10 · Excel export (RJ)
+- **Weight and reps in separate columns**, so they stay numbers; "Top set" / "Backdown" names when a whole day uses that layout.
+- **One training block per file**, starting on the current one. Weeks not trained yet are shown blank, to print and fill in.
+- **Extra tabs: quick workouts and weigh-ins**, all of them, whichever block is chosen.
+- Built with our own small `.xlsx` writer (from the RJ Program web app) instead of a library: nothing to install, small app.
+
 ## 2026-12-10 · Sets, warm-ups and speed (RJ, after first phone run)
 - **Warm-ups are per exercise and off by default**, any scheme; a % of the first working set × reps. Old schemes
   without a `warmups` field keep 50/80 on top + backdown so imported RJ Program data doesn't change.

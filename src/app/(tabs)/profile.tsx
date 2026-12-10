@@ -1,12 +1,13 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { ExcelSheet } from '@/components/ExcelSheet';
 import { RemindersCard } from '@/components/RemindersCard';
 import { Btn, Card, Row, Screen, Seg, Sheet, Toggle, Txt } from '@/components/ui';
 import { exportBackup, importRJBackup, isRJBackup, restoreBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
+import { shareFile, today } from '@/lib/shareFile';
 import { useApp, useData } from '@/lib/store';
 import { THEMES } from '@/theme/themes';
 
@@ -14,6 +15,7 @@ export default function Profile() {
   const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
   const [theming, setTheming] = useState(false);
+  const [excel, setExcel] = useState(false);
   const restSound = useData(d => getSetting(d, 'restSound', true));
 
   const pickJson = async () => {
@@ -36,14 +38,8 @@ export default function Profile() {
     bump();
   };
 
-  const exportFile = async () => {
-    const f = new File(Paths.cache, `glubby-fitness-backup-${new Date().toISOString().slice(0, 10)}.json`);
-    if (f.exists) f.delete();
-    f.create();
-    await f.write(await exportBackup(db));
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Save your Glubby Fitness backup' });
-    else setMsg(`Saved to ${f.uri}`);
-  };
+  const exportFile = async () =>
+    setMsg(await shareFile(`glubby-fitness-backup-${today()}.json`, await exportBackup(db), 'application/json', 'Save your Glubby Fitness backup'));
 
   return (
     <Screen>
@@ -81,8 +77,10 @@ export default function Profile() {
         <Txt k="mute">Import a backup from the original RJ Program app to bring over your program, workouts, weigh-ins, notes and plate setups.</Txt>
         <Btn kind="primary" title="Import a backup" onPress={importFile} />
         <Btn title="Export a backup" onPress={exportFile} />
+        <Btn title="Export to Excel" onPress={() => setExcel(true)} />
         {msg ? <Txt style={{ color: t.acc }}>{msg}</Txt> : null}
       </Card>
+      <ExcelSheet open={excel} onClose={() => setExcel(false)} />
       <Sheet open={theming} onClose={() => setTheming(false)} title="Color theme">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(THEMES).map(([id, th]) => (

@@ -257,6 +257,24 @@ export const deleteSession = (db: DB, id: string) =>
 export const listFinishedSessions = (db: DB, limit = 100) =>
   db.getAllAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NOT NULL AND deleted = 0 ORDER BY finished_at DESC LIMIT ?', limit);
 
+/** For the Excel export: finished workouts as one row per set, oldest first; workouts and exercises without sets still get a row. */
+export type ExportRow = {
+  session_id: string; day_id: string | null; week: number | null; session_name: string; finished_at: number;
+  se_id: string | null; scheme: string | null; exercise: string | null; cue: string | null;
+  set_index: number | null; weight: number | null; reps: number | null;
+};
+export const exportRows = (db: DB, of: 'quick' | { programId: string; block: number }) =>
+  db.getAllAsync<ExportRow>(
+    `SELECT s.id AS session_id, s.day_id, s.week, s.name AS session_name, s.finished_at,
+       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, ss.set_index, ss.weight, ss.reps
+     FROM sessions s
+     LEFT JOIN session_exercises se ON se.session_id = s.id AND se.deleted = 0
+     LEFT JOIN exercises e ON e.id = se.exercise_id
+     LEFT JOIN program_exercises pe ON pe.id = se.program_exercise_id AND pe.exercise_id = se.exercise_id
+     LEFT JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0
+     WHERE s.finished_at IS NOT NULL AND s.deleted = 0 AND ${of === 'quick' ? 's.program_id IS NULL' : 's.program_id = ? AND s.block = ?'}
+     ORDER BY s.finished_at, s.id, se.position, se.id, ss.set_index`, ...(of === 'quick' ? [] : [of.programId, of.block]));
+
 /* ---------- history ---------- */
 export type LoggedSet = SetRow & { finished_at: number; session_id: string };
 /** Sets from the most recent finished session that included this exercise. */
