@@ -52,6 +52,7 @@ Update this at the end of every session: what changed, where things stand, what 
   `src/app/people.tsx`, `src/app/person/[id].tsx`, Feed tab, Friends' activity card. Social data is online only, with the last answer cached (`socialCache.ts`).
   Tested with three browser "phones" against the real SQL in PGlite. RJ ran 0002; the same test passes
   on the real project (throwaway accounts, deleted). Not tested on a phone.
+- **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login). Delete it before friends join.
 - **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.
 - **Consistency card** is now a labelled five-week calendar (RJ: the 12-week square grid "doesn't make sense").
 - **Erase all data** (`EraseSheet.tsx`, `eraseData` in `sync.ts`): signed in, rows become blank "deleted" markers so other phones drop them too.
