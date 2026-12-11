@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconClose } from '@/components/icons';
 import { RestBar } from '@/components/RestBar';
-import { Btn, Card, ConfirmBtn, Row, Sheet, Toggle, Txt } from '@/components/ui';
+import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
@@ -21,6 +21,7 @@ export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db, bump, unit, theme: t } = useApp();
   const { width } = useWindowDimensions();
+  const ins = useSafeAreaInsets();
   // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
   const [rev, setRev] = useState(0);
   const reload = () => setRev(r => r + 1);
@@ -29,6 +30,7 @@ export default function Workout() {
   const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [idx, setIdx] = useState(0);
+  const [foot, setFoot] = useState(0); // height of everything under the pages
   const [picking, setPicking] = useState<'add' | SessionExercise | null>(null);
   const [swapChoice, setSwapChoice] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
   const [caption, setCaption] = useState('');
@@ -80,13 +82,15 @@ export default function Workout() {
           if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
         }} style={{ flex: 1 }}>
         {items.map(it => (
-          <ScrollView key={`${it.se.id}:${it.ex.id}`} style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-            <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets}
-              onSwap={() => setPicking(it.se)}
-              onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
-              onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
-              onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
-          </ScrollView>
+          <View key={`${it.se.id}:${it.ex.id}`} style={{ width }}>
+            <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
+              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets}
+                onSwap={() => setPicking(it.se)}
+                onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
+                onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
+                onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
+            </KeyboardScroll>
+          </View>
         ))}
         {quick ? (
           <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
@@ -95,45 +99,49 @@ export default function Workout() {
             <Btn kind="primary" title="+ Add exercise" onPress={() => setPicking('add')} />
           </ScrollView>
         ) : null}
-        <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Txt k="h2">{logged.length} of {items.length} logged</Txt>
-          <Card style={{ flexDirection: 'row' }}>
-            {[
-              ['Volume', `${Math.round(totals.volume).toLocaleString()} ${unit}`],
-              ['Sets', String(totals.sets)],
-            ].map(([label, value]) => (
-              <View key={label} style={{ flex: 1, gap: 2 }}><Txt k="small">{label}</Txt><Txt k="h3" num>{value}</Txt></View>
-            ))}
-          </Card>
-          <Card style={{ gap: 0, paddingVertical: 4 }}>
-            {items.map((it, i) => {
-              const done = it.sets.filter(s => (s.reps ?? 0) > 0);
-              return (
-                <Pressable key={it.se.id} onPress={() => go(i)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
-                  <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
-                  <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
-                </Pressable>
-              );
-            })}
-            {!items.length ? <Txt k="mute" style={{ paddingVertical: 12 }}>No exercises yet.</Txt> : null}
-          </Card>
-          <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={t.dim} multiline
-            style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: 'top', fontSize: 16 }} />
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1, gap: 2 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
-            <Toggle value={share && !!me} onChange={v => me && setShare(v)} />
-          </Row>
-          <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
-        </ScrollView>
+        <View style={{ width }}>
+          <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
+            <Txt k="h2">{logged.length} of {items.length} logged</Txt>
+            <Card style={{ flexDirection: 'row' }}>
+              {[
+                ['Volume', `${Math.round(totals.volume).toLocaleString()} ${unit}`],
+                ['Sets', String(totals.sets)],
+              ].map(([label, value]) => (
+                <View key={label} style={{ flex: 1, gap: 2 }}><Txt k="small">{label}</Txt><Txt k="h3" num>{value}</Txt></View>
+              ))}
+            </Card>
+            <Card style={{ gap: 0, paddingVertical: 4 }}>
+              {items.map((it, i) => {
+                const done = it.sets.filter(s => (s.reps ?? 0) > 0);
+                return (
+                  <Pressable key={it.se.id} onPress={() => go(i)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
+                    <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
+                    <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
+                  </Pressable>
+                );
+              })}
+              {!items.length ? <Txt k="mute" style={{ paddingVertical: 12 }}>No exercises yet.</Txt> : null}
+            </Card>
+            <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={t.dim} multiline
+              style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: 'top', fontSize: 16 }} />
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1, gap: 2 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
+              <Toggle value={share && !!me} onChange={v => me && setShare(v)} />
+            </Row>
+            <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
+          </KeyboardScroll>
+        </View>
       </ScrollView>
 
-      <RestBar ex={items[idx]?.ex ?? null} />
-      <Row style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
-        <Btn title="Back" onPress={() => go(idx - 1)} disabled={idx === 0} style={{ flex: 1 }} />
-        <Btn kind="primary" style={{ flex: 1 }}
-          title={idx === reviewIdx ? 'Finish workout' : idx === reviewIdx - 1 ? 'Review' : 'Next'}
-          onPress={() => (idx === reviewIdx ? finish() : go(idx + 1))} disabled={idx === reviewIdx && !logged.length} />
-      </Row>
+      <View onLayout={e => setFoot(e.nativeEvent.layout.height + ins.bottom)}>
+        <RestBar ex={items[idx]?.ex ?? null} />
+        <Row style={{ paddingHorizontal: 18, paddingBottom: 10 }}>
+          <Btn title="Back" onPress={() => go(idx - 1)} disabled={idx === 0} style={{ flex: 1 }} />
+          <Btn kind="primary" style={{ flex: 1 }}
+            title={idx === reviewIdx ? 'Finish workout' : idx === reviewIdx - 1 ? 'Review' : 'Next'}
+            onPress={() => (idx === reviewIdx ? finish() : go(idx + 1))} disabled={idx === reviewIdx && !logged.length} />
+        </Row>
+      </View>
 
       <ExercisePicker open={picking != null} onClose={() => setPicking(null)} title={picking === 'add' ? 'Add an exercise' : 'Swap for…'}
         onPick={async ex => {

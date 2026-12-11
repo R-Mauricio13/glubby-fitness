@@ -2,10 +2,11 @@ import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { Children, memo, use, useEffect, useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
+import { KeyboardAvoidingView, KeyboardAwareScrollView, type KeyboardAwareScrollViewProps } from 'react-native-keyboard-controller';
 import Animated, {
   cancelAnimation, Easing, interpolate, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
@@ -23,6 +24,15 @@ function useGlide(to: number) {
   return v;
 }
 
+/**
+ * ScrollView that keeps the box you're typing in above the keyboard, with room for the button under it. Android draws the
+ * app behind the keyboard, so every screen with a text box needs this or `Sheet`. `below`: height of what sits under it
+ * on the screen (tab bar, buttons), which the keyboard covers anyway.
+ */
+export function KeyboardScroll({ below = 0, ...props }: Omit<KeyboardAwareScrollViewProps, 'extraKeyboardSpace'> & { below?: number }) {
+  return <KeyboardAwareScrollView bottomOffset={84} extraKeyboardSpace={-below} keyboardShouldPersistTaps="handled" {...props} />;
+}
+
 export function Screen({ children, scroll = true, pad = true, onRefresh }: {
   children: ReactNode; scroll?: boolean; pad?: boolean; /** Pull down to refresh. */ onRefresh?: () => Promise<void>;
 }) {
@@ -33,12 +43,12 @@ export function Screen({ children, scroll = true, pad = true, onRefresh }: {
       onRefresh={async () => { setPulling(true); await onRefresh(); setPulling(false); }} />
   ) : undefined;
   // A header already clears the status bar, and the tab bar the phone's navigation bar: leaving room again would show as a gap.
-  const header = use(HeaderShownContext), tabs = use(BottomTabBarHeightContext) != null;
+  const header = use(HeaderShownContext), tabBar = use(BottomTabBarHeightContext), tabs = tabBar != null;
   const ins = useSafeAreaInsets();
   const body = <View style={{ padding: pad ? 18 : 0, paddingTop: pad ? (header ? 6 : 18) : 0, paddingBottom: tabs ? 24 : 24 + ins.bottom, gap: 12 }}>{children}</View>;
   return (
     <SafeAreaView edges={header ? [] : ['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" refreshControl={pull}>{body}</ScrollView> : body}
+      {scroll ? <KeyboardScroll below={tabBar ?? 0} refreshControl={pull}>{body}</KeyboardScroll> : body}
     </SafeAreaView>
   );
 }
@@ -254,7 +264,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        {/* Lifts the sheet onto the keyboard; its content shrinks and scrolls to the focused box. The room for the navigation bar goes behind the keyboard. */}
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={-ins.bottom} style={{ flex: 1 }}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000a' }, dim]} />
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
           <GestureDetector gesture={pan}>

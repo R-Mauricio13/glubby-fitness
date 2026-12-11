@@ -142,3 +142,8 @@ Add new decisions at the bottom of the right section with the date; never silent
 - A post now opens as **a page** instead of a sheet, so every set, kudos and comments are in one place and the list can link to it.
 - Admin is a column only the database can change. A removed photo or bio only goes if it's still the reported one. At most 30 comments per 10 minutes.
 - A profile's username is the page title, not repeated in the card (RJ: the empty title bar looked awkward).
+
+## 2026-12-11 · Keyboard, QR code (RJ)
+- **No QR code** for profiles: RJ dropped it (it was chosen on 2026-12-09). Username search stays.
+- **Keyboard handling uses `react-native-keyboard-controller`**: Android draws the app behind the keyboard, so nothing resizes by itself. React Native's
+  own `KeyboardAvoidingView` only hears about the keyboard from the main window, not a sheet's. Expo recommends this library and lists it as included in Expo Go.

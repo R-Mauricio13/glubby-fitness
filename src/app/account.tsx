@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Btn, Card, Field, Screen, Seg, Txt } from '@/components/ui';
 import { setSetting } from '@/db/repo';
 import { authMessage, claimHandle, getHandle, HANDLE, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
@@ -15,9 +14,7 @@ import type { Unit } from '@/lib/util';
 export default function Account() {
   const session = useSession();
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={90}>
-      <Screen>{session === undefined ? null : session ? <AfterLogin key={session.user.id} userId={session.user.id} /> : <Login />}</Screen>
-    </KeyboardAvoidingView>
+    <Screen>{session === undefined ? null : session ? <AfterLogin key={session.user.id} userId={session.user.id} /> : <Login />}</Screen>
   );
 }
 

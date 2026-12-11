@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { migrate } from '@/db/schema';
 import { AppProvider, useTheme } from '@/lib/store';
@@ -34,11 +35,13 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <SQLiteProvider databaseName="glubby.db" onInit={migrate}>
-          <AppProvider>
-            <Nav />
-          </AppProvider>
-        </SQLiteProvider>
+        <KeyboardProvider>
+          <SQLiteProvider databaseName="glubby.db" onInit={migrate}>
+            <AppProvider>
+              <Nav />
+            </AppProvider>
+          </SQLiteProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

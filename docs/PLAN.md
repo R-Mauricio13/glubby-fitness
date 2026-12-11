@@ -77,10 +77,13 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ ran `0005_comments_reports_activity.sql`; tested on the real project
   - [ ] RJ: make himself admin (`docs/SUPABASE.md`) and decide on one report
 - [x] 0.3.0 APK built (2026-12-11)
-  - [ ] RJ: try it on his phone, then publish release `v0.3.0`
+  - [x] RJ tried it: the keyboard covered the box you type in, on every screen
+- [x] Keyboard: every screen and sheet keeps the focused box visible (`KeyboardScroll` and `Sheet` in `ui.tsx`)
+  - [ ] RJ: check on his phone (Home weigh-in, a late set in a workout, a comment, the exercise picker, rest time, sign-in)
+- [ ] Next APK with the keyboard fix, then RJ publishes the release
 - [ ] Before friends join: delete `@test_friend`
 - [ ] Photo on posts
-- [ ] Profile link + QR
+- [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 

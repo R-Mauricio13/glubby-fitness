@@ -55,7 +55,7 @@ weight stays private unless the user chooses to share it.
 | Reactions | Kudos and comments. Anyone who can see a post can comment (up to 500 characters). The writer and the post's owner can delete a comment; the owner can turn comments off per post, which also hides earlier ones |
 | Activity | A bell on the feed with a list: comments and kudos on your posts, comments after yours on someone else's, new followers and requests. A dot on the Feed tab when something is new. Phone notifications later |
 | Lifts on a profile | Seen by whoever can see their posts. From all finished workouts, old and imported ones too, except those with Share to feed off |
-| Finding people | Friends' photos in a row on top of the feed, one tap from their profile; username search; profile link and QR code |
+| Finding people | Friends' photos in a row on top of the feed, one tap from their profile; username search; profile link |
 | Weigh-ins | Switch under Find people. Private by default; the user can opt in to share full details (numbers and chart) with followers |
 | Safety | Block; report a comment, a post, or someone's photo and bio (pick a reason). It disappears for whoever reported it at once, and for everyone when the admin removes it. The admin (RJ) sees "reports to review" on Profile and removes or keeps each one |
 
@@ -130,7 +130,7 @@ Glubby Fitness ships in four phases; the core app goes to a friends beta before 
 | Phase | Scope | Gate |
 | --- | --- | --- |
 | 1 · Core app | Accounts and sign-in, programs and logging, Home cards and weigh-ins, offline sync, plates and warm-ups, themes and Excel export, rest timer and reminders, RJ data import | Friends beta: APK on GitHub Releases |
-| 2 · Social | Follows and privacy, workout feed, kudos and comments, username search and QR, block/report/review, weigh-in sharing | |
+| 2 · Social | Follows and privacy, workout feed, kudos and comments, username search, block/report/review, weigh-in sharing | |
 | 3 · Watch app (v1.1) | Wear OS companion: current exercise, weight/reps/submit, rest timer on the wrist | |
 | 4 · Play Store + iOS | Google Play listing, iOS app from Expo, Apple Watch | |
 
