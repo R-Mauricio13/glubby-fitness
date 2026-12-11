@@ -17,7 +17,7 @@ so what's missing is RJ's time with it on a phone.
   A chosen photo waits in `photo_queue` on the phone and a sync uploads it; which photo belongs to which post is kept only on the server.
   Files of posts that are gone are deleted by the next sync that sends something (`tidyPhotos`).
   Its rules pass on the real project (throwaway accounts, deleted). The app's flow was tested against the same SQL in PGlite (rules, and two browser "phones": offline, replace, remove, off the feed, delete account).
-- **RJ on his phone: posted photos showed as an empty grey box, and there was a gap above the back arrow.** Both changed on `live`, **waiting for his check**:
+- **RJ on his phone: posted photos showed as an empty grey box, and there was a gap above the back arrow.** Both fixed, **confirmed on his phone in Expo Go**:
   - Photos load through a link the server signs for an hour (`photoLink`), not with login headers. The exact cause on Android was never seen in a log;
     a photo that fails now says so and logs the reason (`Photo:` in the terminal). Signed links pass on the real project and in the browser.
   - `src/components/TopBar.tsx` replaces Android's built-in header, which added status-bar room a second time in Expo Go.
@@ -110,7 +110,8 @@ so what's missing is RJ's time with it on a phone.
 ### Latest build / release
 - **0.3.0 APK built** from `00a052d` at RJ's request (`main`, 2026-12-11), the first one with accounts, sync and the feed:
   https://github.com/R-Mauricio13/glubby-fitness/actions/runs/48677945216 → Artifacts → `glubby-fitness-apk`. Not tried on a phone yet.
-- **0.4.0 is on `main` (`1c836d6`), but its APK build was cancelled** at RJ's request because of the two bugs above. Build again only after he confirms both fixes.
+- **0.4.0 APK**: the first build (`1c836d6`) was cancelled because of the two bugs above; RJ asked for a new one with the fixes (2026-12-11, newest run on `main`:
+  https://github.com/R-Mauricio13/glubby-fitness/actions). Check that it finished; not tried on a phone yet.
 - No release is published for 0.2.0 or 0.3.0. If 0.3.0 works, RJ publishes `v0.3.0` (that builds again and attaches the APK).
 - Released **v0.1.0**: https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
 
@@ -118,8 +119,7 @@ so what's missing is RJ's time with it on a phone.
 - The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-1. **Ask RJ whether posted photos show and the gap above the back arrow is gone (Expo Go, `live`).** If both are good, ask before pushing `live` to `main` for the 0.4.0 APK.
-   Then ask about the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
+1. Ask RJ how the 0.4.0 APK is: photos and the header there too (so far only confirmed in Expo Go), and the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
    Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing
    - choosing and cropping a profile photo; the feed, comments and friends' profiles; spacing
