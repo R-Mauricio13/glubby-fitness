@@ -43,8 +43,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a profile photo from your library.",
-          "cameraPermission": false,
+          "photosPermission": "Choose a photo for your profile or a workout you post.",
+          "cameraPermission": "Take a photo for a workout you post.",
           "microphonePermission": false
         }
       ]

@@ -4,7 +4,7 @@ import { Btn, Card, Field, Screen, Seg, Txt } from '@/components/ui';
 import { setSetting } from '@/db/repo';
 import { authMessage, claimHandle, getHandle, HANDLE, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
 import { useApp } from '@/lib/store';
-import { accountSummary, isEmpty, joinAccount, linkedUser, pendingChanges, phoneSummary, type AccountSummary } from '@/lib/sync';
+import { accountSummary, isEmpty, joinAccount, linkedUser, phoneSummary, unsent, type AccountSummary } from '@/lib/sync';
 import type { Unit } from '@/lib/util';
 
 /**
@@ -108,7 +108,7 @@ function AfterLogin({ userId }: { userId: string }) {
       await setSetting(db, 'handle', name);
       const before = await linkedUser(db);
       if (before === userId) { await join('combine'); return; } // same account signing in again
-      if (before && !(await pendingChanges(db))) { await join('account'); return; } // someone else's, all safe in their account
+      if (before && !(await unsent(db))) { await join('account'); return; } // someone else's, all safe in their account
       const [phone, account] = [await phoneSummary(db), await accountSummary()];
       if (isEmpty(phone) || isEmpty(account)) await join('combine');
       else setStep({ k: 'both', phone, account });

@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 
 /** Profile photos: small square JPEGs in the server's `avatars` bucket (supabase/migrations/0003). */
 const SIZE = 320;
+export const jpegBytes = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
 const files = () => supabase!.storage.from('avatars');
 
 /** Where to load a photo from. One that was just picked is already a `data:` address. */
@@ -30,8 +31,7 @@ export async function saveProfile(me: string, bio: string, photo: string | null 
   let path = photo === undefined ? current : null;
   if (photo) {
     path = `${me}/${Crypto.randomUUID()}.jpg`; // a new name each time, so no phone keeps showing the old one
-    const bytes = Uint8Array.from(atob(photo), c => c.charCodeAt(0));
-    const up = await files().upload(path, bytes.buffer, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    const up = await files().upload(path, jpegBytes(photo), { contentType: 'image/jpeg', cacheControl: '31536000' });
     if (up.error) throw up.error;
   }
   const { error } = await supabase!.rpc('set_profile', { new_bio: bio, new_avatar: path });
@@ -40,10 +40,18 @@ export async function saveProfile(me: string, bio: string, photo: string | null 
 }
 
 /** For the admin, after removing a reported photo. */
-export const removeFile = async (path: string) => { const { error } = await files().remove([path]); if (error) throw error; };
+export const removeFile = async (bucket: 'avatars' | 'post-photos', path: string) => {
+  const { error } = await supabase!.storage.from(bucket).remove([path]);
+  if (error) throw error;
+};
 
 /** Before deleting the account: its photos aren't removed with it. */
 export async function removePhotos(me: string) {
-  const { data } = await files().list(me);
-  if (data?.length) await files().remove(data.map(f => `${me}/${f.name}`));
+  for (const bucket of ['avatars', 'post-photos'])
+    for (;;) { // a page at a time
+      const at = supabase!.storage.from(bucket), { data } = await at.list(me);
+      if (!data?.length) break;
+      const gone = await at.remove(data.map(f => `${me}/${f.name}`));
+      if (gone.error || !gone.data.length) break;
+    }
 }

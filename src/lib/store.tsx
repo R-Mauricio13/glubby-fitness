@@ -3,6 +3,7 @@ import { useIsFocused } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
 import { themeOf, type Theme } from '@/theme/themes';
+import { recoverPhoto } from './postPhotos';
 import { watchReminders } from './reminders';
 import { loadRest } from './restTimer';
 import { watchSync } from './sync';
@@ -56,6 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (async () => {
       await reload();
       await loadRest(db);
+      void recoverPhoto(db).then(bumpData).catch(e => console.log('Photo:', e));
       setReady(true);
     })();
   }, [db, reload]);

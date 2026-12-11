@@ -4,16 +4,20 @@ Update this at the end of every session: what changed, where things stand, what 
 
 ## Where things stand — 2026-12-11 (Toronto)
 
-**In short:** phases 1a and 1b are built, and so is phase 2 except photos on posts and the profile link (the QR code was dropped). Version 0.3.0 is
+**In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.3.0 is
 built as an APK. All five database updates (0001–0005) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone.
 
 ### Latest session (2026-12-11, local)
-- RJ tried 0.3.0: the keyboard covered the box he was typing in, everywhere. **Fixed on `live`, not in an APK yet, not confirmed on a phone**:
+- RJ tried 0.3.0: the keyboard covered the box he was typing in, everywhere. **Fixed on `live` and confirmed on his phone in Expo Go; not in an APK yet**:
   `KeyboardScroll` (used by `Screen` and the workout pages) scrolls to the box; `Sheet` sits on top of the keyboard. New dependency
   `react-native-keyboard-controller`, `KeyboardProvider` in `_layout.tsx`. The browser has no on-screen keyboard, so only layout was checked there.
-  Expo's SDK page says it's in Expo Go, its keyboard guide says it isn't: a red screen about it not being linked means the guide is right (then: APK).
-- QR code dropped. Next feature: photo on posts, **designed with RJ, not started** (PRD → Photo on a post, DECISIONS 2026-12-11).
+- QR code dropped.
+- **Photo on posts built** (`src/lib/postPhotos.ts`, `src/components/PostPhoto.tsx`, migration 0006, phone database v5). **RJ still has to run 0006.**
+  A chosen photo waits in `photo_queue` on the phone and a sync uploads it; which photo belongs to which post is kept only on the server.
+  Files of posts that are gone are deleted by the next sync that sends something (`tidyPhotos`).
+  Tested against the real SQL in PGlite (rules, and two browser "phones": offline, replace, remove, off the feed, delete account).
+  Not tested: the real project, the camera, a phone. Android closing the app behind the camera is handled (`recoverPhoto`) but never seen happen.
 
 ### Earlier session (2026-12-10 to 11, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
@@ -109,7 +113,8 @@ so what's missing is RJ's time with it on a phone.
 - The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-1. Ask RJ whether the keyboard fix works on his phone, and what else he found in 0.3.0. Never checked on a phone:
+1. Ask RJ whether he ran `0006_post_photos.sql`; then test photos on the real project with throwaway accounts, and have him try the camera.
+   Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing
    - choosing and cropping a profile photo; the feed, comments and friends' profiles; spacing
    - rest timer with the screen off, vibrate-only, and reminders arriving (only an APK can show these properly)
@@ -117,7 +122,7 @@ so what's missing is RJ's time with it on a phone.
 2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
 3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
 4. Build a new APK with the keyboard fix when he asks; if it's good, he publishes that release.
-5. Then build the next items in `docs/PLAN.md` → Phase 2: photo on posts (already designed), then the profile link (`grill-me` first).
+5. Then build the next items in `docs/PLAN.md` → Phase 2: the profile link (`grill-me` first).
 6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 
 ## Open questions for RJ

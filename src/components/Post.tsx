@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { stopSharing } from '@/db/repo';
 import { photoUrl } from '@/lib/photos';
+import { ownPhoto, removePostPhoto } from '@/lib/postPhotos';
 import { exerciseName, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
 import { saveCache } from '@/lib/socialCache';
-import { useApp } from '@/lib/store';
-import { syncNow } from '@/lib/sync';
+import { useApp, useData } from '@/lib/store';
+import { alone, syncNow } from '@/lib/sync';
 import { ago, fmtDate, fw, type Unit } from '@/lib/util';
 import { alpha } from '@/theme/themes';
 import { IconComment, IconHeart, IconMore } from './icons';
+import { PhotoField, PhotoImage } from './PostPhoto';
 import { ReportSheet } from './ReportSheet';
 import { Btn, Card, ConfirmBtn, NUM, Row, Rows, Sheet, Toggle, Txt } from './ui';
 
@@ -66,7 +68,9 @@ export function PostCard({ me, post: p, link, full, onChange }: {
   // Your own lifts are in Progress, a friend's on their profile.
   const openLift = (lift: string) => (mine ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
     : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }));
-  const { db, theme: t } = useApp();
+  const { db, bump, theme: t } = useApp();
+  const newer = useData(async d => (mine ? ownPhoto(d, p.id) : null), [mine, p.id]);
+  const photo = newer ?? p.photo ?? null;
   const [sheet, setSheet] = useState<'kudos' | 'mine' | 'report' | null>(null);
   const [now] = useState(() => Date.now());
   const where = [p.program, p.block != null && p.week != null ? `block ${p.block}, week ${p.week}` : null].filter(Boolean).join(' · ');
@@ -99,6 +103,8 @@ export function PostCard({ me, post: p, link, full, onChange }: {
           {where ? <Txt k="small">{where}</Txt> : null}
         </View>
         {p.caption ? <Txt>{p.caption}</Txt> : null}
+        {photo ? <PhotoImage photo={photo} full={full} label={`Photo from @${p.handle}`} /> : null}
+        {photo && 'data' in photo ? <Txt k="small">Your photo is uploaded when there’s a connection.</Txt> : null}
         {p.exercises.length && !full ? (
           <View style={{ gap: 6 }}>
             {p.exercises.slice(0, SHOWN).map((e, i) => (
@@ -153,6 +159,13 @@ export function PostCard({ me, post: p, link, full, onChange }: {
               try { await social('set_comments_off', { post_id: p.id, is_off: !on }); } catch { onChange({ comments_off: on }); }
             }} />
           </Row>
+        )}
+        {p.photo === undefined ? null : (
+          <View style={{ gap: 8 }}>
+            <Txt k="h3">Photo</Txt>
+            <PhotoField sessionId={p.id} photo={photo} onPicked={() => { bump(); void syncNow(db); }}
+              onRemove={async () => { await alone(() => removePostPhoto(db, p.id, !!p.photo)); onChange({ photo: null }); bump(); }} />
+          </View>
         )}
         <Txt k="mute">Removing it from the feed keeps the workout in your own history.</Txt>
         <ConfirmBtn title="Remove from feed" confirm="Tap again to remove it" onPress={async () => {

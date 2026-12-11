@@ -25,7 +25,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/training.ts` set schemes, warm-ups, plates. `src/lib/backup.ts` RJ Program import + JSON backup.
 - `src/lib/sync.ts` sync engine (phone side), `supabase/migrations/` server side, `auth.ts` sign-in. A new synced column needs a step in
   `schema.ts` and a new server migration.
-- `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards (`post/[id].tsx` shows one in full, with `Comments.tsx`); `activity.ts` the Feed dot; `review.tsx` reports, admin only. `src/lib/photos.ts` profile photos (Supabase Storage).
+- `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards (`post/[id].tsx` shows one in full, with `Comments.tsx`); `activity.ts` the Feed dot; `review.tsx` reports, admin only. `src/lib/photos.ts` profile photos (Supabase Storage), `postPhotos.ts` + `components/PostPhoto.tsx` the photo on a post (upload queue, private bucket).
 - `src/components/Lifts.tsx` (lift chart and list) and `WeighTrend` in `HomeCards.tsx` serve both your own data and a friend's: reuse them.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.

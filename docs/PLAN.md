@@ -79,13 +79,15 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] 0.3.0 APK built (2026-12-11)
   - [x] RJ tried it: the keyboard covered the box you type in, on every screen
 - [x] Keyboard: every screen and sheet keeps the focused box visible (`KeyboardScroll` and `Sheet` in `ui.tsx`)
-  - [ ] RJ: check on his phone (Home weigh-in, a late set in a workout, a comment, the exercise picker, rest time, sign-in)
+  - [x] RJ: works on his phone
 - [ ] Next APK with the keyboard fix, then RJ publishes the release
 - [ ] Before friends join: delete `@test_friend`
-- [ ] Photo on posts (design: PRD + DECISIONS 2026-12-11)
-  - [ ] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
-  - [ ] Phone: pick or take a photo on the review page, upload queue that survives no signal, shown on posts
-  - [ ] Add, replace or remove it from the post's Edit; reporting a post covers its photo
+- [x] Photo on posts (design: PRD + DECISIONS 2026-12-11)
+  - [x] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
+  - [x] Phone: pick or take a photo on the review page, upload queue that survives no signal, shown on posts
+  - [x] Add, replace or remove it from the post's Edit; reporting a post covers its photo
+  - [ ] **RJ: run `0006_post_photos.sql`** (`docs/SUPABASE.md`); then test it on the real project
+  - [ ] RJ: take and choose a photo on his phone
 - [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)

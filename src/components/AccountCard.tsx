@@ -4,7 +4,7 @@ import { getSetting } from '@/db/repo';
 import { authMessage, useSession } from '@/lib/auth';
 import { useApp, useData } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { deleteAccount, leaveAccount, linkedUser, pendingChanges, syncNow, useSyncStatus } from '@/lib/sync';
+import { deleteAccount, leaveAccount, linkedUser, syncNow, unsent, useSyncStatus } from '@/lib/sync';
 import { fmtDate, fmtTime, startOfDay } from '@/lib/util';
 import { PasswordForm } from './PasswordForm';
 import { ProfileHead } from './ProfileHead';
@@ -15,7 +15,7 @@ export function AccountCard() {
   const { db, reload } = useApp();
   const session = useSession();
   const sync = useSyncStatus();
-  const data = useData(async d => ({ linked: await linkedUser(d), handle: await getSetting<string | null>(d, 'handle', null), waiting: await pendingChanges(d) }), [sync, session?.user.id]);
+  const data = useData(async d => ({ linked: await linkedUser(d), handle: await getSetting<string | null>(d, 'handle', null), waiting: await unsent(d) }), [sync, session?.user.id]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -55,7 +55,7 @@ export function AccountCard() {
 
   const signOut = async () => {
     setBusy(true); setMsg('');
-    const done = await syncNow(db), left = await pendingChanges(db);
+    const done = await syncNow(db), left = await unsent(db);
     if (done && !left) { await leaveAccount(db); await reload(); setOpen(false); }
     else { setStuck(true); setMsg(`Couldn’t upload ${left || 'the last'} ${left === 1 ? 'change' : 'changes'}. Try again with a connection, or sign out anyway and lose ${left === 1 ? 'it' : 'them'}.`); }
     setBusy(false);

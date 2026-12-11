@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { EXERCISE_LIBRARY, libraryId } from '@/data/exercises';
 import { authMessage, useSession } from './auth';
+import type { PostPhoto } from './postPhotos';
 import { readCache, saveCache } from './socialCache';
 import { useData } from './store';
 import { supabase } from './supabase';
@@ -27,6 +28,7 @@ export type Post = {
   exercises: PostExercise[];
   kudos: number; kudos_by_me: boolean;
   /** From 0005 on. */ comments?: number; comments_off?: boolean;
+  /** From 0006 on; null without one. */ photo?: PostPhoto | null;
 };
 export type FeedPage = { posts: Post[]; more: boolean; requests: number };
 

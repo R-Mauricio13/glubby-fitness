@@ -97,6 +97,15 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 4;
   }
+  if (v < 5) {
+    // Photos for posts, until they're uploaded (lib/postPhotos.ts). Only on this phone: not synced, not in backups.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE photo_queue (session_id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, at INTEGER NOT NULL);
+        PRAGMA user_version = 5;`);
+    });
+    v = 5;
+  }
 }
 
 const SYNCED = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins'];

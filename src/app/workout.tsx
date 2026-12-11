@@ -5,12 +5,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconClose } from '@/components/icons';
+import { PhotoField } from '@/components/PostPhoto';
 import { RestBar } from '@/components/RestBar';
 import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
+import { dropWaitingPhoto, waitingPhoto } from '@/lib/postPhotos';
 import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { useMe } from '@/lib/social';
@@ -26,6 +28,7 @@ export default function Workout() {
   const [rev, setRev] = useState(0);
   const reload = () => setRev(r => r + 1);
   const data = useData(d => getSessionFull(d, id), [id, rev]);
+  const photo = useData(d => waitingPhoto(d, id), [id, rev]);
   // Sets with reps per exercise (keyed by slot + exercise, so a swap starts fresh) as you type, so the progress bar is live without a reload.
   const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -125,9 +128,13 @@ export default function Workout() {
             <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={t.dim} multiline
               style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: 'top', fontSize: 16 }} />
             <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1, gap: 2 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets and caption. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
+              <View style={{ flex: 1, gap: 2 }}><Txt>Share to feed</Txt><Txt k="small">{me ? 'Your exercises, top sets, caption and photo. Notes stay private.' : 'Sign in under Profile first to post your workouts.'}</Txt></View>
               <Toggle value={share && !!me} onChange={v => me && setShare(v)} />
             </Row>
+            {share && me ? (
+              <PhotoField sessionId={session.id} photo={photo ?? null} onPicked={reload}
+                onRemove={async () => { await dropWaitingPhoto(db, session.id); reload(); }} />
+            ) : null}
             <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
           </KeyboardScroll>
         </View>

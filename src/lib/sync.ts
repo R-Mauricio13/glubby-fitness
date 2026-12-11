@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
 import { addMissingLibrary, PLATE_EQUIPMENT } from '@/db/schema';
 import { removePhotos } from './photos';
+import { photosWaiting, sendPhotos, tidyPhotos } from './postPhotos';
 import { stopRest } from './restTimer';
 import { clearSocial } from './socialCache';
 import { supabase } from './supabase';
@@ -132,15 +133,30 @@ async function run(db: SQLiteDatabase) {
     const { data, error } = await supabase.auth.getSession();
     if (error && isOffline(error)) throw error;
     if (data.session?.user.id !== link.userId) { setStatus({ state: 'login' }); return false; }
+    const had = (await pendingChanges(db)) > 0;
     const sent = await push(db);
     const got = await pull(db, link);
     if (await pendingChanges(db)) await push(db); // fetching can settle something, like which program is active
+    const photos = await syncPhotos(db, link.userId, had);
     setStatus({ state: 'idle', at: Date.now() });
-    if (sent || got) onChange();
+    if (sent || got || photos) onChange();
     return true;
   } catch (e) {
     console.log('Sync stopped:', e);
     setStatus({ state: isOffline(e) ? 'offline' : 'error' });
+    return false;
+  }
+}
+
+/** Photos go last. A problem with one (other than no signal) doesn't count against the sync: it's tried again next time. */
+async function syncPhotos(db: SQLiteDatabase, me: string, edited: boolean) {
+  try {
+    const done = await sendPhotos(db, me);
+    if (edited) await tidyPhotos(); // a workout may have been deleted or taken off the feed
+    return done;
+  } catch (e) {
+    if (isOffline(e)) throw e;
+    console.log('Photos stopped:', e);
     return false;
   }
 }
@@ -174,6 +190,9 @@ export const isEmpty = (s: AccountSummary) => !s.programs && !s.workouts && !s.w
 export const linkedUser = async (db: SQLiteDatabase) => (await getLink(db))?.userId ?? null;
 export const pendingChanges = async (db: SQLiteDatabase) => (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sync_queue'))?.n ?? 0;
 
+/** The same, plus photos: what signing out now would lose. */
+export const unsent = async (db: SQLiteDatabase) => (await pendingChanges(db)) + (await photosWaiting(db));
+
 /**
  * Tie this phone to the signed-in account. `combine` sends everything on the phone and fetches the rest; `account`
  * replaces what's on the phone with the account's data.
@@ -198,6 +217,7 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
     for (const t of TABLES) await db.runAsync(`DELETE FROM ${t}`);
     if (!keepSettings) await db.runAsync("DELETE FROM settings WHERE key IN ('unit', 'theme', 'home', 'sync', 'handle')");
     await addMissingLibrary(db);
+    await db.runAsync('DELETE FROM photo_queue');
     await db.runAsync('DELETE FROM sync_queue');
   });
 }
