@@ -152,4 +152,7 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **One photo, any shape**: quickest to pick and lightest on the free storage.
 - **Camera or library, on the review page or later from Edit**: you may only think of it after finishing. Needs camera permission, asked for on first use.
 - **Only people who can see the post can load the photo**, checked by the server, unlike profile photos: private accounts and blocks must cover it.
+  Supabase's cache keeps a photo per login for up to an hour, so someone who already loaded it can load it again for that long after being
+  blocked or after it's deleted. Accepted: they've already seen it. Anyone who hadn't loaded it is refused at once.
+- **Kept small to fit the free plan** (1 GB of files, 5 GB of downloads a month): 1440 px on the longest side, under about 350 KB; RJ asked about this.
 - **No signal: post now, photo follows.** It waits on the phone and uploads with a later sync, in line with offline-first.

@@ -86,7 +86,7 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
   - [x] Phone: pick or take a photo on the review page, upload queue that survives no signal, shown on posts
   - [x] Add, replace or remove it from the post's Edit; reporting a post covers its photo
-  - [ ] **RJ: run `0006_post_photos.sql`** (`docs/SUPABASE.md`); then test it on the real project
+  - [x] RJ ran `0006_post_photos.sql`; tested on the real project
   - [ ] RJ: take and choose a photo on his phone
 - [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
 - [x] Opt-in weigh-in sharing (part of `0004`)

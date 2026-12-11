@@ -13,11 +13,11 @@ so what's missing is RJ's time with it on a phone.
   `KeyboardScroll` (used by `Screen` and the workout pages) scrolls to the box; `Sheet` sits on top of the keyboard. New dependency
   `react-native-keyboard-controller`, `KeyboardProvider` in `_layout.tsx`. The browser has no on-screen keyboard, so only layout was checked there.
 - QR code dropped.
-- **Photo on posts built** (`src/lib/postPhotos.ts`, `src/components/PostPhoto.tsx`, migration 0006, phone database v5). **RJ still has to run 0006.**
+- **Photo on posts built** (`src/lib/postPhotos.ts`, `src/components/PostPhoto.tsx`, migration 0006, phone database v5). RJ ran 0006.
   A chosen photo waits in `photo_queue` on the phone and a sync uploads it; which photo belongs to which post is kept only on the server.
   Files of posts that are gone are deleted by the next sync that sends something (`tidyPhotos`).
-  Tested against the real SQL in PGlite (rules, and two browser "phones": offline, replace, remove, off the feed, delete account).
-  Not tested: the real project, the camera, a phone. Android closing the app behind the camera is handled (`recoverPhoto`) but never seen happen.
+  Its rules pass on the real project (throwaway accounts, deleted). The app's flow was tested against the same SQL in PGlite (rules, and two browser "phones": offline, replace, remove, off the feed, delete account).
+  Not tested: the camera, a phone. Android closing the app behind the camera is handled (`recoverPhoto`) but never seen happen.
 
 ### Earlier session (2026-12-10 to 11, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
@@ -113,7 +113,7 @@ so what's missing is RJ's time with it on a phone.
 - The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-1. Ask RJ whether he ran `0006_post_photos.sql`; then test photos on the real project with throwaway accounts, and have him try the camera.
+1. Ask RJ how photos went on his phone: the camera, adding one through Edit, and finishing a workout with no signal.
    Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing
    - choosing and cropping a profile photo; the feed, comments and friends' profiles; spacing

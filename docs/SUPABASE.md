@@ -37,9 +37,8 @@ Open **SQL Editor**, paste all of `supabase/migrations/0004_friends_lifts_and_we
 1. Open **SQL Editor**, paste all of `supabase/migrations/0005_comments_reports_activity.sql`, and press **Run** once.
 2. Make yourself the admin who reviews reports. Run this with your own username: `update public.profiles set admin = true where handle = 'your_username';`
 
-## Update: photo on posts (not run yet)
+## Update: photo on posts (done 2026-12-11)
 Open **SQL Editor**, paste all of `supabase/migrations/0006_post_photos.sql`, and press **Run** once. It also creates a private storage folder for the photos.
-Until then, photos you add wait on the phone.
 
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
