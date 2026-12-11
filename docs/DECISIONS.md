@@ -147,3 +147,9 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **No QR code** for profiles: RJ dropped it (it was chosen on 2026-12-09). Username search stays.
 - **Keyboard handling uses `react-native-keyboard-controller`**: Android draws the app behind the keyboard, so nothing resizes by itself. React Native's
   own `KeyboardAvoidingView` only hears about the keyboard from the main window, not a sheet's. Expo recommends this library and lists it as included in Expo Go.
+
+## 2026-12-11 · Photo on posts (grilling session)
+- **One photo, any shape**: quickest to pick and lightest on the free storage.
+- **Camera or library, on the review page or later from Edit**: you may only think of it after finishing. Needs camera permission, asked for on first use.
+- **Only people who can see the post can load the photo**, checked by the server, unlike profile photos: private accounts and blocks must cover it.
+- **No signal: post now, photo follows.** It waits on the phone and uploads with a later sync, in line with offline-first.

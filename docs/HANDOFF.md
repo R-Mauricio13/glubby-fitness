@@ -13,7 +13,7 @@ so what's missing is RJ's time with it on a phone.
   `KeyboardScroll` (used by `Screen` and the workout pages) scrolls to the box; `Sheet` sits on top of the keyboard. New dependency
   `react-native-keyboard-controller`, `KeyboardProvider` in `_layout.tsx`. The browser has no on-screen keyboard, so only layout was checked there.
   Expo's SDK page says it's in Expo Go, its keyboard guide says it isn't: a red screen about it not being linked means the guide is right (then: APK).
-- QR code dropped. Next feature: photo on posts.
+- QR code dropped. Next feature: photo on posts, **designed with RJ, not started** (PRD → Photo on a post, DECISIONS 2026-12-11).
 
 ### Earlier session (2026-12-10 to 11, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
@@ -117,7 +117,7 @@ so what's missing is RJ's time with it on a phone.
 2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
 3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
 4. Build a new APK with the keyboard fix when he asks; if it's good, he publishes that release.
-5. Then build the next items in `docs/PLAN.md` → Phase 2: photo on posts, then the profile link. Use `grill-me` first.
+5. Then build the next items in `docs/PLAN.md` → Phase 2: photo on posts (already designed), then the profile link (`grill-me` first).
 6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 
 ## Open questions for RJ

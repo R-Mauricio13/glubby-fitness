@@ -82,7 +82,10 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [ ] RJ: check on his phone (Home weigh-in, a late set in a workout, a comment, the exercise picker, rest time, sign-in)
 - [ ] Next APK with the keyboard fix, then RJ publishes the release
 - [ ] Before friends join: delete `@test_friend`
-- [ ] Photo on posts
+- [ ] Photo on posts (design: PRD + DECISIONS 2026-12-11)
+  - [ ] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
+  - [ ] Phone: pick or take a photo on the review page, upload queue that survives no signal, shown on posts
+  - [ ] Add, replace or remove it from the post's Edit; reporting a post covers its photo
 - [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
