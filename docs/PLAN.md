@@ -80,7 +80,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ tried it: the keyboard covered the box you type in, on every screen
 - [x] Keyboard: every screen and sheet keeps the focused box visible (`KeyboardScroll` and `Sheet` in `ui.tsx`)
   - [x] RJ: works on his phone
-- [ ] 0.4.0 APK (keyboard, photos), then RJ publishes the release. First build cancelled: photos were grey on his phone
+- [x] 0.4.0 APK built (2026-12-11; keyboard, photos, header bar)
+  - [ ] RJ: try it, then publish `v0.4.0`
 - [ ] Before friends join: delete `@test_friend`
 - [x] Photo on posts (design: PRD + DECISIONS 2026-12-11)
   - [x] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes

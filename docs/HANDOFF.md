@@ -110,13 +110,14 @@ so what's missing is RJ's time with it on a phone.
 ### Latest build / release
 - **0.3.0 APK built** from `00a052d` at RJ's request (`main`, 2026-12-11), the first one with accounts, sync and the feed:
   https://github.com/R-Mauricio13/glubby-fitness/actions/runs/48677945216 → Artifacts → `glubby-fitness-apk`. Not tried on a phone yet.
-- **0.4.0 APK**: the first build (`1c836d6`) was cancelled because of the two bugs above; RJ asked for a new one with the fixes (2026-12-11, newest run on `main`:
-  https://github.com/R-Mauricio13/glubby-fitness/actions). Check that it finished; not tried on a phone yet.
+- **0.4.0 APK built** from `d2555c6` (`main`, 2026-12-11): keyboard fix, photos on posts, own header bar.
+  https://github.com/R-Mauricio13/glubby-fitness/actions/runs/48843064715 → Artifacts → `glubby-fitness-apk`. Not tried on a phone yet.
+  The first 0.4.0 build (`1c836d6`) was cancelled because of the grey photos and the header gap.
 - No release is published for 0.2.0 or 0.3.0. If 0.3.0 works, RJ publishes `v0.3.0` (that builds again and attaches the APK).
 - Released **v0.1.0**: https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
 
 ### What RJ is testing
-- The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
+- The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
 1. Ask RJ how the 0.4.0 APK is: photos and the header there too (so far only confirmed in Expo Go), and the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
@@ -127,7 +128,7 @@ so what's missing is RJ's time with it on a phone.
    - Excel export and backup through the share sheet
 2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
 3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
-4. If the 0.4.0 APK is good, he publishes that release.
+4. If the 0.4.0 APK is good, he publishes `v0.4.0` (0.2.0 and 0.3.0 were never published; no need to now).
 5. Then build the next items in `docs/PLAN.md` → Phase 2: the profile link (`grill-me` first).
 6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 
@@ -144,6 +145,9 @@ account deletion flow).
   vibrate-only and channel names need the APK to check.
 - Importing a backup fails in the browser build ("That file isn’t a backup"): expo-file-system's `File` can't read there.
   For browser tests, patch the exported bundle to use `fetch(uri)`; phones aren't affected.
+- In Expo Go the app already starts below the status bar, but Android's built-in stack header adds that room again. Screens with a back arrow
+  use `TopBar.tsx` on Android instead; don't switch back to the built-in one.
+- Post photos load with signed links, not login headers (those showed a grey box on Android). Links are kept for 55 min in `socialCache`.
 - Expo Go has its own data, separate from the installed APK; RJ needs to import his backup there too.
 - See `CLAUDE.md` → Cloud-session constraints: Claude can't push tags, create releases or set secrets.
 - A fresh clone has no `node_modules`: run `npm ci` before `tsc`/`eslint` (the tsconfig extends `expo/tsconfig.base`).

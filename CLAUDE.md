@@ -28,6 +28,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards (`post/[id].tsx` shows one in full, with `Comments.tsx`); `activity.ts` the Feed dot; `review.tsx` reports, admin only. `src/lib/photos.ts` profile photos (Supabase Storage), `postPhotos.ts` + `components/PostPhoto.tsx` the photo on a post (upload queue, private bucket).
 - `src/components/Lifts.tsx` (lift chart and list) and `WeighTrend` in `HomeCards.tsx` serve both your own data and a friend's: reuse them.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
+- `src/components/TopBar.tsx` is the stack header on Android (back arrow + title); set titles through `options.title` as usual.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.
 - `src/data/exercises.ts` built-in library (224; new ones reach phones through `addMissingLibrary` in `schema.ts`), `src/data/rjProgram.ts` RJ Program for imports.
 - `plugins/withReleaseSigning.js` config plugin; `.github/workflows/android.yml` APK build.
