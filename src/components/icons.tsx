@@ -16,6 +16,7 @@ export const IconProfile = (p: P) => <S {...p}><Circle cx="12" cy="8" r="4" /><P
 export const IconNote = (p: P) => <S {...p}><Path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><Path d="M14 3v5h5M9 13h6M9 17h4" /></S>;
 export const IconSwap = (p: P) => <S {...p}><Path d="M7 7h12l-3-3M17 17H5l3 3" /></S>;
 export const IconClose = (p: P) => <S {...p}><Path d="M6 6l12 12M18 6L6 18" /></S>;
+export const IconBack = (p: P) => <S {...p}><Path d="M20 12H4M11 5l-7 7 7 7" /></S>;
 export const IconPlus = (p: P) => <S {...p}><Path d="M12 5v14M5 12h14" /></S>;
 export const IconDrag = (p: P) => <S {...p}><Path d="M5 9h14M5 15h14" /></S>;
 export const IconUp = (p: P) => <S {...p}><Path d="M6 15l6-6 6 6" /></S>;

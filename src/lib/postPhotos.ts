@@ -4,6 +4,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { jpegBytes } from './photos';
+import { readCache, saveCache } from './socialCache';
 import { supabase } from './supabase';
 
 /**
@@ -16,8 +17,26 @@ export type WaitingPhoto = { data: string; w: number; h: number };
 
 const LONGEST = 1440, BUCKET = 'post-photos';
 export const postFiles = () => supabase!.storage.from(BUCKET);
-export const postPhotoAddress = (path: string) =>
-  `${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/${BUCKET}/${path}`;
+
+/**
+ * A link to load a photo with. The server only gives one to people who may see it, and it works for an hour. It's kept and
+ * reused until then, so the phone doesn't download the photo again. With no signal, an old link still shows what's kept.
+ */
+type Link = { url: string; until: number };
+const linkKey = (path: string) => `photo:${path}`;
+export async function photoLink(path: string): Promise<string> {
+  const kept = readCache<Link>(linkKey(path));
+  if (kept && kept.until > Date.now()) return kept.url;
+  const { data, error } = await postFiles().createSignedUrl(path, 3600);
+  if (data) { saveCache(linkKey(path), { url: data.signedUrl, until: Date.now() + 3300e3 } satisfies Link); return data.signedUrl; }
+  if (kept && /network|fetch/i.test(error.message)) return kept.url;
+  throw error;
+}
+/** It didn't load: ask for a new link next time. */
+export const forgetLink = (path: string) => {
+  const kept = readCache<Link>(linkKey(path));
+  if (kept) saveCache(linkKey(path), { ...kept, until: 0 });
+};
 
 const sent = new Map<string, PostPhoto>();
 

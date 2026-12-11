@@ -1,35 +1,38 @@
 import { useEffect, useState } from 'react';
-import { Image, Platform, View, type ImageSourcePropType } from 'react-native';
-import { useSession } from '@/lib/auth';
-import { pickPostPhoto, postFiles, postPhotoAddress, type PostPhoto, type WaitingPhoto } from '@/lib/postPhotos';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { forgetLink, photoLink, pickPostPhoto, type PostPhoto, type WaitingPhoto } from '@/lib/postPhotos';
 import { useApp } from '@/lib/store';
 import { Btn, Row, Txt } from './ui';
 
 type Photo = PostPhoto | WaitingPhoto;
 
-/** The server checks who's asking, so the login goes along. Browsers can't do that for a picture: fetch it first. */
-function useSource(photo: Photo): ImageSourcePropType | null {
-  const token = useSession()?.access_token;
-  const path = 'path' in photo ? photo.path : null;
-  const [blob, setBlob] = useState<{ path: string; uri: string } | null>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !path || !token) return;
-    let uri: string | undefined, gone = false;
-    void postFiles().download(path).then(({ data }) => { if (data && !gone) setBlob({ path, uri: uri = URL.createObjectURL(data) }); });
-    return () => { gone = true; if (uri) URL.revokeObjectURL(uri); };
-  }, [path, token]);
-  if ('data' in photo) return { uri: `data:image/jpeg;base64,${photo.data}` };
-  if (Platform.OS === 'web') return blob?.path === path ? { uri: blob.uri } : null;
-  return token ? { uri: postPhotoAddress(photo.path), headers: { Authorization: `Bearer ${token}`, apikey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY! } } : null;
-}
-
 /** A post's photo. In lists very tall ones are cut to 4:5 and very wide ones to 2:1; `full` shows all of it. */
 export function PhotoImage({ photo, label, full }: { photo: Photo; label: string; full?: boolean }) {
   const { theme: t } = useApp();
-  const source = useSource(photo), shape = photo.w / photo.h;
+  const path = 'path' in photo ? photo.path : null, shape = photo.w / photo.h;
+  const [link, setLink] = useState<{ path: string; url: string | null } | null>(null); // url null: it can't be loaded
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!path) return;
+    let gone = false;
+    photoLink(path).then(url => { if (!gone) setLink({ path, url }); }, e => { console.log('Photo:', e); if (!gone) setLink({ path, url: null }); });
+    return () => { gone = true; };
+  }, [path, tries]);
+  const got = link?.path === path ? link : null;
+  const uri = 'data' in photo ? `data:image/jpeg;base64,${photo.data}` : got?.url;
   return (
     <View style={{ width: '100%', aspectRatio: full ? shape : Math.min(2, Math.max(0.8, shape)), borderRadius: 12, overflow: 'hidden', backgroundColor: t.s2 }}>
-      {source ? <Image source={source} accessible accessibilityLabel={label} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : null}
+      {uri ? (
+        <Image source={{ uri }} accessible accessibilityLabel={label} accessibilityIgnoresInvertColors resizeMode="cover" style={StyleSheet.absoluteFill}
+          onError={e => {
+            console.log('Photo:', e.nativeEvent);
+            if (path) { forgetLink(path); setLink({ path, url: null }); }
+          }} />
+      ) : got ? (
+        <Pressable onPress={() => { setLink(null); setTries(n => n + 1); }} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8 }}>
+          <Txt k="small" style={{ textAlign: 'center' }}>The photo didn’t load. Tap to try again.</Txt>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

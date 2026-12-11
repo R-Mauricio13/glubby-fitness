@@ -5,7 +5,7 @@ Update this at the end of every session: what changed, where things stand, what 
 ## Where things stand — 2026-12-11 (Toronto)
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.3.0 is
-built as an APK. All five database updates (0001–0005) are live on the real project. Most of it has only been tested in a browser,
+built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone.
 
 ### Latest session (2026-12-11, local)
@@ -17,7 +17,11 @@ so what's missing is RJ's time with it on a phone.
   A chosen photo waits in `photo_queue` on the phone and a sync uploads it; which photo belongs to which post is kept only on the server.
   Files of posts that are gone are deleted by the next sync that sends something (`tidyPhotos`).
   Its rules pass on the real project (throwaway accounts, deleted). The app's flow was tested against the same SQL in PGlite (rules, and two browser "phones": offline, replace, remove, off the feed, delete account).
-  Not tested: the camera, a phone. Android closing the app behind the camera is handled (`recoverPhoto`) but never seen happen.
+- **RJ on his phone: posted photos showed as an empty grey box, and there was a gap above the back arrow.** Both changed on `live`, **waiting for his check**:
+  - Photos load through a link the server signs for an hour (`photoLink`), not with login headers. The exact cause on Android was never seen in a log;
+    a photo that fails now says so and logs the reason (`Photo:` in the terminal). Signed links pass on the real project and in the browser.
+  - `src/components/TopBar.tsx` replaces Android's built-in header, which added status-bar room a second time in Expo Go.
+- The camera is untested. Android closing the app behind the camera is handled (`recoverPhoto`) but never seen happen.
 
 ### Earlier session (2026-12-10 to 11, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
@@ -106,6 +110,7 @@ so what's missing is RJ's time with it on a phone.
 ### Latest build / release
 - **0.3.0 APK built** from `00a052d` at RJ's request (`main`, 2026-12-11), the first one with accounts, sync and the feed:
   https://github.com/R-Mauricio13/glubby-fitness/actions/runs/48677945216 → Artifacts → `glubby-fitness-apk`. Not tried on a phone yet.
+- **0.4.0 is on `main` (`1c836d6`), but its APK build was cancelled** at RJ's request because of the two bugs above. Build again only after he confirms both fixes.
 - No release is published for 0.2.0 or 0.3.0. If 0.3.0 works, RJ publishes `v0.3.0` (that builds again and attaches the APK).
 - Released **v0.1.0**: https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
 
@@ -113,7 +118,8 @@ so what's missing is RJ's time with it on a phone.
 - The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-1. Ask RJ how photos went on his phone: the camera, adding one through Edit, and finishing a workout with no signal.
+1. **Ask RJ whether posted photos show and the gap above the back arrow is gone (Expo Go, `live`).** If both are good, ask before pushing `live` to `main` for the 0.4.0 APK.
+   Then ask about the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
    Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing
    - choosing and cropping a profile photo; the feed, comments and friends' profiles; spacing
@@ -121,7 +127,7 @@ so what's missing is RJ's time with it on a phone.
    - Excel export and backup through the share sheet
 2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
 3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
-4. Build a new APK with the keyboard fix when he asks; if it's good, he publishes that release.
+4. If the 0.4.0 APK is good, he publishes that release.
 5. Then build the next items in `docs/PLAN.md` → Phase 2: the profile link (`grill-me` first).
 6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 

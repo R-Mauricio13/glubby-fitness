@@ -80,14 +80,15 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ tried it: the keyboard covered the box you type in, on every screen
 - [x] Keyboard: every screen and sheet keeps the focused box visible (`KeyboardScroll` and `Sheet` in `ui.tsx`)
   - [x] RJ: works on his phone
-- [ ] Next APK with the keyboard fix, then RJ publishes the release
+- [ ] 0.4.0 APK (keyboard, photos), then RJ publishes the release. First build cancelled: photos were grey on his phone
 - [ ] Before friends join: delete `@test_friend`
 - [x] Photo on posts (design: PRD + DECISIONS 2026-12-11)
   - [x] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
   - [x] Phone: pick or take a photo on the review page, upload queue that survives no signal, shown on posts
   - [x] Add, replace or remove it from the post's Edit; reporting a post covers its photo
   - [x] RJ ran `0006_post_photos.sql`; tested on the real project
-  - [ ] RJ: take and choose a photo on his phone
+  - [ ] RJ: posted photos show on his phone (were grey; now loaded through signed links), and no gap above the back arrow
+  - [ ] RJ: take a photo with the camera
 - [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)

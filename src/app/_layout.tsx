@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TopBar } from '@/components/TopBar';
 import { migrate } from '@/db/schema';
 import { AppProvider, useTheme } from '@/lib/store';
 
@@ -15,6 +17,7 @@ function Nav() {
       <Stack screenOptions={{
         headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
         contentStyle: { backgroundColor: t.bg }, headerTitleStyle: { fontWeight: '600' },
+        ...(Platform.OS === 'ios' ? null : { header: p => <TopBar {...p} /> }),
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
