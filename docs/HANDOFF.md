@@ -4,7 +4,7 @@ Update this at the end of every session: what changed, where things stand, what 
 
 ## Where things stand — 2026-12-11 (Toronto)
 
-**In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.3.0 is
+**In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone.
 
