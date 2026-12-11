@@ -74,7 +74,11 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Spacing pass over every screen (RJ asked)
   - [ ] RJ: check on his phone
 - [x] Comments, reports (also for photos and bios), admin review list, activity list
-  - [ ] RJ: run `supabase/migrations/0005_comments_reports_activity.sql` and make himself admin; then test on the real project
+  - [x] RJ ran `0005_comments_reports_activity.sql`; tested on the real project
+  - [ ] RJ: make himself admin (`docs/SUPABASE.md`) and decide on one report
+- [x] 0.3.0 APK built (2026-12-11)
+  - [ ] RJ: try it on his phone, then publish release `v0.3.0`
+- [ ] Before friends join: delete `@test_friend`
 - [ ] Photo on posts
 - [ ] Profile link + QR
 - [x] Opt-in weigh-in sharing (part of `0004`)

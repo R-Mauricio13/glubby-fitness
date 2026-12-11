@@ -2,9 +2,13 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-10, afternoon (Toronto)
+## Where things stand — 2026-12-11 (Toronto)
 
-### Latest session (2026-12-10, local Claude Code on RJ's computer)
+**In short:** phases 1a and 1b are built, and so is phase 2 except photos on posts and the profile link / QR code. Version 0.3.0 is
+built as an APK. All five database updates (0001–0005) are live on the real project. Most of it has only been tested in a browser,
+so what's missing is RJ's time with it on a phone.
+
+### Latest session (2026-12-10 to 11, local Claude Code on RJ's computer)
 - Program cues show in the logger (exercise's own cue wins; a swapped-in exercise doesn't inherit the old one's, and a
   permanent swap clears the slot's cue). Review page shows volume and sets.
 - Tab labels no longer clipped when the phone reports no bottom inset.
@@ -56,15 +60,16 @@ Update this at the end of every session: what changed, where things stand, what 
   `expo-image-picker`, `expo-image-manipulator`, both in Expo Go). RJ ran 0003; the test passes on the real
   project (throwaway accounts, deleted). Choosing and cropping a photo on a phone is untested.
 - **Friends' progress built** (migration 0004, run by RJ; its rules are checked on the real project with a throwaway account, deleted):
-  change since last time on posts (`sinceLast` in `social.ts`), a post opens as a sheet with every set, `person/[id].tsx` has Workouts / Lifts / Body
+  change since last time on posts (`sinceLast` in `social.ts`), a post opens with every set, `person/[id].tsx` has Workouts / Lifts / Body
   weight, friends row on Feed. `src/components/Lifts.tsx` and `WeighTrend` are shared with Progress and Home, so there's one chart of each kind.
   Your own posts open in Progress. Not tested on a phone.
 - **Spacing pass**: `Screen` no longer adds status-bar room under a header, nor navigation-bar room above the tab bar (extra gaps only phones showed);
   `Rows` in `ui.tsx` draws lines between rows with even space; edges and number rows line up; Progress uses the same switch as Feed; the review page
   has one Finish button. Checked in browser screenshots, not on a phone.
-- **Comments, reports, activity built** (migration 0005, **RJ still has to run it**; until then posts open without comments and the bell says it isn't
-  switched on): `post/[id].tsx` (one page per post), `Comments.tsx`, `ReportSheet.tsx`, `ActivitySheet.tsx`, `lib/activity.ts` (the dot), `review.tsx` (admin).
-  Admin: `update public.profiles set admin = true where handle = '…'`. Server rules and screens tested against the stand-in server only.
+- **Comments, reports, activity built** (migration 0005, run by RJ; its rules pass on the real project with throwaway accounts, deleted):
+  `post/[id].tsx` (one page per post), `Comments.tsx`, `ReportSheet.tsx`, `ActivitySheet.tsx`, `lib/activity.ts` (the dot), `review.tsx` (admin).
+  Deciding on a report as admin was only tested against the stand-in server. **Unknown:** whether RJ made himself admin (`docs/SUPABASE.md`).
+- **Empty bar on top of friends' profiles** (RJ noticed): the header now shows the username.
 - **Weigh-ins for a past day and time, and editing** (`WeighSheet.tsx`, `WhenFields.tsx`; reminders use the same time fields). Browser-tested.
 - **Test account `@test_friend`** on the real project (made 2026-12-10 for RJ to see example posts; he has the login), with a drawn photo, a bio, 4 posts, 16 older workouts and shared weigh-ins. Delete it before friends join.
 - **Starting workouts**: `openWorkout.ts` (no double starts), one workout at a time, sheet on Train to finish or discard the open one.
@@ -73,7 +78,6 @@ Update this at the end of every session: what changed, where things stand, what 
 - **Passwords**: change it in Profile → Manage; "Forgot password?" emails a link that opens `src/app/auth.tsx` (PKCE, same phone only).
   Tested against the real project except the reset email and its link, which only ran against the stand-in server.
 - Restoring a backup now applies its unit and theme straight away.
-- **0.2.0 APK built** from `d9636d3` (before accounts); RJ still has to try it.
 - Discarded the stray `package-lock.json` edits (they blocked `live.mjs` from pulling). They come from `npm install` with
   RJ's npm 11.6.1, which drops `"peer": true` lines; the committed lockfile is now written by that version.
 
@@ -89,26 +93,27 @@ Update this at the end of every session: what changed, where things stand, what 
 - Checks: tsc, eslint, web build, Playwright click-through (program → warm-ups → workout → add/remove set → review).
 
 ### Latest build / release
-- **0.2.0 merged to `main`** on 2026-12-10 at RJ's request (everything above); the push builds the APK. The release is not published yet:
-  RJ tests the APK, then publishes `v0.2.0`.
-- Released **v0.1.0** (on RJ's phone as an APK): https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
+- **0.3.0 APK built** from `00a052d` at RJ's request (`main`, 2026-12-11), the first one with accounts, sync and the feed:
+  https://github.com/R-Mauricio13/glubby-fitness/actions/runs/48677945216 → Artifacts → `glubby-fitness-apk`. Not tried on a phone yet.
+- No release is published for 0.2.0 or 0.3.0. If 0.3.0 works, RJ publishes `v0.3.0` (that builds again and attaches the APK).
+- Released **v0.1.0**: https://github.com/R-Mauricio13/glubby-fitness/releases/tag/v0.1.0
 
 ### What RJ is testing
-- The `live` branch in Expo Go. He must restart `live.mjs` once by hand (`--clear`) to get the new script and React
-  Compiler; after that it restarts itself. Asked to check: does it feel faster, do warm-ups and added sets fit how he trains.
+- The 0.3.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-0. Ask RJ how the rest timer did on his phone: vibration, sound, and the alert with the screen off. Expo Go uses its own
-   permissions, so judge screen-off timing in an APK.
-1. Ask RJ how the latest `live` build feels (speed; also with `--no-dev --minify`) and whether the sets /
-   warm-ups setup fits. Fix what he reports first, pushing to `live`.
-2. Keep going through his phone feedback: crashes and import problems before features.
-3. Then pick next work with RJ from `docs/PLAN.md` → "Phase 1a · still to do" (rest timer, reminders, Excel
-   export, plate calculator…), or start phase 1b (accounts and sync; RJ creates a free Supabase project first).
-4. When RJ wants an APK for testers: merge `live` into `main`, bump `expo.version`, he publishes release `v0.1.x`.
+1. Ask RJ how the 0.3.0 APK went, and fix what he reports first (crashes and import problems before features). Never checked on a phone:
+   - updating over the older app keeps its workouts; signing in; syncing
+   - choosing and cropping a profile photo; the keyboard over the comment box; the feed, comments and friends' profiles; spacing
+   - rest timer with the screen off, vibrate-only, and reminders arriving (only an APK can show these properly)
+   - Excel export and backup through the share sheet
+2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
+3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
+4. If 0.3.0 is good, he publishes release `v0.3.0`.
+5. Then build the next items in `docs/PLAN.md` → Phase 2: photo on posts, then profile link + QR. Use `grill-me` first.
+6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 
 ## Open questions for RJ
-- Should feed posts still show workout duration, now that the review page doesn't?
 See `docs/PRD.md` → Open questions (custom set as % of another set, comments on private accounts, Supabase tier,
 account deletion flow).
 
