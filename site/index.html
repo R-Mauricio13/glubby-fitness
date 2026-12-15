@@ -93,8 +93,10 @@ const change = (v, label, gain) => { const r = Math.round(v * 10) / 10; return s
 function getTheApp(handle) {
   return el('div', { class: 'card' },
     android && handle ? el('a', { class: 'btn primary', href: `glubby://u/${handle}` }, 'Open in the app') : null,
-    android ? el('a', { class: 'btn', href: RELEASES }, 'Get the Android app')
-      : el('p', { class: 'mute', style: 'margin:0' }, 'Glubby Fitness is on Android for now. Open this link on an Android phone to follow ', handle ? `@${handle}` : 'people', '.'));
+    android ? el('a', { class: 'btn', href: RELEASES }, 'Get the Android app') : null,
+    // Everyone else (iPhones): the web app, at app/ on this site.
+    el('a', { class: android ? 'btn' : 'btn primary', href: handle ? `app/u/${handle}` : 'app/' }, android ? 'Use it in the browser' : 'Open Glubby Fitness'),
+    android ? null : el('p', { class: 'mute', style: 'margin:0' }, 'On iPhone it runs in Safari: tap Share, then Add to Home Screen to keep it like an app.'));
 }
 
 function render(p) {

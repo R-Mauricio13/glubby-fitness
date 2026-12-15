@@ -33,6 +33,8 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 const getRest = () => rest;
 export const useRest = () => useSyncExternalStore(subscribe, getRest);
 
+let soundDb: SQLiteDatabase | null = null; // web: where to read the sound switch
+
 function setRest(r: Rest | null) {
   rest = r;
   clearTimeout(buzz);
@@ -40,12 +42,44 @@ function setRest(r: Rest | null) {
   if (left > 0)
     buzz = setTimeout(() => {
       // In the background the notification vibrates instead.
-      if (AppState.currentState === 'active' || !native) Vibration.vibrate(PATTERN);
+      if (native) { if (AppState.currentState === 'active') Vibration.vibrate(PATTERN); return; }
+      // Web: no notifications. A browser in the background pauses timers, so a rest that ended unseen stays quiet.
+      if (document.visibilityState !== 'visible' || Date.now() - (r?.endsAt ?? 0) > 3000) return;
+      Vibration.vibrate(PATTERN); // Android browsers; iPhones can't
+      if (soundDb) getSetting(soundDb, 'restSound', true).then(on => { if (on) chime(); }).catch(() => {});
     }, left);
   listeners.forEach(l => l());
 }
 
+/* ---------- web sound ---------- */
+let audio: AudioContext | null = null;
+/** Safari plays sound only from a page that started its audio during a tap: call this from one (Start). */
+function unlockSound() {
+  if (native || typeof AudioContext === 'undefined') return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch { audio = null; }
+}
+/** Three short beeps. */
+function chime() {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  for (const at of [0, 0.25, 0.5]) {
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, t0 + at);
+    gain.gain.exponentialRampToValueAtTime(0.4, t0 + at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.18);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t0 + at);
+    osc.stop(t0 + at + 0.2);
+  }
+}
+
 function change(db: SQLiteDatabase, r: Rest | null) {
+  soundDb = db;
+  if (r) unlockSound();
   setRest(r);
   setSetting(db, 'rest', r).catch(() => {});
   syncAlert(db);

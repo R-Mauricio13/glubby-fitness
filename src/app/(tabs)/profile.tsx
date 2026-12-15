@@ -14,6 +14,9 @@ import { shareFile, today } from '@/lib/shareFile';
 import { useApp, useData } from '@/lib/store';
 import { THEMES } from '@/theme/themes';
 
+// The web app (iPhones) can't schedule notifications or vibrate.
+const web = Platform.OS === 'web';
+
 export default function Profile() {
   const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
@@ -30,7 +33,9 @@ export default function Profile() {
       // Android: read the picked file itself. Expo Go can't read the picker's own cache copy (expo/expo#54988).
       const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: Platform.OS !== 'android' });
       if (r.canceled) return;
-      const text = await new File(r.assets[0].uri).text();
+      // In a browser the picker hands over the file itself; expo-file-system can't read it there.
+      const a = r.assets[0];
+      const text = a.file ? await a.file.text() : await new File(a.uri).text();
       let json: unknown;
       try { json = JSON.parse(text); } catch { setMsg('That file isn’t a Glubby Fitness or RJ Program backup.'); return; }
       const info = await describeBackup(db, json);
@@ -52,12 +57,12 @@ export default function Profile() {
         <Seg value={unit} onChange={setUnit} options={[{ v: 'lb', label: 'lb' }, { v: 'kg', label: 'kg' }]} />
         <Txt k="small">Plates and rounding follow your unit. Changing it doesn’t convert numbers already logged.</Txt>
       </Card>
-      <RemindersCard />
+      {web ? null : <RemindersCard />}
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt k="h3">Rest timer sound</Txt>
-            <Txt k="small">It always vibrates when your rest is over.</Txt>
+            <Txt k="small">{web ? 'Plays when your rest is over, while the app is open.' : 'It always vibrates when your rest is over.'}</Txt>
           </View>
           <Toggle value={restSound ?? true} onChange={async v => { await setSetting(db, 'restSound', v); bump(); }} />
         </Row>

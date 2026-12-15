@@ -2,13 +2,30 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-14 (Toronto)
+## Where things stand — 2026-12-15 (Toronto)
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
 
-### Latest session (2026-12-14 to 15, local)
+### Latest session (2026-12-15, local): iPhones through the browser
+- **RJ decided: iPhone users use the web app for now** (free; any native iOS route needs Apple's $99/year). DECISIONS 2026-12-15, `docs/WEB-APP.md`.
+- **Found: the web build never started on iPhones.** Safari doesn't support COEP `credentialless`, so no SharedArrayBuffer and a blank page (seen in WebKit).
+- **Built, not yet published:** the app at `https://r-mauricio13.github.io/glubby-fitness/app/` (`scripts/build-site.mjs` builds it with the profile page;
+  `site/app/sw.js` adds the headers and caches the app; `boot.js` starts it once isolated, one tab at a time). The profile page's iPhone button opens it.
+- Web fixes: backup import in a browser (was "That file isn't a backup"), exports use the share sheet on phones, rest timer beeps on web (Web Audio),
+  reminders card hidden on web, email links include `/glubby-fitness/app`, Add to Home Screen card on Home (iPhone Safari tab only),
+  database failure screen instead of a blank page, `navigator.storage.persist()`.
+- For every platform: screens opened from a link (profile link, reset email) now have the tabs under them, so the back arrow leads into the app
+  (`unstable_settings.anchor`); first start adds the 224 built-in exercises in one statement (12.6 s → 2.4 s in WebKit; rows checked identical).
+- Tested (Playwright, iPhone 13 size): Edge against a GitHub-Pages-like server (`serve-web.py site-build --pages`): import, workout, rest beep,
+  review, Progress, weigh-in, both exports, sheet drag, offline start, second tab, update to a new version, friend's photo, profile page → app,
+  back arrow, and a throwaway account (sign-up, sync, post with photo shown in the feed, deleted; checked gone). WebKit: the same except
+  what its Windows build lacks (file handles: stand-in used; Web Audio). Its import takes 12 s (Edge 0.9 s): time it on a real iPhone.
+- **RJ must:** say yes to publishing (`node scripts/build-site.mjs --publish`), add `https://r-mauricio13.github.io/glubby-fitness/app/**` to
+  Supabase → Authentication → URL Configuration → Redirect URLs, then try it on an iPhone (list in PLAN).
+
+### Session before (2026-12-14 to 15, local)
 - **RJ ran `0008` and switched on Pages.** Checked live: the page loads at the link with the real key, `public_profile` answers without an account, and setting switches without one is refused.
   Whether he ran `0007` is still unconfirmed.
 - **The Public profile card didn't show on RJ's phone** (signed in as `@glubtest`, username saved, nothing between the account card and Units).
@@ -154,6 +171,8 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+00. iPhone web app: is it published? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
+    typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
 0. Ask RJ whether the Public profile card shows now. If not, get a screenshot of the server window: did his phone fetch a bundle?
    Then have him switch some things on, save, and open his link from WhatsApp and in a desktop browser.
 0b. Ask RJ to run `0007` and try swap lists and notes for today on `live` in Expo Go (does his phone's existing RJ Program get its lists after the update?).

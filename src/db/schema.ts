@@ -50,14 +50,8 @@ export async function migrate(db: SQLiteDatabase) {
   if (v < 1) {
     await db.execAsync(V1);
     const now = Date.now();
-    await db.withTransactionAsync(async () => {
-      for (const e of EXERCISE_LIBRARY) {
-        await db.runAsync(
-          'INSERT INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,0,?,?)',
-          uid(), e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0, now,
-        );
-      }
-    });
+    // One statement, not one per exercise: in a browser each statement is a round trip to the database's worker.
+    await insertLibrary(db, EXERCISE_LIBRARY.map(e => [uid(), e]), 'INSERT', now);
     v = 1;
     await db.execAsync(`PRAGMA user_version = ${v}`);
   }
@@ -161,12 +155,18 @@ const queueTrigger = (t: string, event: string, key: string, when: string) =>
  */
 export async function addMissingLibrary(db: SQLiteDatabase) {
   const have = new Set((await db.getAllAsync<{ name: string }>('SELECT name FROM exercises')).map(r => r.name.trim().toLowerCase()));
-  for (const e of EXERCISE_LIBRARY)
-    if (!have.has(e.name.toLowerCase()))
-      await db.runAsync(
-        'INSERT OR IGNORE INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at) VALUES (?,?,?,?,0,?,0)',
-        libraryId(e.name), e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0,
-      );
+  const missing = EXERCISE_LIBRARY.filter(e => !have.has(e.name.toLowerCase()));
+  if (missing.length) await insertLibrary(db, missing.map(e => [libraryId(e.name), e]), 'INSERT OR IGNORE', 0);
+}
+
+/** Built-in exercises in one statement. */
+function insertLibrary(db: SQLiteDatabase, rows: [string, (typeof EXERCISE_LIBRARY)[number]][], verb: string, updatedAt: number) {
+  const json = JSON.stringify(rows.map(([id, e]) => [id, e.name, e.muscle, e.equipment, PLATE_EQUIPMENT.has(e.equipment) ? 1 : 0]));
+  return db.runAsync(
+    `${verb} INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at)
+     SELECT value->>0, value->>1, value->>2, value->>3, 0, value->>4, ? FROM json_each(?)`,
+    updatedAt, json,
+  );
 }
 
 /** Equipment that is loaded with plates: these exercises start with plate drawings switched on. */

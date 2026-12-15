@@ -1,13 +1,21 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/TopBar';
 import { migrate } from '@/db/schema';
 import { AppProvider, useTheme } from '@/lib/store';
+import { themeOf } from '@/theme/themes';
+
+// A screen opened from a link (a profile link, a password email) gets the tabs under it, so its back arrow leads into the app.
+export const unstable_settings = { anchor: '(tabs)' };
+
+// Web: ask the browser not to clear the database when storage runs low (Safari may still, for a tab left unused).
+if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
 
 function Nav() {
   const t = useTheme();
@@ -35,12 +43,37 @@ function Nav() {
   );
 }
 
+/** The database didn't open (in a browser: private browsing, storage full or blocked). Better than a blank screen. */
+function DbFailed({ error }: { error: Error }) {
+  const t = themeOf(null);
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
+      <Text style={{ color: t.ink, fontSize: 20, fontWeight: '600', textAlign: 'center' }}>Glubby Fitness couldn’t open your data</Text>
+      <Text style={{ color: t.mute, fontSize: 15, textAlign: 'center', maxWidth: 340 }}>
+        {Platform.OS === 'web'
+          ? 'Private browsing doesn’t work, and the app can be open in only one tab. Close other tabs with it, then try again.'
+          : 'Close the app and open it again.'}
+      </Text>
+      <Text style={{ color: t.dim, fontSize: 12, textAlign: 'center', maxWidth: 340 }}>{error.message}</Text>
+      {Platform.OS === 'web' ? (
+        <Pressable onPress={() => window.location.reload()} style={{ marginTop: 8, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 10, backgroundColor: t.s2 }}>
+          <Text style={{ color: t.ink, fontWeight: '600' }}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 export default function RootLayout() {
+  const [dbError, setDbError] = useState<Error | null>(null);
+  // Called while the provider renders: note it after that render.
+  const onDbError = (e: Error) => { setTimeout(() => setDbError(e), 0); };
+  if (dbError) return <DbFailed error={dbError} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <KeyboardProvider>
-          <SQLiteProvider databaseName="glubby.db" onInit={migrate}>
+          <SQLiteProvider databaseName="glubby.db" onInit={migrate} onError={onDbError}>
             <AppProvider>
               <Nav />
             </AppProvider>

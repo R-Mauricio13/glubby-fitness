@@ -104,13 +104,25 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 
+## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
+- [x] Runs in Safari: service worker for cross-origin isolation (COEP require-corp), offline cache, one tab at a time
+- [x] Served from GitHub Pages at `app/`, built with the profile page (`scripts/build-site.mjs`)
+- [x] Web fixes: backup import, exports through the share sheet, rest-timer beep, reminders hidden, email links with the base path,
+      Add to Home Screen card, screens opened from links get a back arrow (also on Android)
+- [x] Faster first start: built-in library inserted in one statement (also on Android)
+- [x] Tested in Edge (real database) and WebKit (Safari's engine, with a stand-in for its missing file handles), incl. a throwaway account
+- [ ] RJ: publish (`node scripts/build-site.mjs --publish`) and add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
+- [ ] RJ: try it on an iPhone: Add to Home Screen, a workout with the rest timer, keyboard over boxes, notch spacing, export, sign in
+- [ ] Password reset that works from the Home Screen app (`token_hash` link in the email template + `verifyOtp`)
+- [ ] Rest alerts and reminders with the app closed: needs Web Push from a server (not decided)
+
 ## Phase 3 · Wear OS companion (v1.1)
 - [ ] Kotlin / Compose for Wear OS app paired with the phone app
 - [ ] Current exercise, warm-ups, target, weight/reps steppers, Submit → next, rest timer
 
 ## Phase 4 · Play Store + iOS
 - [ ] Play Store listing ($25 one-time), privacy policy, account deletion flow
-- [ ] iOS build, Apple Watch later
+- [ ] iOS build (App Store, $99/year), Apple Watch later. Until then: the web app
 
 ## Later list
 Copy a friend's program · Health Connect · PR badges on posts · body measurements and progress photos ·

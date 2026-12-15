@@ -181,3 +181,15 @@ Add new decisions at the bottom of the right section with the date; never silent
 - Program: **days, exercises and sets × reps, no weights**, the active one only.
 - The overview also tops **the in-app profile** for signed-in people, one set of switches everywhere.
 - Share from **your own profile and friends' pages**. Signed out in the app: the overview, then Sign in and on to the profile.
+
+## 2026-12-15 · iPhones use the web app for now (RJ)
+- **iOS through the browser, not the App Store**, for now: RJ wants iPhone users in for free. Every native route needs Apple's
+  $99/year developer account (App Store, TestFlight); free sideloading expires after 7 days. The same Expo code already builds for the web.
+- **Hosted on GitHub Pages at `/glubby-fitness/app/`**, next to the profile page: free and already set up. Pages can't send headers, so a
+  service worker (`site/app/sw.js`) adds the cross-origin isolation the phone database needs, and caches the app so it opens with no signal.
+- **COEP `require-corp`, not `credentialless`**: Safari doesn't support `credentialless`, so with it SharedArrayBuffer is missing and
+  the app never starts on an iPhone (checked in WebKit: blank page). Images from Supabase are fetched in CORS mode by the service worker.
+- **What the web app can't do on an iPhone**: workout and weigh-in reminders (no scheduled notifications on the web; the card is hidden),
+  vibration, and the rest-timer alert while the app is in the background (it beeps only while open). Push would need a server: not decided.
+- **One tab at a time** (the database files can be open in only one); a second tab waits and starts when the first closes.
+- Android stays on the APK. Phase 4 (App Store) is still the plan once iPhone users stick around and $99/year is worth it.

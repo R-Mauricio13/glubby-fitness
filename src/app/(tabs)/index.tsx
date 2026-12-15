@@ -1,4 +1,5 @@
 import { EditHomeLink, FriendsCard, MoversCard, NextSessionCard, QuickWeighCard, StreakCard, WeighTrendCard } from '@/components/HomeCards';
+import { InstallCard } from '@/components/InstallCard';
 import { Row, Screen, Txt } from '@/components/ui';
 import { useApp, type HomeCardId } from '@/lib/store';
 
@@ -19,6 +20,7 @@ export default function Home() {
         <Txt k="h1">Glubby Fitness</Txt>
         <EditHomeLink />
       </Row>
+      <InstallCard />
       {home.filter(c => c.on).map(c => {
         const C = CARDS[c.id];
         return <C key={c.id} />;

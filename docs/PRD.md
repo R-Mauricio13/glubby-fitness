@@ -9,7 +9,7 @@ Glubby Fitness turns the RJ Program tracker into a public, offline-first Android
 builds or starts programs, logs workouts and weigh-ins, and follows friends whose workouts appear in a Strava-style feed.
 
 - **Offline-first.** Everything works and saves on the phone with no signal; data syncs to the server when a connection returns.
-- **Android first, iOS later.** One codebase covers both; the first release is an APK.
+- **Android first, iOS later.** One codebase covers both; the first release is an APK. Until there's an App Store app, iPhones use the same app in Safari (the web app, `docs/WEB-APP.md`).
 - **Built from the current app.** Plate calculator, warm-ups, themes and Excel export carry over, and the existing
   RJ program and its full history are imported into the founder's account.
 
@@ -57,7 +57,7 @@ weight stays private unless the user chooses to share it.
 | Activity | A bell on the feed with a list: comments and kudos on your posts, comments after yours on someone else's, new followers and requests. A dot on the Feed tab when something is new. Phone notifications later |
 | Lifts on a profile | Seen by whoever can see their posts. From all finished workouts, old and imported ones too, except those with Share to feed off |
 | Finding people | Friends' photos in a row on top of the feed, one tap from their profile; username search; profile link |
-| Profile link | `https://r-mauricio13.github.io/glubby-fitness/?u=<username>`, shared from your own Profile or a friend's page through the share sheet. It opens in any browser or app, on any device: a small web page (GitHub Pages) with the public overview, then on Android "Open in the app" (`glubby://u/<username>`) and "Get the Android app" (latest release); elsewhere a line that the app is Android-only for now. In the app, signed in: the person's profile; signed out: the public overview, then Sign in and on to their profile |
+| Profile link | `https://r-mauricio13.github.io/glubby-fitness/?u=<username>`, shared from your own Profile or a friend's page through the share sheet. It opens in any browser or app, on any device: a small web page (GitHub Pages) with the public overview, then on Android "Open in the app" (`glubby://u/<username>`), "Get the Android app" (latest release) and "Use it in the browser"; elsewhere (iPhones) "Open Glubby Fitness", the web app at `app/u/<username>`, with a line on adding it to the Home Screen. In the app, signed in: the person's profile; signed out: the public overview, then Sign in and on to their profile |
 | Public overview | Username, photo and bio always; then only what the person switches on in Profile → Public profile (all off by default, private accounts too): **Highlights** (a headline up to 80 characters and up to 3 pinned lifts with best set, est. 1RM and change since the first time), **Body weight** (the full weigh-in chart), **Program** (the active program's days with exercises and sets × reps, no weights). Shown to anyone with the link, no account needed, and at the top of the in-app profile. The headline can be reported like a bio |
 | Weigh-ins | Switch under Find people. Private by default; the user can opt in to share full details (numbers and chart) with followers |
 | Safety | Block; report a comment, a post, or someone's photo and bio (pick a reason). It disappears for whoever reported it at once, and for everyone when the admin removes it. The admin (RJ) sees "reports to review" on Profile and removes or keeps each one |

@@ -55,9 +55,13 @@ export async function signUp(email: string, password: string) {
   return !!data.session;
 }
 
+/** A link that opens the app at `path`. In a browser that's the web app's own address, which sits in a folder of the site. */
+const appLink = (path: string) =>
+  Platform.OS === 'web' ? `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/${path}` : Linking.createURL(path);
+
 /** Google in a browser page. False when it was closed without finishing. */
 export async function signInWithGoogle() {
-  const redirectTo = Linking.createURL('auth');
+  const redirectTo = appLink('auth');
   endReset(); // both come back to the same screen
   const { data, error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw error;
@@ -86,7 +90,7 @@ export async function setPassword(password: string) {
 
 /** Forgotten password: emails a link that opens the app at src/app/auth.tsx. It only works on the phone that asked. */
 export async function startReset(email: string) {
-  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), { redirectTo: Linking.createURL('auth') });
+  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), { redirectTo: appLink('auth') });
   if (error) throw error;
   localStorage.setItem(RESET, '1');
 }
