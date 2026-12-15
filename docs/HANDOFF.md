@@ -193,6 +193,11 @@ See `docs/PRD.md` → Open questions (custom set as % of another set, comments o
 account deletion flow).
 
 ## Gotchas
+- Web app tests: Playwright's Windows WebKit has no OPFS file handles (`NotSupportedError`) and no Web Audio, and its throwaway contexts can't open
+  OPFS at all. Use `launchPersistentContext` and the in-memory stand-in described in `docs/WEB-APP.md`; Edge (`channel: 'msedge'`) runs the real thing.
+- Git Bash rewrites env values that look like paths (`GLUBBY_WEB_BASE=/glubby-fitness/app` became `C:/Program Files/Git/...` in a shell command).
+  `build-site.mjs` sets it inside Node, so builds are fine; don't set it by hand from Git Bash.
+- Edge screenshots sometimes time out right after a build finished (machine busy); rerunning passed every time, and the page kept answering.
 - Browser build only: after "+ Add exercise" in a quick workout the page stays on Add while the header says 1/2 (browser
   scroll anchoring). Check on the phone before treating it as a bug.
 - `expo-notifications` logs a "not fully supported in Expo Go" warning on Android. Expected: only push is missing there.
