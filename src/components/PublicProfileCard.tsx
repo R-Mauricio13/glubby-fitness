@@ -30,7 +30,7 @@ function Choices({ p, switches, onSaved }: { p: PublicProfile; switches: PublicS
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const lifts = useData(exercisesWithHistory);
+  const lifts = useData(d => (picking ? exercisesWithHistory(d) : Promise.resolve(null)), [picking]); // only when choosing: it reads every set
   const changed = JSON.stringify([on, headline.trim(), pins.map(x => x.id)]) !== JSON.stringify([switches, p.headline ?? '', (p.pins ?? []).map(x => x.id)]);
 
   const save = async () => {
