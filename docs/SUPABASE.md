@@ -44,6 +44,11 @@ Open **SQL Editor**, paste all of `supabase/migrations/0006_post_photos.sql`, an
 Open **SQL Editor**, paste all of `supabase/migrations/0007_swaps_and_session_notes.sql`, and press **Run** once. Until then, swap lists and
 workout notes stay on the phone that made them.
 
+## Update: profile link and public overview (not run yet)
+1. Open **SQL Editor**, paste all of `supabase/migrations/0008_public_profile.sql`, and press **Run** once. Nothing becomes public: every switch starts off.
+2. Switch on the web page once: on GitHub, the repo's **Settings → Pages → Build and deployment**: Source **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**, Save.
+   After a minute or two `https://r-mauricio13.github.io/glubby-fitness/?u=<your username>` shows your page. To change the page later: `node scripts/build-site.mjs --publish`.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

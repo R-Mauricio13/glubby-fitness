@@ -9,6 +9,16 @@ built as an APK. All six database updates (0001–0006) are live on the real pro
 so what's missing is RJ's time with it on a phone.
 
 ### Latest session (2026-12-14, local)
+- **Profile link and public overview built** (grilled; PRD + DECISIONS 2026-12-14). Link: `https://r-mauricio13.github.io/glubby-fitness/?u=<username>`.
+  - Server `supabase/migrations/0008_public_profile.sql` (**RJ must run it**): switches, headline, pins on `profiles`; `public_profile(who)` works without an account;
+    `set_public_profile`; reports and removal cover the headline. Tested in PGlite against all migrations 0001–0008: all off = username only, notes never leak,
+    blocked viewers get nothing, anon can't change settings, removal clears the headline. Built-in exercises come back by id with no name: the app and page name them.
+  - App: `PublicProfileCard.tsx` (in Profile under the account card: Share profile link, switches, headline, pin up to 3 lifts, Save), `Overview.tsx`
+    (top of `person/[id]`, which also gets Share profile), `src/app/u/[handle].tsx` (link target; signed out: overview + Sign in, then the profile).
+  - Web page `site/index.html`, built by `scripts/build-site.mjs` (fills in the public key and built-in names) into `site-build/`; `--publish` force-pushes it to `gh-pages`.
+    **RJ must switch on Pages** (`docs/SUPABASE.md`, profile link step 2). Checked with a stubbed answer: Android (Open in the app = `glubby://u/<username>`), iPhone (no
+    Open button), unknown username, a headline with HTML shows as text.
+  - Not tested: the signed-in settings card and Share sheet (need 0008 on the real project and a phone), and "Open in the app" from the page (APK only: Expo Go uses `exp://`).
 - **Swap lists per program slot** (RJ asked; grilled, see DECISIONS 2026-12-14). The web app had a hand-picked list per slot and the import dropped it.
   Phone database v6: `program_exercises.swaps` (JSON exercise ids), filled for the RJ Program by `fillRJSwaps` in `schema.ts` (lists in `src/data/rjProgram.ts`);
   it also runs after an import, a restore and a sync that brought rows. `src/components/SwapSheet.tsx`: the list in a workout (`SwapSheet`) and its editor

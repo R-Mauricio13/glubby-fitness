@@ -94,7 +94,12 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] RJ ran `0006_post_photos.sql`; tested on the real project
   - [x] RJ: posted photos show on his phone (were grey; now loaded through signed links), and no gap above the back arrow
   - [ ] RJ: take a photo with the camera
-- [ ] Profile link (the QR code was dropped, RJ 2026-12-11)
+- [ ] Profile link and public overview (design: PRD + DECISIONS 2026-12-14; the QR code was dropped 2026-12-11)
+  - [x] Server `0008`: public switches, headline, pins on profiles; `public_profile(handle)` callable without an account; headline reportable
+  - [x] Profile → Public profile: switches, headline, pin up to 3 lifts, Share profile link; Share on friends' pages
+  - [x] Overview at the top of profiles in the app; `u/[handle]` route (signed out: overview, Sign in, then the profile)
+  - [x] Web page in `site/` (`scripts/build-site.mjs --publish` puts it on the `gh-pages` branch)
+  - [ ] RJ: run `0008`, switch on GitHub Pages (Settings → Pages → branch `gh-pages`), open a link from WhatsApp
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 

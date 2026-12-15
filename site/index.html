@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glubby Fitness</title>
+<meta name="description" content="A profile on Glubby Fitness, a strength training app.">
+<meta property="og:title" content="Glubby Fitness">
+<meta property="og:description" content="See this profile on Glubby Fitness.">
+<meta name="theme-color" content="#0b0c0e">
+<style>
+  /* Colours from the app's Ice theme (src/theme/themes.ts). */
+  :root { --bg:#0b0c0e; --s1:#141619; --s2:#1b1e22; --line:#23262b; --ink:#ecedef; --mute:#8a8f98; --dim:#565b63; --acc:#7cc4ff; --on:#06121c; --plate:#1f2a35; --good:#6fdc9a; --bad:#ff7b7b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--s1); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 14px; }
+  .between { justify-content: space-between; }
+  .wrap { flex-wrap: wrap; align-items: flex-end; column-gap: 22px; row-gap: 8px; }
+  .av { width: 64px; height: 64px; border-radius: 50%; background: var(--plate); color: var(--acc); font-weight: 700; font-size: 27px;
+        display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; position: relative; }
+  .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  h1 { font-size: 24px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h2 { font-size: 18px; margin: 0; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .small { font-size: 13px; color: var(--mute); }
+  .mute { color: var(--mute); }
+  .label { font-weight: 600; }
+  .acc { color: var(--acc); }
+  .gain { color: var(--good); } .loss { color: var(--bad); }
+  .num { font-variant-numeric: tabular-nums; }
+  .lines > * + * { border-top: 1px solid var(--line); padding-top: 10px; }
+  .btn { display: block; text-align: center; text-decoration: none; font-weight: 600; border-radius: 12px; padding: 14px; border: 1px solid var(--line);
+         background: var(--s2); color: var(--ink); }
+  .btn.primary { background: var(--acc); color: var(--on); border-color: var(--acc); }
+  svg { width: 100%; height: auto; display: block; }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 14px; }
+  .brand b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main id="app"><p class="mute">Loading…</p></main>
+<script>
+// Filled in by scripts/build-site.mjs: the app's public Supabase address and key (also in the committed .env), and the
+// names of built-in exercises, which the server knows only by id.
+const SUPABASE_URL = '__SUPABASE_URL__', SUPABASE_KEY = '__SUPABASE_KEY__', LIBRARY = __LIBRARY__;
+const RELEASES = 'https://github.com/R-Mauricio13/glubby-fitness/releases/latest';
+const app = document.getElementById('app');
+const android = /android/i.test(navigator.userAgent);
+
+/** Build an element; text goes in as text, never as HTML. */
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) e.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const fw = n => (n == null ? '—' : String(Math.round(n * 100) / 100));
+const e1rm = (w, r) => (w > 0 && r > 0 ? w * (1 + r / 30) : 0);
+const nameOf = x => x.name || LIBRARY[x.id] || 'Exercise';
+const date = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+// Same text as schemeSummary in src/lib/training.ts.
+function scheme(json) {
+  let s; try { s = JSON.parse(json); } catch { s = null; }
+  if (!s || !['topback', 'straight', 'custom'].includes(s.type)) s = { type: 'straight', sets: 3, repsLo: 10, repsHi: 10, warmups: [] };
+  const reps = (lo, hi) => (hi > lo ? `${lo}–${hi}` : `${lo}`);
+  const sets = s.type === 'topback' ? `Top set + ${s.backPct}% backdown` : s.type === 'straight' ? `${s.sets} × ${reps(s.repsLo, s.repsHi)}` : `${s.sets.length} custom sets`;
+  const w = (s.warmups ?? (s.type === 'topback' ? [1, 2] : [])).length;
+  return w ? `${sets} · ${w} warm-up${w > 1 ? 's' : ''}` : sets;
+}
+
+/** A line chart of [t, v] points with the lowest and highest value marked. */
+function chart(points, unit) {
+  if (points.length < 2) return null;
+  const W = 320, H = 120, P = 6, G = 64, ts = points.map(p => p[0]), vs = points.map(p => p[1]);
+  const t0 = Math.min(...ts), t1 = Math.max(...ts), lo = Math.min(...vs), hi = Math.max(...vs);
+  const x = t => P + ((t - t0) / (t1 - t0 || 1)) * (W - G - 2 * P), y = v => P + (1 - (v - lo) / (hi - lo || 1)) * (H - 2 * P);
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H + 18}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `From ${fw(vs[0])} to ${fw(vs[vs.length - 1])} ${unit}`);
+  const add = (tag, a, text) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; svg.append(e); };
+  add('polyline', { points: points.map(p => `${x(p[0])},${y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  add('text', { x: P, y: H + 14, fill: 'var(--dim)', 'font-size': 11 }, date(t0));
+  add('text', { x: W - G - P, y: H + 14, fill: 'var(--dim)', 'font-size': 11, 'text-anchor': 'end' }, date(t1));
+  add('text', { x: W - P, y: P + 4, fill: 'var(--mute)', 'font-size': 11, 'text-anchor': 'end' }, `${fw(hi)} ${unit}`);
+  add('text', { x: W - P, y: H - P + 4, fill: 'var(--mute)', 'font-size': 11, 'text-anchor': 'end' }, `${fw(lo)} ${unit}`);
+  return svg;
+}
+const stat = (value, label, cls) => el('div', null, el('div', { class: `big ${cls || ''}` }, value), el('div', { class: 'small' }, label));
+const change = (v, label, gain) => { const r = Math.round(v * 10) / 10; return stat(`${r > 0 ? '+' : ''}${fw(r)}`, label, !r ? '' : r > 0 === gain ? 'gain' : 'loss'); };
+
+function getTheApp(handle) {
+  return el('div', { class: 'card' },
+    android && handle ? el('a', { class: 'btn primary', href: `glubby://u/${handle}` }, 'Open in the app') : null,
+    android ? el('a', { class: 'btn', href: RELEASES }, 'Get the Android app')
+      : el('p', { class: 'mute', style: 'margin:0' }, 'Glubby Fitness is on Android for now. Open this link on an Android phone to follow ', handle ? `@${handle}` : 'people', '.'));
+}
+
+function render(p) {
+  document.title = `@${p.handle} · Glubby Fitness`;
+  const head = el('div', { class: 'card' },
+    el('div', { class: 'row' },
+      el('div', { class: 'av' }, (p.handle.match(/[a-z0-9]/)?.[0] ?? '?').toUpperCase(),
+        p.avatar ? el('img', { src: `${SUPABASE_URL}/storage/v1/object/public/avatars/${p.avatar}`, alt: '' }) : null),
+      el('div', { style: 'min-width:0' }, el('h1', null, `@${p.handle}`), el('div', { class: 'small' }, 'on Glubby Fitness'))),
+    p.bio ? el('div', { style: 'white-space:pre-line' }, p.bio) : null);
+  const parts = [head];
+
+  const pins = (p.pins || []).filter(x => x.series.length);
+  if (p.headline || pins.length)
+    parts.push(el('div', { class: 'card lines' },
+      p.headline ? el('h2', { class: 'acc' }, p.headline) : null,
+      pins.map(pin => {
+        const best = pin.series.reduce((a, b) => (e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a)), first = pin.series[0];
+        return el('div', { style: 'display:flex;flex-direction:column;gap:6px' },
+          el('div', { class: 'label' }, `★ ${nameOf(pin)}`),
+          el('div', { class: 'row wrap' },
+            stat(el('span', null, fw(best.w), el('span', { class: 'mute', style: 'font-size:16px;font-weight:400' }, ` × ${best.r}`)), 'Best set'),
+            stat(String(Math.round(e1rm(best.w, best.r))), `Est. 1RM, ${p.unit}`),
+            pin.series.length > 1 ? change(Math.round(e1rm(best.w, best.r) - e1rm(first.w, first.r)), 'since first', true) : null),
+          chart(pin.series.map(s => [s.t, Math.round(e1rm(s.w, s.r))]), 'e1RM'));
+      })));
+
+  const w = p.weighins || [];
+  if (w.length) {
+    const last = w[w.length - 1];
+    parts.push(el('div', { class: 'card' },
+      el('div', { class: 'small' }, 'Body weight'),
+      el('div', { class: 'row wrap' },
+        stat(`${fw(last.weight)} ${p.unit}`, `Latest · ${date(last.ts)}`),
+        w.length > 1 ? change(last.weight - w[0].weight, `since ${date(w[0].ts)}`, false) : null),
+      chart(w.map(x => [x.ts, x.weight]), p.unit)));
+  }
+
+  if (p.program)
+    parts.push(el('div', { class: 'card lines' },
+      el('div', null, el('div', { class: 'small' }, 'Current program'), el('h2', null, p.program.name)),
+      p.program.days.map(d => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
+        el('div', { class: 'label' }, d.name),
+        d.exercises.map(x => el('div', { class: 'row between', style: 'gap:12px' }, el('span', { style: 'flex:1;min-width:0' }, nameOf(x)), el('span', { class: 'small num', style: 'text-align:right;max-width:45%' }, scheme(x.scheme))))))));
+
+  if (parts.length === 1) parts.push(el('p', { class: 'mute', style: 'margin:4px 2px' }, `@${p.handle} hasn’t shared anything publicly yet. Follow them in the app to see their workouts.`));
+  parts.push(getTheApp(p.handle));
+  app.replaceChildren(...parts);
+}
+
+function message(text, handle) {
+  app.replaceChildren(el('div', { class: 'brand' }, el('b', null, 'Glubby Fitness'), '· strength training with friends'), el('p', { class: 'mute' }, text), getTheApp(handle));
+}
+
+(async () => {
+  const handle = (new URLSearchParams(location.search).get('u') || '').trim().toLowerCase().replace(/^@/, '');
+  if (!/^[a-z0-9_]{3,20}$/.test(handle)) { message('Open a profile link someone shared with you to see their profile.'); return; }
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_profile`, {
+      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ who: handle }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const p = await r.json();
+    if (p) render(p); else message(`Nobody goes by @${handle} on Glubby Fitness.`);
+  } catch {
+    message('This profile couldn’t load. Check your connection and try again.', handle);
+  }
+})();
+</script>
+</body>
+</html>

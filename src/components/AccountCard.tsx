@@ -8,6 +8,7 @@ import { deleteAccount, leaveAccount, linkedUser, syncNow, unsent, useSyncStatus
 import { fmtDate, fmtTime, startOfDay } from '@/lib/util';
 import { PasswordForm } from './PasswordForm';
 import { ProfileHead } from './ProfileHead';
+import { PublicProfileCard } from './PublicProfileCard';
 import { Btn, Card, ConfirmBtn, Sheet, Txt } from './ui';
 
 /** Profile: sign in, or who's signed in and whether everything is synced. */
@@ -62,6 +63,7 @@ export function AccountCard() {
   };
 
   return (
+    <>
     <Card>
       <ProfileHead me={session.user.id} handle={data.handle ?? ''}
         manage={<Btn small title="Manage" style={{ flex: 1 }} onPress={() => { setMsg(''); setStuck(false); setChanging(false); setOpen(true); }} />} />
@@ -90,5 +92,7 @@ export function AccountCard() {
         )}
       </Sheet>
     </Card>
+    {data.handle ? <PublicProfileCard me={session.user.id} handle={data.handle} /> : null}
+    </>
   );
 }

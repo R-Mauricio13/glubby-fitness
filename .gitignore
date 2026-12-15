@@ -42,3 +42,6 @@ yarn-error.*
 /android
 *.keystore
 /node_modules
+
+# Profile link page, built by scripts/build-site.mjs
+site-build/

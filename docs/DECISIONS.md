@@ -168,3 +168,16 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **The imported RJ Program fills its lists by itself** on update, from the web app's lists; slots whose list was ever edited are left alone (empty counts as edited).
 - **Note for today** is a new field on the workout's exercise (`session_exercises.note`), separate from the lasting machine note. At the end of the page,
   saved as you type. Shown on the review page, next time ("Last time: …"), in Progress and in the Excel export. Never posted.
+
+## 2026-12-14 · Profile link and public overview (grilling session)
+- **An https link to a page on GitHub Pages**: chat apps only make https links tappable, and Pages is free. A verified app link needs a domain; maybe later.
+  Usernames can't change, so the link uses the username. Chat link previews show a generic card: a static page can't make one per person.
+- **A public overview**, shown to anyone with the link (no account) on the page and in the app when signed out. RJ asked for "feats they're proud of,
+  progress on weigh-ins or lifts, their current program". This loosens "profiles need an account" and "weigh-ins followers only" **only for what each
+  person switches on**; everything is off by default, so nobody's data goes public until they choose.
+- Feats = **up to 3 pinned lifts plus a headline**, picked by the person, not worked out by the app. Pinned lifts use the same workouts as friends' lifts
+  (Share to feed on). No "all lifts" switch: the full list stays with followers.
+- Body weight on the overview is **the full chart with numbers** (RJ chose this over change-only). Separate from the followers-only weigh-in switch.
+- Program: **days, exercises and sets × reps, no weights**, the active one only.
+- The overview also tops **the in-app profile** for signed-in people, one set of switches everywhere.
+- Share from **your own profile and friends' pages**. Signed out in the app: the overview, then Sign in and on to the profile.

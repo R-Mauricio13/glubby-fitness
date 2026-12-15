@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { WeighTrend } from '@/components/HomeCards';
 import { LiftCard, LiftList } from '@/components/Lifts';
+import { Overview } from '@/components/Overview';
 import { Avatar, FeedStatus, PostList } from '@/components/Post';
 import { ReportSheet } from '@/components/ReportSheet';
 import { Btn, Card, ConfirmBtn, Row, Screen, Seg, Txt } from '@/components/ui';
 import type { Weighin } from '@/db/repo';
-import { exerciseName, social, socialMessage, useMe, useSocial, type FeedPage, type Profile } from '@/lib/social';
+import { exerciseName, shareProfile, social, socialMessage, useMe, useSocial, type FeedPage, type Profile, type PublicProfile } from '@/lib/social';
 import { e1rm, type Unit } from '@/lib/util';
 
 /** Someone's profile: their name and counts, and what you may see of their workouts, lifts and weigh-ins. */
@@ -55,8 +56,10 @@ function One({ me, id, handle, lift: first }: { me: string; id: string; handle?:
           : p.state === 'requested' ? <Btn small title="Requested · tap to cancel" disabled={busy} onPress={() => act('unfollow')} />
           : p.state === 'following' ? <ConfirmBtn key="following" title="Following" confirm="Tap again to unfollow" small kind="plain" onPress={() => act('unfollow')} />
           : p.state === 'blocked' ? <Btn title="Unblock" disabled={busy} onPress={() => act('unblock')} /> : null}
+        {p.state !== 'blocked' ? <Btn small title="Share profile" onPress={() => shareProfile(p.handle, p.state === 'me')} /> : null}
         {msg || who.msg ? <Txt k="mute">{msg || who.msg}</Txt> : null}
       </Card>
+      {p.state !== 'blocked' ? <PersonOverview me={me} handle={p.handle} version={pulled} /> : null}
 
       {p.state === 'blocked' ? <Txt k="mute">You blocked this person. You don’t see each other’s workouts.</Txt>
         : !p.sees ? <Card><Txt k="h3">This account is private</Txt><Txt k="mute">Follow them to see their workouts.</Txt></Card>
@@ -89,6 +92,12 @@ function One({ me, id, handle, lift: first }: { me: string; id: string; handle?:
       ) : null}
     </Screen>
   );
+}
+
+/** What they chose to show to anyone with their link (0008); nothing until the server has it. */
+function PersonOverview({ me, handle, version }: { me: string; handle: string; version: number }) {
+  const { data } = useSocial<PublicProfile | null>(me, 'public_profile', { who: handle }, version);
+  return data ? <Overview p={data} /> : null;
 }
 
 type Part = { me: string; id: string; unit: Unit; version: number };

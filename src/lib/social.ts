@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { Share } from 'react-native';
 import { EXERCISE_LIBRARY, libraryId } from '@/data/exercises';
 import { authMessage, useSession } from './auth';
 import type { PostPhoto } from './postPhotos';
@@ -7,6 +8,7 @@ import { readCache, saveCache } from './socialCache';
 import { useData } from './store';
 import { supabase } from './supabase';
 import { linkedUser } from './sync';
+import type { Weighin } from '@/db/repo';
 import { fw, type Unit } from './util';
 
 /**
@@ -31,6 +33,23 @@ export type Post = {
   /** From 0006 on; null without one. */ photo?: PostPhoto | null;
 };
 export type FeedPage = { posts: Post[]; more: boolean; requests: number };
+
+/* ---------- profile link (0008) ---------- */
+export type PublicSwitches = { highlights: boolean; weighins: boolean; program: boolean };
+export type PublicPin = { id: string; name: string | null; series: { t: number; w: number; r: number }[] };
+/**
+ * What anyone with someone's link sees, without an account (`public_profile`). Null parts are switched off. On your own
+ * (`mine`) the headline and pins come back while switched off too, for the settings, with `switches`.
+ */
+export type PublicProfile = {
+  id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; mine: boolean;
+  switches: PublicSwitches | null; headline: string | null; pins: PublicPin[] | null; weighins: Weighin[] | null;
+  program: { name: string; days: { name: string; exercises: { id: string; name: string | null; scheme: string }[] }[] } | null;
+};
+export const profileLink = (handle: string) => `https://r-mauricio13.github.io/glubby-fitness/?u=${handle}`;
+/** Open the share sheet with someone's profile link. */
+export const shareProfile = (handle: string, mine: boolean) =>
+  Share.share({ message: `${mine ? 'Follow me' : `@${handle}`} on Glubby Fitness: ${profileLink(handle)}` }).catch(() => {});
 
 /** Run a server function. */
 export async function social<T = void>(fn: string, args?: Record<string, unknown>): Promise<T> {
