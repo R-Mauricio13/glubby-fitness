@@ -99,7 +99,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
   - [x] Profile → Public profile: switches, headline, pin up to 3 lifts, Share profile link; Share on friends' pages
   - [x] Overview at the top of profiles in the app; `u/[handle]` route (signed out: overview, Sign in, then the profile)
   - [x] Web page in `site/` (`scripts/build-site.mjs --publish` puts it on the `gh-pages` branch)
-  - [ ] RJ: run `0008`, switch on GitHub Pages (Settings → Pages → branch `gh-pages`), open a link from WhatsApp
+  - [x] RJ: run `0008`, switch on GitHub Pages (checked live 2026-12-14)
+  - [ ] RJ: see the Public profile card on his phone (Expo Go was on an old copy), save choices, open a link from WhatsApp and a desktop browser
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 

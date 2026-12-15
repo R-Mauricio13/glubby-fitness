@@ -6,9 +6,17 @@ Update this at the end of every session: what changed, where things stand, what 
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
-so what's missing is RJ's time with it on a phone.
+so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
 
-### Latest session (2026-12-14, local)
+### Latest session (2026-12-14 to 15, local)
+- **RJ ran `0008` and switched on Pages.** Checked live: the page loads at the link with the real key, `public_profile` answers without an account, and setting switches without one is refused.
+  Whether he ran `0007` is still unconfirmed.
+- **The Public profile card didn't show on RJ's phone** (signed in as `@glubtest`, username saved, nothing between the account card and Units).
+  The live server's bundle, fetched at his phone's address (`10.0.0.129:8081`), contains it, so his Expo Go was on an older copy.
+  Told him: gear → Reload, look for "Android Bundled" in the server window, else Expo Go Settings → Clear cache and rescan (not "Recently opened"). **Not yet confirmed.**
+  Also fixed on the way (`9142265`): if a signed-in phone has no saved username, `AccountCard` fetches it so the card still shows.
+- Production mode (`live.mjs --no-dev --minify`) doesn't push reloads to the phone: after a push, RJ must reload by hand.
+- RJ forgot his password; Claude gave him SQL to set it in the Supabase SQL editor (`update auth.users set encrypted_password = extensions.crypt(...)`).
 - **Profile link and public overview built** (grilled; PRD + DECISIONS 2026-12-14). Link: `https://r-mauricio13.github.io/glubby-fitness/?u=<username>`.
   - Server `supabase/migrations/0008_public_profile.sql` (**RJ must run it**): switches, headline, pins on `profiles`; `public_profile(who)` works without an account;
     `set_public_profile`; reports and removal cover the headline. Tested in PGlite against all migrations 0001–0008: all off = username only, notes never leak,
@@ -146,7 +154,9 @@ so what's missing is RJ's time with it on a phone.
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-0. Ask RJ to run `0007` and try swap lists and notes for today on `live` in Expo Go (does his phone's existing RJ Program get its lists after the update?).
+0. Ask RJ whether the Public profile card shows now. If not, get a screenshot of the server window: did his phone fetch a bundle?
+   Then have him switch some things on, save, and open his link from WhatsApp and in a desktop browser.
+0b. Ask RJ to run `0007` and try swap lists and notes for today on `live` in Expo Go (does his phone's existing RJ Program get its lists after the update?).
 1. Ask RJ how the 0.4.0 APK is: photos and the header there too (so far only confirmed in Expo Go), and the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
    Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing
