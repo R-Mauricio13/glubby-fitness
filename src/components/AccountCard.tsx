@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { getSetting } from '@/db/repo';
-import { authMessage, useSession } from '@/lib/auth';
+import { getSetting, setSetting } from '@/db/repo';
+import { authMessage, getHandle, useSession } from '@/lib/auth';
 import { useApp, useData } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { deleteAccount, leaveAccount, linkedUser, syncNow, unsent, useSyncStatus } from '@/lib/sync';
@@ -13,7 +13,7 @@ import { Btn, Card, ConfirmBtn, Sheet, Txt } from './ui';
 
 /** Profile: sign in, or who's signed in and whether everything is synced. */
 export function AccountCard() {
-  const { db, reload } = useApp();
+  const { db, reload, bump } = useApp();
   const session = useSession();
   const sync = useSyncStatus();
   const data = useData(async d => ({ linked: await linkedUser(d), handle: await getSetting<string | null>(d, 'handle', null), waiting: await unsent(d) }), [sync, session?.user.id]);
@@ -24,6 +24,12 @@ export function AccountCard() {
   const [changing, setChanging] = useState(false); // the password
   const [today, setToday] = useState(0);
   useEffect(() => { void Promise.resolve().then(() => setToday(startOfDay(Date.now()))); }, [sync.at]);
+  // Signed in but this phone never kept the username (an older sign-in): fetch it once.
+  const noHandle = !!data && !data.handle && !!session && session.user.id === data.linked;
+  useEffect(() => {
+    if (!noHandle || !session) return;
+    void getHandle(session.user.id).then(async h => { if (h) { await setSetting(db, 'handle', h); bump(); } }).catch(() => {});
+  }, [noHandle, session, db, bump]);
 
   if (!supabase)
     return (
