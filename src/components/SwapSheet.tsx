@@ -10,14 +10,14 @@ const lastOf = (o: SwapOption) => (o.last_r ? `Last ${fw(o.last_w)} × ${o.last_
 
 /**
  * Swap in a program workout: the slot's hand-picked list first, the full library one tap away. `current` is today's
- * exercise; picking it again does nothing.
+ * exercise; picking it again does nothing. Loads while closed, so pass the page you're on and the sheet opens full.
  */
 export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEdit }: {
   open: boolean; onClose: () => void; peId: string | null; current: Exercise | null;
   onPick: (ex: Exercise) => void; onBrowse: () => void; onEdit: () => void;
 }) {
   const { theme: t } = useApp();
-  const data = useData(d => (open && peId ? swapOptions(d, peId, current?.id) : Promise.resolve(null)), [open, peId, current?.id]);
+  const data = useData(d => (peId ? swapOptions(d, peId, current?.id) : Promise.resolve(null)), [peId, current?.id]);
   const list = data?.list ?? [];
   return (
     <Sheet open={open} onClose={onClose} title={`Swap ${current?.name ?? ''}`}>
@@ -48,7 +48,7 @@ export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEd
 export function SwapListSheet({ open, onClose, peId, name }: { open: boolean; onClose: () => void; peId: string | null; name: string }) {
   const { db, bump } = useApp();
   const [adding, setAdding] = useState(false);
-  const data = useData(d => (open && peId ? swapOptions(d, peId) : Promise.resolve(null)), [open, peId]);
+  const data = useData(d => (peId ? swapOptions(d, peId) : Promise.resolve(null)), [peId]);
   const pe = data?.pe;
   const remove = async (id: string) => {
     if (!pe) return;

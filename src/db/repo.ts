@@ -140,19 +140,22 @@ export type SwapOption = Exercise & { last_w: number | null; last_r: number | nu
 export async function swapOptions(db: DB, peId: string, first?: string): Promise<{ pe: ProgramExercise; list: SwapOption[] } | null> {
   const pe = await getProgramExercise(db, peId);
   if (!pe) return null;
-  const list: SwapOption[] = [];
-  for (const id of new Set([...(first ? [first] : []), pe.exercise_id, ...parseSwaps(pe.swaps)])) {
-    const ex = await db.getFirstAsync<Exercise>('SELECT * FROM exercises WHERE id = ? AND deleted = 0', id);
-    if (!ex) continue;
-    const last = await db.getFirstAsync<{ weight: number | null; reps: number }>(
-      `SELECT ss.weight, ss.reps FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
-       WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0
-       ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) DESC, ss.reps DESC LIMIT 1`, id);
-    const n = await db.getFirstAsync<{ n: number }>(
-      `SELECT COUNT(DISTINCT s.id) AS n FROM sessions s JOIN session_exercises se ON se.session_id = s.id
-       WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0`, id);
-    list.push({ ...ex, last_w: last?.weight ?? null, last_r: last?.reps ?? null, times: n?.n ?? 0 });
-  }
+  const ids = [...new Set([...(first ? [first] : []), pe.exercise_id, ...parseSwaps(pe.swaps)])];
+  // One query for the whole list: it opens while you're mid-workout, so it has to be quick.
+  const rows = await db.getAllAsync<Exercise & { last: string | null; times: number }>(
+    `WITH ids AS (SELECT value AS id, key AS ord FROM json_each(?)),
+     done AS (SELECT se.id AS seid, se.exercise_id, s.id AS sid, s.finished_at FROM session_exercises se JOIN sessions s ON s.id = se.session_id
+       WHERE se.deleted = 0 AND s.deleted = 0 AND s.finished_at IS NOT NULL AND se.exercise_id IN (SELECT id FROM ids))
+     SELECT e.*,
+       (SELECT json_array(ss.weight, ss.reps) FROM session_sets ss JOIN done d ON d.seid = ss.session_exercise_id
+          WHERE d.exercise_id = e.id AND ss.deleted = 0 AND ss.reps > 0
+          ORDER BY d.finished_at DESC, COALESCE(ss.weight, 0) DESC, ss.reps DESC LIMIT 1) AS last,
+       (SELECT COUNT(DISTINCT d.sid) FROM done d WHERE d.exercise_id = e.id) AS times
+     FROM ids JOIN exercises e ON e.id = ids.id AND e.deleted = 0 ORDER BY ids.ord`, JSON.stringify(ids));
+  const list = rows.map(({ last, ...r }) => {
+    const [w, reps] = last ? (JSON.parse(last) as [number | null, number]) : [null, null];
+    return { ...r, last_w: w, last_r: reps };
+  });
   return { pe, list };
 }
 
@@ -306,12 +309,17 @@ export async function getSessionFull(db: DB, id: string): Promise<FullSession | 
     `SELECT se.*, pe.cue AS program_cue FROM session_exercises se
      LEFT JOIN program_exercises pe ON pe.id = se.program_exercise_id AND pe.exercise_id = se.exercise_id
      WHERE se.session_id = ? AND se.deleted = 0 ORDER BY se.position`, id);
+  // Three queries for the whole workout rather than two per exercise: this runs again after every swap.
+  const exs = new Map((await db.getAllAsync<Exercise>(
+    'SELECT * FROM exercises WHERE id IN (SELECT exercise_id FROM session_exercises WHERE session_id = ? AND deleted = 0)', id)).map(e => [e.id, e]));
+  const sets = await db.getAllAsync<SetRow>(
+    `SELECT ss.* FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id
+     WHERE se.session_id = ? AND se.deleted = 0 AND ss.deleted = 0 ORDER BY ss.set_index`, id);
   const items: FullSession['items'] = [];
   for (const { program_cue, ...se } of ses) {
-    const ex = await getExercise(db, se.exercise_id);
+    const ex = exs.get(se.exercise_id);
     if (!ex) continue;
-    const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 ORDER BY set_index', se.id);
-    items.push({ se, ex, scheme: parseScheme(se.scheme), sets, cue: ex.cue ?? program_cue });
+    items.push({ se, ex, scheme: parseScheme(se.scheme), sets: sets.filter(x => x.session_exercise_id === se.id), cue: ex.cue ?? program_cue });
   }
   return { session, items };
 }

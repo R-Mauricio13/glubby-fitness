@@ -59,6 +59,9 @@ export default function Workout() {
   const isLogged = (it: (typeof items)[number]) => (loggedNow[`${it.se.id}:${it.ex.id}`] ?? it.sets.filter(s => (s.reps ?? 0) > 0).length) > 0;
   const logged = items.filter(isLogged);
   const reviewIdx = pages - 1;
+  // The swap sheets load for the page you're on, before you tap Swap.
+  const cur = items[idx]?.se.program_exercise_id ? { se: items[idx].se, ex: items[idx].ex } : null;
+  const swapTarget = swapFor ?? editList ?? cur;
 
   const finish = async () => {
     await finishSession(db, session.id, caption.trim(), share && !!me);
@@ -165,11 +168,11 @@ export default function Workout() {
           if (p && p.program_exercise_id) { setAddToList(true); setSwapChoice({ se: p, ex, fromList: false }); }
           else if (p) { await swapSessionExercise(db, p, ex.id, false); reload(); }
         }} />
-      <SwapSheet open={!!swapFor} onClose={() => setSwapFor(null)} peId={swapFor?.se.program_exercise_id ?? null} current={swapFor?.ex ?? null}
+      <SwapSheet open={!!swapFor} onClose={() => setSwapFor(null)} peId={swapTarget?.se.program_exercise_id ?? null} current={swapTarget?.ex ?? null}
         onPick={ex => { const f = swapFor!; setSwapFor(null); setSwapChoice({ se: f.se, ex, fromList: true }); }}
         onBrowse={() => { const f = swapFor!; setSwapFor(null); setPicking(f.se); }}
         onEdit={() => { setEditList(swapFor); setSwapFor(null); }} />
-      <SwapListSheet open={!!editList} peId={editList?.se.program_exercise_id ?? null} name={editList?.ex.name ?? ''}
+      <SwapListSheet open={!!editList} peId={swapTarget?.se.program_exercise_id ?? null} name={swapTarget?.ex.name ?? ''}
         onClose={() => { setSwapFor(editList); setEditList(null); }} />
       <Sheet open={!!swapChoice} onClose={() => setSwapChoice(null)} title={`Swap to ${swapChoice?.ex.name ?? ''}`}>
         {swapChoice && !swapChoice.fromList ? (
