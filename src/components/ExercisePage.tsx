@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { deleteSet, lastSetsFor, plateSetupOf, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
+import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
 import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
@@ -13,9 +13,11 @@ const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 
 type Vals = Record<number, { w: string; r: string }>;
 
-/** One exercise in a workout: note, warm-ups, then each working set as weight × reps. */
-export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, onRemove, onScheme, onLogged }: {
+/** One exercise in a workout: lasting note, warm-ups, each working set as weight × reps, then the note for today. */
+export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged }: {
   seId: string; sessionId: string; ex: Exercise; cue: string | null; scheme: Scheme; sets: SetRow[];
+  /** The note for this exercise in this workout, as saved. */
+  note: string | null;
   onSwap: () => void; onRemove: () => void;
   /** Save today's layout (a set added or removed). */
   onScheme: (s: Scheme) => void;
@@ -24,12 +26,14 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
 }) {
   const { db, unit, theme: t, bump } = useApp();
   const slots = slotsFor(scheme);
-  const last = useData(d => lastSetsFor(d, ex.id, sessionId), [ex.id, sessionId]);
+  const lastTime = useData(d => lastTimeFor(d, ex.id, sessionId), [ex.id, sessionId]);
+  const last = lastTime?.sets;
   const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => [s.set_index, { w: s.weight == null ? '' : fw(s.weight), r: s.reps == null ? '' : String(s.reps) }])));
   const backEdited = useRef(sets.some(s => s.kind === 'back' && s.weight != null));
   const prefilled = useRef(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(ex.note ?? '');
+  const [today, setToday] = useState(todayNote ?? '');
   // Kept here so plates redraw as you load the bar, without reloading the workout.
   const [setup, setSetup] = useState<PlateSetup>(() => plateSetupOf(ex, unit));
   const [calc, setCalc] = useState<{ open: boolean; slot: SetSlot }>(() => ({ open: false, slot: slots[0] }));
@@ -127,6 +131,7 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
         <Txt k="small">{ex.muscle} · {ex.equipment}</Txt>
         <Txt k="h2">{ex.name}</Txt>
         {cue ? <Txt style={{ color: t.acc }}>• {cue}</Txt> : null}
+        {lastTime?.note?.trim() ? <Txt k="small">Last time: {lastTime.note.trim()}</Txt> : null}
       </View>
 
       {noteOpen ? (
@@ -211,6 +216,14 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, onSwap, o
         all={toFill.length > 1 ? { label: toFill.length === slots.length ? `Use for all ${slots.length} sets` : `Use for the ${toFill.length} sets left`, onUse: applyPlatesToAll } : undefined} />
       <Btn title="+ Add a set" onPress={addSet} />
       <Txt k="small" style={[NUM]}>Added sets are for today only. Sets without reps count as skipped.</Txt>
+
+      <View style={{ gap: 6, marginTop: 4 }}>
+        <Txt k="label">Note for today</Txt>
+        <TextInput value={today} onChangeText={v => { setToday(v); setSessionNote(db, seId, v); }} multiline
+          placeholder="Last rep to failure, felt heavy…" placeholderTextColor={t.dim} accessibilityLabel={`Note for today on ${ex.name}`}
+          style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, paddingHorizontal: 14, paddingVertical: 12, textAlignVertical: 'top', fontSize: 16 }} />
+        <Txt k="small">Only for this workout. Shows next time, and stays private.</Txt>
+      </View>
     </View>
   );
 }

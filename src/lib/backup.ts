@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { libraryId } from '@/data/exercises';
 import { RJ_DAYS } from '@/data/rjProgram';
 import { createCustomExercise, findExerciseByName, getSetting, updateExercise } from '@/db/repo';
-import { addMissingLibrary } from '@/db/schema';
+import { addMissingLibrary, fillRJSwaps } from '@/db/schema';
 import { alone } from './sync';
 import { uid } from './util';
 
@@ -53,6 +53,7 @@ export const restoreBackup = (db: SQLiteDatabase, json: { tables: Tables }) => a
       }
     }
     await addMissingLibrary(db);
+    await fillRJSwaps(db); // backups from before swap lists
   });
 });
 
@@ -194,6 +195,7 @@ export const importRJBackup = (db: SQLiteDatabase, old: OldBackup) => alone(asyn
         ...(p.on != null ? { uses_plates: p.on ? 1 : 0 } : {}),
       });
     }
+    await fillRJSwaps(db);
   });
   return counts;
 });

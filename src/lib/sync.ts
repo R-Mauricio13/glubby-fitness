@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
-import { addMissingLibrary, PLATE_EQUIPMENT } from '@/db/schema';
+import { addMissingLibrary, fillRJSwaps, PLATE_EQUIPMENT } from '@/db/schema';
 import { removePhotos } from './photos';
 import { photosWaiting, sendPhotos, tidyPhotos } from './postPhotos';
 import { stopRest } from './restTimer';
@@ -136,6 +136,7 @@ async function run(db: SQLiteDatabase) {
     const had = (await pendingChanges(db)) > 0;
     const sent = await push(db);
     const got = await pull(db, link);
+    if (got) await fillRJSwaps(db); // an RJ Program that arrived from a phone with an older version
     if (await pendingChanges(db)) await push(db); // fetching can settle something, like which program is active
     const photos = await syncPhotos(db, link.userId, had);
     setStatus({ state: 'idle', at: Date.now() });
@@ -225,8 +226,8 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
 // Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
 const BLANK: Record<(typeof TABLES)[number], string> = {
   exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL",
-  programs: "name = '', notes = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL',
-  sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0',
+  programs: "name = '', notes = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL, swaps = NULL',
+  sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL',
   session_sets: 'weight = NULL, reps = NULL', weighins: 'ts = 0, weight = 0',
 };
 

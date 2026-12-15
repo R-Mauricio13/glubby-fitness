@@ -6,8 +6,8 @@ import { Delta } from './HomeCards';
 import { LineChart } from './LineChart';
 import { Card, Field, Row, Rows, Txt } from './ui';
 
-/** The best set of one workout; `e` is its estimated 1RM. */
-export type LiftPoint = { t: number; w: number; r: number; e: number };
+/** The best set of one workout; `e` is its estimated 1RM, `note` that workout's note for the exercise (your own lifts only). */
+export type LiftPoint = { t: number; w: number; r: number; e: number; note?: string | null };
 
 /** How one lift is going: chart, latest and best, and the last workouts. Used for your own lifts and for a friend's. */
 export function LiftCard({ name, note, series, unit, onRow }: {
@@ -28,8 +28,11 @@ export function LiftCard({ name, note, series, unit, onRow }: {
           </Row>
           {onRow ? <Txt k="small">Tap a row to see its plates</Txt> : null}
           <View style={{ marginBottom: -8 }}><Rows top>{[...series].reverse().slice(0, 8).map(s => (
-            <Pressable key={s.t} disabled={!onRow} onPress={() => onRow?.(s)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 }}>
-              <Txt k="mute">{fmtDate(s.t)}</Txt><Txt num>{fw(s.w)} × {s.r}</Txt><Txt k="mute" num>{Math.round(s.e)}</Txt>
+            <Pressable key={s.t} disabled={!onRow} onPress={() => onRow?.(s)} style={{ gap: 4, paddingVertical: 12 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt k="mute">{fmtDate(s.t)}</Txt><Txt num>{fw(s.w)} × {s.r}</Txt><Txt k="mute" num>{Math.round(s.e)}</Txt>
+              </Row>
+              {s.note?.trim() ? <Txt k="small">{s.note.trim()}</Txt> : null}
             </Pressable>
           ))}</Rows></View>
         </>

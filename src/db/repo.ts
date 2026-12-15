@@ -12,12 +12,16 @@ export type Exercise = {
 };
 export type Program = { id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null };
 export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null };
-export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null };
+/** `swaps`: JSON list of exercise ids, the slot's hand-picked swap options; NULL = never set (see `fillRJSwaps`). */
+export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null; swaps: string | null };
 export type Session = {
   id: string; program_id: string | null; day_id: string | null; block: number | null; week: number | null;
   name: string; started_at: number; finished_at: number | null; caption: string | null; share: number;
 };
-export type SessionExercise = { id: string; session_id: string; exercise_id: string; position: number; scheme: string; program_exercise_id: string | null };
+/** `note`: the note for this exercise in this workout only ("last rep to failure"); the lasting one is `Exercise.note`. */
+export type SessionExercise = {
+  id: string; session_id: string; exercise_id: string; position: number; scheme: string; program_exercise_id: string | null; note: string | null;
+};
 export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null };
 export type Weighin = { id: string; ts: number; weight: number };
 
@@ -115,6 +119,43 @@ export async function addProgramExercise(db: DB, dayId: string, exerciseId: stri
   );
   return id;
 }
+/* ---------- swap lists ---------- */
+export const parseSwaps = (s: string | null): string[] => {
+  try { const v = JSON.parse(s ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
+};
+export const getProgramExercise = (db: DB, id: string) =>
+  db.getFirstAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE id = ? AND deleted = 0', id);
+export const setSwaps = (db: DB, peId: string, ids: string[]) =>
+  db.runAsync('UPDATE program_exercises SET swaps = ?, updated_at = ? WHERE id = ?', JSON.stringify([...new Set(ids)]), now(), peId);
+export async function addSwap(db: DB, peId: string, exerciseId: string) {
+  const pe = await getProgramExercise(db, peId);
+  if (pe && !parseSwaps(pe.swaps).includes(exerciseId)) await setSwaps(db, peId, [...parseSwaps(pe.swaps), exerciseId]);
+}
+
+export type SwapOption = Exercise & { last_w: number | null; last_r: number | null; times: number };
+/**
+ * A slot's swap list as it shows: `first` (today's exercise) on top, then the slot's own exercise, then its picks. Each
+ * with the best set of the last workout it was in. Deleted exercises drop out.
+ */
+export async function swapOptions(db: DB, peId: string, first?: string): Promise<{ pe: ProgramExercise; list: SwapOption[] } | null> {
+  const pe = await getProgramExercise(db, peId);
+  if (!pe) return null;
+  const list: SwapOption[] = [];
+  for (const id of new Set([...(first ? [first] : []), pe.exercise_id, ...parseSwaps(pe.swaps)])) {
+    const ex = await db.getFirstAsync<Exercise>('SELECT * FROM exercises WHERE id = ? AND deleted = 0', id);
+    if (!ex) continue;
+    const last = await db.getFirstAsync<{ weight: number | null; reps: number }>(
+      `SELECT ss.weight, ss.reps FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
+       WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0
+       ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) DESC, ss.reps DESC LIMIT 1`, id);
+    const n = await db.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(DISTINCT s.id) AS n FROM sessions s JOIN session_exercises se ON se.session_id = s.id
+       WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0`, id);
+    list.push({ ...ex, last_w: last?.weight ?? null, last_r: last?.reps ?? null, times: n?.n ?? 0 });
+  }
+  return { pe, list };
+}
+
 export const updateProgramExercise = (db: DB, id: string, scheme: Scheme) =>
   db.runAsync('UPDATE program_exercises SET scheme = ?, updated_at = ? WHERE id = ?', JSON.stringify(scheme), now(), id);
 export const removeProgramExercise = (db: DB, id: string) =>
@@ -218,15 +259,26 @@ export async function addSessionExercise(db: DB, sessionId: string, exerciseId: 
   );
   return id;
 }
-/** Swap today's exercise; with `permanent`, the program's slot changes too. Logged sets are cleared. */
-export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseId: string, permanent: boolean) {
+/**
+ * Swap today's exercise; with `permanent`, the program's slot changes too, and the old exercise stays on its swap list.
+ * `addToList` puts the new one on the list. Logged sets and the note for today are cleared.
+ */
+export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseId: string, permanent: boolean, addToList = false) {
   const t = now();
-  await db.runAsync('UPDATE session_exercises SET exercise_id = ?, updated_at = ? WHERE id = ?', exerciseId, t, se.id);
+  await db.runAsync('UPDATE session_exercises SET exercise_id = ?, note = NULL, updated_at = ? WHERE id = ?', exerciseId, t, se.id);
   await db.runAsync('UPDATE session_sets SET deleted = 1, updated_at = ? WHERE session_exercise_id = ?', t, se.id);
+  const pe = se.program_exercise_id ? await getProgramExercise(db, se.program_exercise_id) : null;
+  if (!pe) return;
+  const swaps = parseSwaps(pe.swaps);
   // The slot's cue was written for the old exercise, so a permanent swap clears it.
-  if (permanent && se.program_exercise_id)
-    await db.runAsync('UPDATE program_exercises SET exercise_id = ?, cue = NULL, updated_at = ? WHERE id = ?', exerciseId, t, se.program_exercise_id);
+  if (permanent)
+    await db.runAsync('UPDATE program_exercises SET exercise_id = ?, cue = NULL, swaps = ?, updated_at = ? WHERE id = ?',
+      exerciseId, JSON.stringify([...new Set([...swaps, pe.exercise_id])].filter(x => x !== exerciseId)), t, pe.id);
+  else if (addToList && exerciseId !== pe.exercise_id && !swaps.includes(exerciseId)) await setSwaps(db, pe.id, [...swaps, exerciseId]);
 }
+/** The note for this exercise in this workout. */
+export const setSessionNote = (db: DB, seId: string, note: string) =>
+  db.runAsync('UPDATE session_exercises SET note = ?, updated_at = ? WHERE id = ?', note.trim() ? note : null, now(), seId);
 /** Change today's layout only (e.g. a set added mid-workout); the program is untouched. */
 export const updateSessionScheme = (db: DB, seId: string, scheme: Scheme) =>
   db.runAsync('UPDATE session_exercises SET scheme = ?, updated_at = ? WHERE id = ?', JSON.stringify(scheme), now(), seId);
@@ -277,13 +329,13 @@ export const listFinishedSessions = (db: DB, limit = 100) =>
 /** For the Excel export: finished workouts as one row per set, oldest first; workouts and exercises without sets still get a row. */
 export type ExportRow = {
   session_id: string; day_id: string | null; week: number | null; session_name: string; finished_at: number;
-  se_id: string | null; scheme: string | null; exercise: string | null; cue: string | null;
+  se_id: string | null; scheme: string | null; exercise: string | null; cue: string | null; note: string | null;
   set_index: number | null; weight: number | null; reps: number | null;
 };
 export const exportRows = (db: DB, of: 'quick' | { programId: string; block: number }) =>
   db.getAllAsync<ExportRow>(
     `SELECT s.id AS session_id, s.day_id, s.week, s.name AS session_name, s.finished_at,
-       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, ss.set_index, ss.weight, ss.reps
+       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps
      FROM sessions s
      LEFT JOIN session_exercises se ON se.session_id = s.id AND se.deleted = 0
      LEFT JOIN exercises e ON e.id = se.exercise_id
@@ -293,21 +345,22 @@ export const exportRows = (db: DB, of: 'quick' | { programId: string; block: num
      ORDER BY s.finished_at, s.id, se.position, se.id, ss.set_index`, ...(of === 'quick' ? [] : [of.programId, of.block]));
 
 /* ---------- history ---------- */
-export type LoggedSet = SetRow & { finished_at: number; session_id: string };
-/** Sets from the most recent finished session that included this exercise. */
-export async function lastSetsFor(db: DB, exerciseId: string, excludeSession?: string) {
-  const s = await db.getFirstAsync<{ id: string; seid: string }>(
-    `SELECT s.id, se.id AS seid FROM sessions s JOIN session_exercises se ON se.session_id = s.id
+export type LoggedSet = SetRow & { finished_at: number; session_id: string; note: string | null };
+/** Sets and the note for today from the most recent finished session that included this exercise. */
+export async function lastTimeFor(db: DB, exerciseId: string, excludeSession?: string) {
+  const s = await db.getFirstAsync<{ id: string; seid: string; note: string | null }>(
+    `SELECT s.id, se.id AS seid, se.note FROM sessions s JOIN session_exercises se ON se.session_id = s.id
      WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
      ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, excludeSession ?? '');
-  if (!s) return [];
-  return db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
+  if (!s) return { sets: [] as SetRow[], note: null };
+  const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
+  return { sets, note: s.note };
 }
 
 /** Best set (by estimated 1RM) per finished session, oldest first. */
 export async function bestSetSeries(db: DB, exerciseId: string) {
   const rows = await db.getAllAsync<LoggedSet>(
-    `SELECT ss.*, s.finished_at, s.id AS session_id FROM session_sets ss
+    `SELECT ss.*, s.finished_at, s.id AS session_id, se.note FROM session_sets ss
      JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
      WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
        AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId);
@@ -316,7 +369,7 @@ export async function bestSetSeries(db: DB, exerciseId: string) {
     const b = by.get(r.session_id);
     if (!b || e1rm(r.weight!, r.reps!) > e1rm(b.weight!, b.reps!)) by.set(r.session_id, r);
   }
-  return [...by.values()].map(r => ({ t: r.finished_at, w: r.weight!, r: r.reps!, e: e1rm(r.weight!, r.reps!) }));
+  return [...by.values()].map(r => ({ t: r.finished_at, w: r.weight!, r: r.reps!, e: e1rm(r.weight!, r.reps!), note: r.note }));
 }
 
 export const exercisesWithHistory = (db: DB) =>

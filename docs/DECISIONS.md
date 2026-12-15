@@ -158,3 +158,13 @@ Add new decisions at the bottom of the right section with the date; never silent
   see the post. Whoever has the link can open the photo until it runs out, also without an account; the app never shows the link.
 - **Kept small to fit the free plan** (1 GB of files, 5 GB of downloads a month): 1440 px on the longest side, under about 350 KB; RJ asked about this.
 - **No signal: post now, photo follows.** It waits on the phone and uploads with a later sync, in line with offline-first.
+
+## 2026-12-14 · Swap lists and notes for today (grilling session)
+- **A hand-picked swap list per program slot**, like the web app (which had one per slot; the import used to drop them). Upper 1 and Upper 2 can
+  differ for the same muscle. Stored on `program_exercises.swaps` (exercise ids, synced). The current exercise always shows; a permanent swap keeps the old one on the list.
+  This reverses "no per-slot variation lists" (2026-12-09 spec): RJ wants focused choices over the whole library.
+- **Swap opens the list first**, with last weight × reps per option, then "Browse all exercises". A pick from the full library joins the list
+  through a switch, on by default. Quick workouts have no slot, so they keep the library.
+- **The imported RJ Program fills its lists by itself** on update, from the web app's lists; slots whose list was ever edited are left alone (empty counts as edited).
+- **Note for today** is a new field on the workout's exercise (`session_exercises.note`), separate from the lasting machine note. At the end of the page,
+  saved as you type. Shown on the review page, next time ("Last time: …"), in Progress and in the Excel export. Never posted.

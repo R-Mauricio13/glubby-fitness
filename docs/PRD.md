@@ -86,12 +86,13 @@ to the feed.
 
 | Area | Decision |
 | --- | --- |
-| Program shape | Days, each a fixed list of exercises (no per-slot variation lists) |
+| Program shape | Days, each a fixed list of exercises. Each exercise in a day can carry a hand-picked swap list (its variations, as in the RJ Program web app), edited in the program builder |
 | Set schemes | Sets × reps (default for new exercises: 3 × 10, optional rep range), top set + backdown %, or custom: the user defines each set's reps. In a workout, "+ Add a set" adds extra sets for that day only |
 | What's next | User picks: rotation (next unfinished day, then the next week) or fixed weekdays with reminders |
 | Exercise library | About 200 built-in exercises tagged by muscle and equipment, searchable, plus the user's own custom exercises |
 | Equipment tag | Barbell, Smith and plate-loaded equipment turns the Plates switch on automatically |
-| Swaps mid-workout | One-time swap to any library or custom exercise; logged as that exercise today; option to make it permanent in the program |
+| Swaps mid-workout | Swap shows the slot's hand-picked list first, each with the last weight × reps, and "Browse all exercises" for the full library. Logged as that exercise today; option to make it permanent in the program. Something picked from the full library can join the list (a switch, on by default). Quick workouts go straight to the library |
+| Note for today | Each exercise in a workout has its own note ("last rep to failure"), separate from the lasting machine note. Typed at the end of the exercise page; shown on the review page, next time under the same exercise ("Last time: …"), in Progress under that workout's set, and in the Excel export. Private: never on posts |
 | Quick workout | "Start new workout" on Train (a small button when there's a program): add exercises from the library or custom list as you go, then finish and post |
 | One at a time | Starting another workout while one is in progress asks first: resume it, finish it (saved, not posted) or discard it |
 | Programs are personal | Each user's program is theirs; copying a friend's program is on the later list |
@@ -112,7 +113,7 @@ Five features carry over from the RJ Program web app, two are new, and the found
 | Rest timer | New | Started by hand from a bar above Back / Next, always there on exercise pages: rest length, −15 / +15 s, Start (Skip while running). Tap the time to type an exact length. Each exercise remembers its last length (2:00 until first changed). At zero: vibration, optional sound (switch in Profile), a notification if the screen is off or another app is open; the bar then counts up until dismissed |
 | Reminders | New | Off until switched on in Profile. Workout days: one time of day, on the program's weekdays, or on days the user picks for rotation programs (names the workout up next); skipped if already trained that day. Weigh-in: daily at a set time; skipped if already logged |
 | Exercise notes and cues | Carried over | Per-exercise note for machine and settings; cue under the name |
-| RJ program import | One-time | Backup from the RJ Program web app imports program, sessions, weigh-ins, notes and plate setups |
+| RJ program import | One-time | Backup from the RJ Program web app imports program, sessions, weigh-ins, notes, plate setups and each slot's swap list |
 
 ## Watch app
 

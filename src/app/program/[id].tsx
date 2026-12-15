@@ -4,9 +4,10 @@ import { Pressable, View } from 'react-native';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconDown, IconUp } from '@/components/icons';
 import { SchemeEditor } from '@/components/SchemeEditor';
+import { SwapListSheet } from '@/components/SwapSheet';
 import { Btn, Card, Chip, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
-  addDay, addProgramExercise, deleteDay, deleteProgram, getProgramFull, moveProgramExercise, programProgress,
+  addDay, addProgramExercise, deleteDay, deleteProgram, getProgramFull, moveProgramExercise, parseSwaps, programProgress,
   removeProgramExercise, setActiveProgram, updateDay, updateProgram, updateProgramExercise, type Program,
 } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
@@ -23,6 +24,7 @@ export default function ProgramScreen() {
   }, [id]);
   const [pickFor, setPickFor] = useState<string | null>(null); // day id
   const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme } | null>(null);
+  const [swapList, setSwapList] = useState<{ peId: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ dayId: string; name: string } | null>(null);
   const [settings, setSettings] = useState(false);
   const [pname, setPname] = useState('');
@@ -66,19 +68,27 @@ export default function ProgramScreen() {
               {WD.map((w, i) => <Chip key={w} title={w} on={day.weekday === i} onPress={() => save(() => updateDay(db, day.id, { weekday: day.weekday === i ? null : i }))} />)}
             </Row>
           ) : null}
-          {items.map(({ pe, ex, scheme: s }, i) => (
+          {items.map(({ pe, ex, scheme: s }, i) => {
+            const picks = parseSwaps(pe.swaps).filter(x => x !== pe.exercise_id).length;
+            return (
             <Row key={pe.id} style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 10 }}>
               <View>
                 <Pressable onPress={() => save(() => moveProgramExercise(db, day.id, pe.id, -1))} style={{ padding: 2, opacity: i ? 1 : 0.3 }} accessibilityLabel={`Move ${ex.name} up`}><IconUp color={t.mute} size={18} /></Pressable>
                 <Pressable onPress={() => save(() => moveProgramExercise(db, day.id, pe.id, 1))} style={{ padding: 2, opacity: i < items.length - 1 ? 1 : 0.3 }} accessibilityLabel={`Move ${ex.name} down`}><IconDown color={t.mute} size={18} /></Pressable>
               </View>
-              <Pressable style={{ flex: 1 }} onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s })} accessibilityRole="button">
-                <Txt>{ex.name}</Txt>
-                <Txt k="small">{schemeSummary(s)} · tap to change</Txt>
-              </Pressable>
+              <View style={{ flex: 1 }}>
+                <Pressable onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s })} accessibilityRole="button">
+                  <Txt>{ex.name}</Txt>
+                  <Txt k="small">{schemeSummary(s)} · tap to change</Txt>
+                </Pressable>
+                <Pressable onPress={() => setSwapList({ peId: pe.id, name: ex.name })} accessibilityRole="button" hitSlop={6} style={{ paddingTop: 6, alignSelf: 'flex-start' }}>
+                  <Txt k="small" style={{ color: t.acc }}>{picks ? `Swap list · ${picks}` : '+ Swap list'}</Txt>
+                </Pressable>
+              </View>
               <Btn small kind="ghost" title="Remove" onPress={() => save(() => removeProgramExercise(db, pe.id))} />
             </Row>
-          ))}
+            );
+          })}
           <Row>
             <Btn small title="+ Add exercise" onPress={() => setPickFor(day.id)} style={{ flex: 1 }} />
             <ConfirmBtn small title="Delete day" confirm="Tap to delete" onPress={() => save(() => deleteDay(db, day.id))} />
@@ -98,6 +108,7 @@ export default function ProgramScreen() {
           const cur = scheme!; setScheme(null);
           save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
         }} />
+      <SwapListSheet open={!!swapList} onClose={() => setSwapList(null)} peId={swapList?.peId ?? null} name={swapList?.name ?? ''} />
       <Sheet open={!!renaming} onClose={() => setRenaming(null)} title="Rename day">
         <Field value={renaming?.name ?? ''} onChangeText={v => setRenaming(r => (r ? { ...r, name: v } : r))} autoFocus />
         <Btn kind="primary" title="Save" onPress={() => { const r = renaming!; setRenaming(null); save(() => updateDay(db, r.dayId, { name: r.name.trim() || 'Day' })); }} />

@@ -40,6 +40,10 @@ Open **SQL Editor**, paste all of `supabase/migrations/0004_friends_lifts_and_we
 ## Update: photo on posts (done 2026-12-11)
 Open **SQL Editor**, paste all of `supabase/migrations/0006_post_photos.sql`, and press **Run** once. It also creates a private storage folder for the photos.
 
+## Update: swap lists and notes for today (not run yet)
+Open **SQL Editor**, paste all of `supabase/migrations/0007_swaps_and_session_notes.sql`, and press **Run** once. Until then, swap lists and
+workout notes stay on the phone that made them.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

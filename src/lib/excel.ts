@@ -9,7 +9,7 @@ import { buildXlsx, type Cell, type SheetData, type SheetRow } from './xlsx';
  * yet show the program's exercises with blank cells, so the sheet also works on paper.
  */
 
-type Line = { name: string; scheme: Scheme; cue: string | null; sets: { weight: number | null; reps: number }[] };
+type Line = { name: string; scheme: Scheme; cue: string | null; note: string | null; sets: { weight: number | null; reps: number }[] };
 type Workout = { id: string; dayId: string | null; week: number | null; name: string; at: number; lines: Line[] };
 
 /** Rows (one per set) back into workouts. A set without reps was skipped, so it stays blank. */
@@ -20,7 +20,7 @@ function toWorkouts(rows: ExportRow[]) {
     if (!w) workouts.set(r.session_id, w = { id: r.session_id, dayId: r.day_id, week: r.week, name: r.session_name, at: r.finished_at, lines: [] });
     if (!r.se_id || r.exercise == null) continue;
     let l = lines.get(r.se_id);
-    if (!l) { lines.set(r.se_id, l = { name: r.exercise, scheme: parseScheme(r.scheme), cue: r.cue, sets: [] }); w.lines.push(l); }
+    if (!l) { lines.set(r.se_id, l = { name: r.exercise, scheme: parseScheme(r.scheme), cue: r.cue, note: r.note?.trim() || null, sets: [] }); w.lines.push(l); }
     if (r.set_index != null && (r.reps ?? 0) > 0) l.sets[r.set_index] = { weight: r.weight, reps: r.reps! };
   }
   return [...workouts.values()];
@@ -38,11 +38,11 @@ function daySheet(name: string, heading: string, weeks: Week[]): SheetData {
   const rows: SheetRow[] = [{ look: 'title', cells: [heading] }, { cells: [] }];
   for (const w of weeks) {
     rows.push({ look: 'bold', cells: [w.label, w.at ? { date: w.at } : null] });
-    rows.push({ look: 'head', cells: ['Exercise', 'Target', ...(topBack ? ['Top set', 'Reps', 'Backdown', 'Reps'] : setNames(n)), 'Cues'] });
-    for (const l of w.lines) rows.push({ look: 'grid', cells: [l.name, schemeSummary(l.scheme), ...setCells(l, n), l.cue] });
+    rows.push({ look: 'head', cells: ['Exercise', 'Target', ...(topBack ? ['Top set', 'Reps', 'Backdown', 'Reps'] : setNames(n)), 'Cues', 'Notes'] });
+    for (const l of w.lines) rows.push({ look: 'grid', cells: [l.name, schemeSummary(l.scheme), ...setCells(l, n), l.cue, l.note] });
     rows.push({ cells: [] });
   }
-  return { name, widths: [30, 34, ...setWidths(n), 30], rows };
+  return { name, widths: [30, 34, ...setWidths(n), 30, 34], rows };
 }
 
 /** The workbook for one block of a program (or just the extra tabs, without one). Null when there is nothing to put in it. */
@@ -58,7 +58,7 @@ export async function exportExcel(db: SQLiteDatabase, programId: string | null, 
     for (const { day, items } of full.days) {
       const mine = done.filter(w => w.dayId === day.id);
       if (!items.length && !mine.length) continue;
-      const plan = items.map((i): Line => ({ name: i.ex.name, scheme: i.scheme, cue: i.ex.cue ?? i.pe.cue, sets: [] }));
+      const plan = items.map((i): Line => ({ name: i.ex.name, scheme: i.scheme, cue: i.ex.cue ?? i.pe.cue, note: null, sets: [] }));
       const weeks: Week[] = [];
       for (let n = 1; n <= last; n++) {
         const logged = mine.filter(w => w.week === n); // more than one if the day was repeated
@@ -78,10 +78,10 @@ export async function exportExcel(db: SQLiteDatabase, programId: string | null, 
   if (quick.length) {
     const n = width(quick.map(q => q.l));
     sheets.push({
-      name: 'Quick workouts', widths: [13, 30, ...setWidths(n)],
+      name: 'Quick workouts', widths: [13, 30, ...setWidths(n), 34],
       rows: [
-        { look: 'title', cells: [`Quick workouts · weights in ${unit}`] }, { cells: [] }, { look: 'head', cells: ['Date', 'Exercise', ...setNames(n)] },
-        ...quick.map(({ at, l }): SheetRow => ({ look: 'grid', cells: [{ date: at }, l.name, ...setCells(l, n)] })),
+        { look: 'title', cells: [`Quick workouts · weights in ${unit}`] }, { cells: [] }, { look: 'head', cells: ['Date', 'Exercise', ...setNames(n), 'Notes'] },
+        ...quick.map(({ at, l }): SheetRow => ({ look: 'grid', cells: [{ date: at }, l.name, ...setCells(l, n), l.note] })),
       ],
     });
   }

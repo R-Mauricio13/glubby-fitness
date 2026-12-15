@@ -2,13 +2,26 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-11 (Toronto)
+## Where things stand — 2026-12-14 (Toronto)
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone.
 
-### Latest session (2026-12-11, local)
+### Latest session (2026-12-14, local)
+- **Swap lists per program slot** (RJ asked; grilled, see DECISIONS 2026-12-14). The web app had a hand-picked list per slot and the import dropped it.
+  Phone database v6: `program_exercises.swaps` (JSON exercise ids), filled for the RJ Program by `fillRJSwaps` in `schema.ts` (lists in `src/data/rjProgram.ts`);
+  it also runs after an import, a restore and a sync that brought rows. `src/components/SwapSheet.tsx`: the list in a workout (`SwapSheet`) and its editor
+  (`SwapListSheet`, also behind "Swap list · N" in the builder). A library pick can join the list (switch, on by default). Quick workouts keep the library.
+- **Note for today** per exercise in a workout (`session_exercises.note`): end of the exercise page, "Last time: …" next time, the review page, Progress rows, Excel "Notes" column.
+  A swap clears it, like the sets. Social functions name their columns, so it never reaches the feed.
+- **RJ must run `supabase/migrations/0007_swaps_and_session_notes.sql`** (`docs/SUPABASE.md`); until then both stay on the phone that made them.
+- Caveat: an older app (the 0.4.0 APK) that edits a program slot or a workout exercise sends the row without these columns, which blanks them on the server for that row.
+  Update both apps before relying on sync for them.
+- Checks: tsc, eslint, web build, Playwright in Edge with RJ's real backup: lists filled (Upper 1 Lats shows Seated lat row + 9), swap from list, from the library
+  with the switch, list editor, note on review, "Last time", Progress, Excel. The v5 → v6 upgrade itself wasn't run (a browser starts fresh), only the fill it calls. Not on a phone.
+
+### Session before (2026-12-11, local)
 - RJ tried 0.3.0: the keyboard covered the box he was typing in, everywhere. **Fixed on `live` and confirmed on his phone in Expo Go; not in an APK yet**:
   `KeyboardScroll` (used by `Screen` and the workout pages) scrolls to the box; `Sheet` sits on top of the keyboard. New dependency
   `react-native-keyboard-controller`, `KeyboardProvider` in `_layout.tsx`. The browser has no on-screen keyboard, so only layout was checked there.
@@ -120,6 +133,7 @@ so what's missing is RJ's time with it on a phone.
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+0. Ask RJ to run `0007` and try swap lists and notes for today on `live` in Expo Go (does his phone's existing RJ Program get its lists after the update?).
 1. Ask RJ how the 0.4.0 APK is: photos and the header there too (so far only confirmed in Expo Go), and the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
    Also ask what else he found in 0.3.0. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing

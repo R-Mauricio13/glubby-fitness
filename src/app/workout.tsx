@@ -7,6 +7,7 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconClose } from '@/components/icons';
 import { PhotoField } from '@/components/PostPhoto';
 import { RestBar } from '@/components/RestBar';
+import { SwapListSheet, SwapSheet } from '@/components/SwapSheet';
 import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
@@ -35,7 +36,11 @@ export default function Workout() {
   const [idx, setIdx] = useState(0);
   const [foot, setFoot] = useState(0); // height of everything under the pages
   const [picking, setPicking] = useState<'add' | SessionExercise | null>(null);
-  const [swapChoice, setSwapChoice] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
+  // Swap in a program workout: the slot's list first (`swapFor`), its editor, then "just today or for good?" (`swapChoice`).
+  const [swapFor, setSwapFor] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
+  const [editList, setEditList] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
+  const [swapChoice, setSwapChoice] = useState<{ se: SessionExercise; ex: Exercise; fromList: boolean } | null>(null);
+  const [addToList, setAddToList] = useState(true);
   const [caption, setCaption] = useState('');
   const [share, setShare] = useState(true);
   const me = useMe();
@@ -87,8 +92,8 @@ export default function Workout() {
         {items.map(it => (
           <View key={`${it.se.id}:${it.ex.id}`} style={{ width }}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
-              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets}
-                onSwap={() => setPicking(it.se)}
+              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+                onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
                 onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
                 onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
@@ -117,9 +122,12 @@ export default function Workout() {
               {items.map((it, i) => {
                 const done = it.sets.filter(s => (s.reps ?? 0) > 0);
                 return (
-                  <Pressable key={it.se.id} onPress={() => go(i)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
-                    <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
-                    <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
+                  <Pressable key={it.se.id} onPress={() => go(i)} style={{ gap: 4, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
+                    <Row gap={12} style={{ justifyContent: 'space-between' }}>
+                      <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
+                      <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
+                    </Row>
+                    {it.se.note?.trim() ? <Txt k="small">{it.se.note.trim()}</Txt> : null}
                   </Pressable>
                 );
               })}
@@ -154,11 +162,27 @@ export default function Workout() {
         onPick={async ex => {
           const p = picking; setPicking(null);
           if (p === 'add') { await addSessionExercise(db, session.id, ex.id, DEFAULT_SCHEME); reload(); return; }
-          if (p && p.program_exercise_id) setSwapChoice({ se: p, ex });
+          if (p && p.program_exercise_id) { setAddToList(true); setSwapChoice({ se: p, ex, fromList: false }); }
           else if (p) { await swapSessionExercise(db, p, ex.id, false); reload(); }
         }} />
+      <SwapSheet open={!!swapFor} onClose={() => setSwapFor(null)} peId={swapFor?.se.program_exercise_id ?? null} current={swapFor?.ex ?? null}
+        onPick={ex => { const f = swapFor!; setSwapFor(null); setSwapChoice({ se: f.se, ex, fromList: true }); }}
+        onBrowse={() => { const f = swapFor!; setSwapFor(null); setPicking(f.se); }}
+        onEdit={() => { setEditList(swapFor); setSwapFor(null); }} />
+      <SwapListSheet open={!!editList} peId={editList?.se.program_exercise_id ?? null} name={editList?.ex.name ?? ''}
+        onClose={() => { setSwapFor(editList); setEditList(null); }} />
       <Sheet open={!!swapChoice} onClose={() => setSwapChoice(null)} title={`Swap to ${swapChoice?.ex.name ?? ''}`}>
-        <Btn kind="primary" title="Just today" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, false); reload(); }} />
+        {swapChoice && !swapChoice.fromList ? (
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, gap: 2 }}><Txt>Add to this spot’s swap list</Txt><Txt k="small">So it shows first next time you swap here.</Txt></View>
+            <Toggle value={addToList} onChange={setAddToList} />
+          </Row>
+        ) : null}
+        <Btn kind="primary" title="Just today" onPress={async () => {
+          const c = swapChoice!, add = !c.fromList && addToList; setSwapChoice(null);
+          await swapSessionExercise(db, c.se, c.ex.id, false, add);
+          if (add) bump(); else reload(); // the program changed too
+        }} />
         <Btn title="Make it permanent in the program" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, true); bump(); }} />
       </Sheet>
     </SafeAreaView>

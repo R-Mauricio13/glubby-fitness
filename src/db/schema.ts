@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { EXERCISE_LIBRARY, libraryId } from '@/data/exercises';
+import { RJ_DAYS } from '@/data/rjProgram';
 import { uid } from '@/lib/util';
 
 /**
@@ -105,6 +106,44 @@ export async function migrate(db: SQLiteDatabase) {
         PRAGMA user_version = 5;`);
     });
     v = 5;
+  }
+  if (v < 6) {
+    // Hand-picked swap lists per program slot, and a note per exercise in a workout. Both sync (server migration 0007).
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE program_exercises ADD COLUMN swaps TEXT;
+        ALTER TABLE session_exercises ADD COLUMN note TEXT;`);
+      await fillRJSwaps(db);
+      await db.execAsync('PRAGMA user_version = 6');
+    });
+    v = 6;
+  }
+}
+
+/**
+ * Give an imported RJ Program the swap lists it had in the web app. Only slots whose list was never set (NULL) and that
+ * still hold one of that slot's exercises; an emptied list is '[]' and stays empty. Safe to run again.
+ */
+export async function fillRJSwaps(db: SQLiteDatabase) {
+  const days = await db.getAllAsync<{ id: string; name: string }>(
+    "SELECT d.id, d.name FROM program_days d JOIN programs p ON p.id = d.program_id WHERE p.name = 'RJ Program' AND p.deleted = 0 AND d.deleted = 0");
+  if (!days.length) return;
+  const ids = new Map<string, string>();
+  for (const e of await db.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM exercises WHERE deleted = 0 ORDER BY is_custom'))
+    if (!ids.has(e.name.trim().toLowerCase())) ids.set(e.name.trim().toLowerCase(), e.id);
+  const t = Date.now();
+  for (const day of days) {
+    const plan = RJ_DAYS.find(d => d.name === day.name);
+    if (!plan) continue;
+    const pes = await db.getAllAsync<{ id: string; exercise_id: string; position: number; swaps: string | null }>(
+      'SELECT id, exercise_id, position, swaps FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', day.id);
+    for (const [i, slot] of plan.slots.entries()) {
+      const pe = pes.find(x => x.position === i) ?? pes[i];
+      const list = [...new Set([slot.ex, ...slot.opts].map(n => ids.get(n.toLowerCase())).filter((x): x is string => !!x))];
+      if (!pe || pe.swaps != null || !list.includes(pe.exercise_id)) continue;
+      const others = list.filter(x => x !== pe.exercise_id);
+      if (others.length) await db.runAsync('UPDATE program_exercises SET swaps = ?, updated_at = ? WHERE id = ?', JSON.stringify(others), t, pe.id);
+    }
   }
 }
 
