@@ -18,6 +18,9 @@ so what's missing is RJ's time with it on a phone.
 - **RJ must run `supabase/migrations/0007_swaps_and_session_notes.sql`** (`docs/SUPABASE.md`); until then both stay on the phone that made them.
 - Caveat: an older app (the 0.4.0 APK) that edits a program slot or a workout exercise sends the row without these columns, which blanks them on the server for that row.
   Update both apps before relying on sync for them.
+- RJ on his phone (Expo Go, dev mode): page changes and swapping lag a lot; he wants it very smooth. Swap list is now one query, loaded for the current page
+  before Swap is tapped; `getSessionFull` is 3 queries instead of 2 per exercise. Live server restarted with `--no-dev --minify` (APK-like JS speed) to see what's
+  left; ask him which screens still lag in that mode before guessing further.
 - Checks: tsc, eslint, web build, Playwright in Edge with RJ's real backup: lists filled (Upper 1 Lats shows Seated lat row + 9), swap from list, from the library
   with the switch, list editor, note on review, "Last time", Progress, Excel. The v5 → v6 upgrade itself wasn't run (a browser starts fresh), only the fill it calls. Not on a phone.
 
