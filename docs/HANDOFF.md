@@ -8,7 +8,11 @@ Update this at the end of every session: what changed, where things stand, what 
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
 
-### Latest session (2026-12-15, local): iPhones through the browser
+### Latest session (2026-12-15 evening, cloud): 0.5.0 APK
+- RJ asked for a new build. `live` fast-forwarded into `main` with `expo.version` 0.5.0 (swap lists, workout notes, profile link, web app fixes). RJ confirmed 0007 is run.
+- Checks: tsc, eslint, web export. **RJ must** publish the GitHub release `v0.5.0` once the build is green (Claude can't create tags or releases).
+
+### Session before (2026-12-15, local): iPhones through the browser
 - **RJ decided: iPhone users use the web app for now** (free; any native iOS route needs Apple's $99/year). DECISIONS 2026-12-15, `docs/WEB-APP.md`.
 - **Found: the web build never started on iPhones.** Safari doesn't support COEP `credentialless`, so no SharedArrayBuffer and a blank page (seen in WebKit).
 - **Built, not yet published:** the app at `https://r-mauricio13.github.io/glubby-fitness/app/` (`scripts/build-site.mjs` builds it with the profile page;
