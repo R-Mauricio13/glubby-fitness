@@ -4,7 +4,7 @@ import { getSetting, setSetting } from '@/db/repo';
 import { authMessage, getHandle, useSession } from '@/lib/auth';
 import { useApp, useData } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
-import { deleteAccount, leaveAccount, linkedUser, syncNow, unsent, useSyncStatus } from '@/lib/sync';
+import { agree, deleteAccount, isEmpty, leaveAccount, linkedUser, phoneSummary, summaryText, syncNow, unsent, useSyncStatus } from '@/lib/sync';
 import { fmtDate, fmtTime, startOfDay } from '@/lib/util';
 import { PasswordForm } from './PasswordForm';
 import { ProfileHead } from './ProfileHead';
@@ -16,7 +16,9 @@ export function AccountCard() {
   const { db, reload, bump } = useApp();
   const session = useSession();
   const sync = useSyncStatus();
-  const data = useData(async d => ({ linked: await linkedUser(d), handle: await getSetting<string | null>(d, 'handle', null), waiting: await unsent(d) }), [sync, session?.user.id]);
+  const data = useData(async d => ({
+    linked: await linkedUser(d), handle: await getSetting<string | null>(d, 'handle', null), waiting: await unsent(d), phone: await phoneSummary(d),
+  }), [sync, session?.user.id]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -40,18 +42,30 @@ export function AccountCard() {
     );
   if (session === undefined || !data) return <Card><Txt k="h3">Account</Txt></Card>;
 
-  if (!data.linked || !session || session.user.id !== data.linked)
+  if (!data.linked || !session || session.user.id !== data.linked) {
+    if (data.linked) return (
+      <Card>
+        <Txt k="h3">Account</Txt>
+        <Txt k="mute">{`You’ve been signed out${data.handle ? ` of @${data.handle}` : ''}. Sign in again to keep syncing; your workouts are still on this phone.`}</Txt>
+        <Btn kind="primary" title="Sign in" onPress={() => router.push('/account')} />
+      </Card>
+    );
+    const has = !isEmpty(data.phone);
     return (
       <Card>
         <Txt k="h3">Account</Txt>
-        <Txt k="mute">
-          {data.linked ? `You’ve been signed out${data.handle ? ` of @${data.handle}` : ''}. Sign in again to keep syncing; your workouts are still on this phone.`
-            : session ? 'You’re almost done: finish setting up your account.'
-            : 'Optional. Sign in to back up your workouts and keep them the same on every phone.'}
-        </Txt>
-        <Btn kind="primary" title={session && !data.linked ? 'Finish' : 'Sign in or create an account'} onPress={() => router.push('/account')} />
+        {session ? <Txt k="mute">{`You’re almost done: finish setting up your account.${has ? ` Your ${summaryText(data.phone)} ${agree(data.phone, 'comes', 'come')} with you.` : ''}`}</Txt>
+          : has ? <Txt k="mute">{`This phone has ${summaryText(data.phone)}, saved only here. Create an account to back ${agree(data.phone, 'it up: it comes', 'them up: they come')} with you, and nothing on this phone changes.`}</Txt>
+          : <Txt k="mute">Optional. An account backs up your workouts and keeps them the same on every phone.</Txt>}
+        {session ? <Btn kind="primary" title="Finish" onPress={() => router.push('/account')} /> : (
+          <>
+            <Btn kind="primary" title="Create an account" onPress={() => router.push('/account?mode=up')} />
+            <Btn title="Sign in" onPress={() => router.push('/account')} />
+          </>
+        )}
       </Card>
     );
+  }
 
   const waiting = data.waiting ? `${data.waiting} ${data.waiting === 1 ? 'change' : 'changes'} waiting` : '';
   const line = sync.state === 'syncing' ? 'Syncing…'

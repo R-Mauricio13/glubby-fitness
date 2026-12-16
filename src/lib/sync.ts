@@ -187,6 +187,14 @@ export const phoneSummary = async (db: SQLiteDatabase) => (await db.getFirstAsyn
      (SELECT COUNT(*) FROM sessions WHERE deleted = 0 AND finished_at IS NOT NULL) AS workouts,
      (SELECT COUNT(*) FROM weighins WHERE deleted = 0) AS weighins`))!;
 export const isEmpty = (s: AccountSummary) => !s.programs && !s.workouts && !s.weighins;
+/** "6 workouts, 1 program and 9 weigh-ins" */
+export function summaryText(s: AccountSummary) {
+  const parts = ([[s.workouts, 'workout'], [s.programs, 'program'], [s.weighins, 'weigh-in']] as const)
+    .filter(([n]) => n).map(([n, w]) => `${n} ${w}${n === 1 ? '' : 's'}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? 'nothing';
+}
+/** Pick the word that agrees with summaryText: `one` when it names a single thing ("1 program"). */
+export const agree = (s: AccountSummary, one: string, many: string) => s.programs + s.workouts + s.weighins === 1 ? one : many;
 
 export const linkedUser = async (db: SQLiteDatabase) => (await getLink(db))?.userId ?? null;
 export const pendingChanges = async (db: SQLiteDatabase) => (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sync_queue'))?.n ?? 0;

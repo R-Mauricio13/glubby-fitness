@@ -61,6 +61,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Sync queue: push local changes, pull remote, latest `updated_at` wins per row; first sign-in uploads local data (`src/lib/sync.ts`)
 - [x] Profile: account, sign out, delete account, erase all data (account and settings stay)
 - [x] Import: shows what's in the file first; RJ Program imports can be repeated without doubling anything
+- [x] Registering with data already on the phone: the app says it comes along, confirms what was backed up; "Keep both" first when both have data (2026-12-15)
+  - [ ] RJ: try it on his phone
 
 ## Phase 2 · Social
 First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, QR and weigh-in sharing come after.

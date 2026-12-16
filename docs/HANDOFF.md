@@ -8,11 +8,22 @@ Update this at the end of every session: what changed, where things stand, what 
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
 
-### Latest session (2026-12-15 evening, cloud): 0.5.0 APK
+### Latest session (2026-12-15, evening): signing up with data already on the phone
+- RJ asked whether someone who used the app without an account keeps their data when they register. **They do, and did before:** a new account
+  is empty, so `joinAccount('combine')` uploads everything. Proven with two browser "phones" against the real project (throwaway accounts, all deleted).
+- **Made the flow say so** (`AccountCard.tsx`, `account.tsx`, `summaryText`/`agree` in `sync.ts`): signed out with data, Profile says what's on the
+  phone and that it comes along, with Create an account (opens `/account?mode=up`) and Sign in; the sign-up, sign-in and username steps repeat it;
+  afterwards a "You're all set" card says what was backed up (or that it uploads once there's a connection).
+- **Fixed a data-loss trap:** signing in to an account that has data, from a phone with data not in any account, offered "Use my account's" first,
+  which deletes the phone's. Now "Keep both" is first and "Use only my account's" needs a second tap and names what it deletes.
+- Username step said "once the feed arrives": fixed.
+- **Not in the 0.5.0 APK** (built just before); it's on `live` for Expo Go, and goes into the web app when it's next published.
+
+### Session before (2026-12-15 evening, cloud): 0.5.0 APK
 - RJ asked for a new build. `live` fast-forwarded into `main` with `expo.version` 0.5.0 (swap lists, workout notes, profile link, web app fixes). RJ confirmed 0007 is run.
 - Checks: tsc, eslint, web export. **RJ must** publish the GitHub release `v0.5.0` once the build is green (Claude can't create tags or releases).
 
-### Session before (2026-12-15, local): iPhones through the browser
+### Earlier session (2026-12-15, local): iPhones through the browser
 - **RJ decided: iPhone users use the web app for now** (free; any native iOS route needs Apple's $99/year). DECISIONS 2026-12-15, `docs/WEB-APP.md`.
 - **Found: the web build never started on iPhones.** Safari doesn't support COEP `credentialless`, so no SharedArrayBuffer and a blank page (seen in WebKit).
 - **Built, not yet published:** the app at `https://r-mauricio13.github.io/glubby-fitness/app/` (`scripts/build-site.mjs` builds it with the profile page;
@@ -175,6 +186,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+000. Ask RJ to try registering on a phone that already has workouts (Expo Go on `live`): the Profile card, sign-up, the "You're all set" card.
 00. iPhone web app: is it published? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
     typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
 0. Ask RJ whether the Public profile card shows now. If not, get a screenshot of the server window: did his phone fetch a bundle?

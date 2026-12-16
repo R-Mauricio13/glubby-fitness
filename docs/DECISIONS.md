@@ -193,3 +193,8 @@ Add new decisions at the bottom of the right section with the date; never silent
   vibration, and the rest-timer alert while the app is in the background (it beeps only while open). Push would need a server: not decided.
 - **One tab at a time** (the database files can be open in only one); a second tab waits and starts when the first closes.
 - Android stays on the APK. Phase 4 (App Store) is still the plan once iPhone users stick around and $99/year is worth it.
+
+## 2026-12-15 · Registering with data on the phone (RJ asked)
+- What's on the phone always goes into a new account (it already did); the app now says so before and after, with counts.
+- When both the account and the phone have data, **Keep both** is the first choice: the phone's data isn't backed up anywhere at that point,
+  so replacing it is the only way to lose workouts. Replacing needs a second tap and names what it deletes.
