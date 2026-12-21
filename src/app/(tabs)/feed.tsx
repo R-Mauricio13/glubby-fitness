@@ -23,6 +23,7 @@ export default function Feed() {
         <Txt k="h3">Train with friends</Txt>
         <Txt k="mute">Sign in to follow people, see their workouts and post your own.</Txt>
         <Btn kind="primary" title="Sign in or create an account" onPress={() => router.push('/account')} />
+        <Btn title="Find people" onPress={() => router.push('/people')} />
       </Card>
       <Txt k="h3" style={{ marginTop: 8 }}>Your workouts</Txt>
       <History />

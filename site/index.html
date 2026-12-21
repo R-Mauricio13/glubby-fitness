@@ -37,6 +37,10 @@
   svg { width: 100%; height: auto; display: block; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 14px; }
   .brand b { color: var(--ink); }
+  input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 100%; }
+  input:focus { outline: none; border-color: var(--acc); }
+  a.person { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); text-decoration: none; }
+  a.person .av { width: 36px; height: 36px; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -99,12 +103,51 @@ function getTheApp(handle) {
     android ? null : el('p', { class: 'mute', style: 'margin:0' }, 'On iPhone it runs in Safari: tap Share, then Add to Home Screen to keep it like an app.'));
 }
 
+/** A photo, or the first letter of the username. */
+const avatar = p => el('div', { class: 'av' }, (p.handle.match(/[a-z0-9]/)?.[0] ?? '?').toUpperCase(),
+  p.avatar ? el('img', { src: `${SUPABASE_URL}/storage/v1/object/public/avatars/${p.avatar}`, alt: '' }) : null);
+
+const rpc = async (fn, args) => {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+};
+
+/** Search by username; a result opens that profile on this page. */
+function searchCard(focus) {
+  const input = el('input', { type: 'search', placeholder: 'Search by username', 'aria-label': 'Search by username',
+    autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+  const out = el('div', { class: 'lines', 'aria-live': 'polite' });
+  let timer, asked = '';
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim().toLowerCase().replace(/^@/, '');
+    if (!q) { asked = ''; out.replaceChildren(); return; }
+    // Wait for a pause in typing; drop answers to older searches.
+    timer = setTimeout(async () => {
+      asked = q;
+      try {
+        const found = await rpc('find_people', { q });
+        if (asked !== q) return;
+        out.replaceChildren(...(found.length ? found.map(p => el('a', { class: 'person', href: `?u=${encodeURIComponent(p.handle)}` },
+          avatar(p), el('div', { style: 'min-width:0' }, el('div', { class: 'label' }, `@${p.handle}`), p.private ? el('div', { class: 'small' }, 'Private account') : null)))
+          : [el('p', { class: 'mute', style: 'margin:0' }, `No username starts with “${q}”.`)]));
+      } catch {
+        if (asked === q) out.replaceChildren(el('p', { class: 'mute', style: 'margin:0' }, 'Search isn’t working right now. Try again in a moment.'));
+      }
+    }, 250);
+  });
+  if (focus) setTimeout(() => input.focus(), 0);
+  return el('div', { class: 'card' }, el('div', { class: 'label' }, 'Find someone'), input, out);
+}
+
 function render(p) {
   document.title = `@${p.handle} · Glubby Fitness`;
   const head = el('div', { class: 'card' },
     el('div', { class: 'row' },
-      el('div', { class: 'av' }, (p.handle.match(/[a-z0-9]/)?.[0] ?? '?').toUpperCase(),
-        p.avatar ? el('img', { src: `${SUPABASE_URL}/storage/v1/object/public/avatars/${p.avatar}`, alt: '' }) : null),
+      avatar(p),
       el('div', { style: 'min-width:0' }, el('h1', null, `@${p.handle}`), el('div', { class: 'small' }, 'on Glubby Fitness'))),
     p.bio ? el('div', { style: 'white-space:pre-line' }, p.bio) : null);
   const parts = [head];
@@ -143,23 +186,20 @@ function render(p) {
         d.exercises.map(x => el('div', { class: 'row between', style: 'gap:12px' }, el('span', { style: 'flex:1;min-width:0' }, nameOf(x)), el('span', { class: 'small num', style: 'text-align:right;max-width:45%' }, scheme(x.scheme))))))));
 
   if (parts.length === 1) parts.push(el('p', { class: 'mute', style: 'margin:4px 2px' }, `@${p.handle} hasn’t shared anything publicly yet. Follow them in the app to see their workouts.`));
-  parts.push(getTheApp(p.handle));
+  parts.push(getTheApp(p.handle), searchCard(false));
   app.replaceChildren(...parts);
 }
 
 function message(text, handle) {
-  app.replaceChildren(el('div', { class: 'brand' }, el('b', null, 'Glubby Fitness'), '· strength training with friends'), el('p', { class: 'mute' }, text), getTheApp(handle));
+  app.replaceChildren(el('div', { class: 'brand' }, el('b', null, 'Glubby Fitness'), '· strength training with friends'), el('p', { class: 'mute' }, text),
+    searchCard(!handle), getTheApp(handle));
 }
 
 (async () => {
   const handle = (new URLSearchParams(location.search).get('u') || '').trim().toLowerCase().replace(/^@/, '');
-  if (!/^[a-z0-9_]{3,20}$/.test(handle)) { message('Open a profile link someone shared with you to see their profile.'); return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(handle)) { message('Search for someone’s username, or open a profile link someone shared with you.'); return; }
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_profile`, {
-      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ who: handle }),
-    });
-    if (!r.ok) throw new Error(String(r.status));
-    const p = await r.json();
+    const p = await rpc('public_profile', { who: handle });
     if (p) render(p); else message(`Nobody goes by @${handle} on Glubby Fitness.`);
   } catch {
     message('This profile couldn’t load. Check your connection and try again.', handle);
