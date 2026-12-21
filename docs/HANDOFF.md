@@ -2,13 +2,24 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-15 (Toronto)
+## Where things stand — 2026-12-20 (Toronto)
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
 so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
 
-### Latest session (2026-12-15, evening): signing up with data already on the phone
+### Latest session (2026-12-20, local): web app published and tested live
+- **Published** with RJ's go-ahead: `gh-pages` at 9cd7f98 (profile page + app, built from `live` at 6d5f95b, so the sign-up flow below is in it).
+  `https://r-mauricio13.github.io/glubby-fitness/app/` answers 200; service worker, manifest and icons are served.
+- **Tested against the real site** (Playwright, iPhone 13 size): Edge passes everything (app flow, links, offline, second tab, a throwaway account with
+  sync and a photo post, two-phone sign-up; accounts deleted). WebKit (Safari's engine) passes everything except the rest beep (its Windows build has
+  no Web Audio): it starts cross-origin isolated under the service worker, imports, logs a workout, exports, loads a friend's photo, back arrow works.
+- Gotcha for these tests: Windows WebKit keeps site storage outside the Playwright profile, so leftovers from a run break the next one ("bad digest",
+  "cannot create file"). Clear the origin's storage first (`navigator.storage.getDirectory()` → remove every entry).
+- Still untested on a real iPhone. **RJ must** add `https://r-mauricio13.github.io/glubby-fitness/app/**` to Supabase → Authentication →
+  URL Configuration → Redirect URLs (Google sign-in and reset links from the web app need it).
+
+### Session before (2026-12-15, evening): signing up with data already on the phone
 - RJ asked whether someone who used the app without an account keeps their data when they register. **They do, and did before:** a new account
   is empty, so `joinAccount('combine')` uploads everything. Proven with two browser "phones" against the real project (throwaway accounts, all deleted).
 - **Made the flow say so** (`AccountCard.tsx`, `account.tsx`, `summaryText`/`agree` in `sync.ts`): signed out with data, Profile says what's on the
@@ -17,7 +28,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - **Fixed a data-loss trap:** signing in to an account that has data, from a phone with data not in any account, offered "Use my account's" first,
   which deletes the phone's. Now "Keep both" is first and "Use only my account's" needs a second tap and names what it deletes.
 - Username step said "once the feed arrives": fixed.
-- **Not in the 0.5.0 APK** (built just before); it's on `live` for Expo Go, and goes into the web app when it's next published.
+- **Not in the 0.5.0 APK** (built just before); it's on `live` for Expo Go and in the published web app.
 
 ### Session before (2026-12-15 evening, cloud): 0.5.0 APK
 - RJ asked for a new build. `live` fast-forwarded into `main` with `expo.version` 0.5.0 (swap lists, workout notes, profile link, web app fixes). RJ confirmed 0007 is run.
@@ -26,7 +37,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 ### Earlier session (2026-12-15, local): iPhones through the browser
 - **RJ decided: iPhone users use the web app for now** (free; any native iOS route needs Apple's $99/year). DECISIONS 2026-12-15, `docs/WEB-APP.md`.
 - **Found: the web build never started on iPhones.** Safari doesn't support COEP `credentialless`, so no SharedArrayBuffer and a blank page (seen in WebKit).
-- **Built, not yet published:** the app at `https://r-mauricio13.github.io/glubby-fitness/app/` (`scripts/build-site.mjs` builds it with the profile page;
+- **Built (published 2026-12-20):** the app at `https://r-mauricio13.github.io/glubby-fitness/app/` (`scripts/build-site.mjs` builds it with the profile page;
   `site/app/sw.js` adds the headers and caches the app; `boot.js` starts it once isolated, one tab at a time). The profile page's iPhone button opens it.
 - Web fixes: backup import in a browser (was "That file isn't a backup"), exports use the share sheet on phones, rest timer beeps on web (Web Audio),
   reminders card hidden on web, email links include `/glubby-fitness/app`, Add to Home Screen card on Home (iPhone Safari tab only),
@@ -37,7 +48,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
   review, Progress, weigh-in, both exports, sheet drag, offline start, second tab, update to a new version, friend's photo, profile page → app,
   back arrow, and a throwaway account (sign-up, sync, post with photo shown in the feed, deleted; checked gone). WebKit: the same except
   what its Windows build lacks (file handles: stand-in used; Web Audio). Its import takes 12 s (Edge 0.9 s): time it on a real iPhone.
-- **RJ must:** say yes to publishing (`node scripts/build-site.mjs --publish`), add `https://r-mauricio13.github.io/glubby-fitness/app/**` to
+- **RJ must:** add `https://r-mauricio13.github.io/glubby-fitness/app/**` to
   Supabase → Authentication → URL Configuration → Redirect URLs, then try it on an iPhone (list in PLAN).
 
 ### Session before (2026-12-14 to 15, local)
@@ -187,7 +198,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 
 ## Next session, start here
 000. Ask RJ to try registering on a phone that already has workouts (Expo Go on `live`): the Profile card, sign-up, the "You're all set" card.
-00. iPhone web app: is it published? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
+00. iPhone web app (published): did RJ add the Supabase redirect URL? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
     typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
 0. Ask RJ whether the Public profile card shows now. If not, get a screenshot of the server window: did his phone fetch a bundle?
    Then have him switch some things on, save, and open his link from WhatsApp and in a desktop browser.

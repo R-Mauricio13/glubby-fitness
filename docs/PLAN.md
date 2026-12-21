@@ -113,7 +113,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
       Add to Home Screen card, screens opened from links get a back arrow (also on Android)
 - [x] Faster first start: built-in library inserted in one statement (also on Android)
 - [x] Tested in Edge (real database) and WebKit (Safari's engine, with a stand-in for its missing file handles), incl. a throwaway account
-- [ ] RJ: publish (`node scripts/build-site.mjs --publish`) and add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
+- [x] Published to GitHub Pages (2026-12-20) and tested against the live site in Edge and WebKit
+- [ ] RJ: add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
 - [ ] RJ: try it on an iPhone: Add to Home Screen, a workout with the rest timer, keyboard over boxes, notch spacing, export, sign in
 - [ ] Password reset that works from the Home Screen app (`token_hash` link in the email template + `verifyOtp`)
 - [ ] Rest alerts and reminders with the app closed: needs Web Push from a server (not decided)

@@ -30,6 +30,9 @@ and comes back (the service worker downloads it in the background; the old versi
 - Playwright's **WebKit** (`npx playwright install webkit`) is Safari's engine, but its Windows build has no OPFS file handles and no Web Audio.
   To run the app in it, serve a copy whose `worker-*.js` starts with an in-memory stand-in for `createSyncAccessHandle` (data is lost on reload).
   It's also ~15× slower than Edge at messages to the database worker, so don't judge Safari's speed from it.
+  Against the live site, wrap `window.Worker` in an init script instead: read the worker's code with a synchronous XHR right away (the app
+  revokes its blob URL straight after) and start a new blob worker with the stand-in in front. Windows WebKit keeps site storage outside the
+  Playwright profile: clear the origin's storage before each run, or leftovers fail with "bad digest" / "cannot create file".
 - Needs a real iPhone: the keyboard over text boxes, safe areas (notch, home bar), Add to Home Screen, the share sheet, the beep (and the
   silent switch, which mutes it), speed.
 
