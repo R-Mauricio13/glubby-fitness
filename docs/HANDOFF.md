@@ -16,6 +16,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
   no Web Audio): it starts cross-origin isolated under the service worker, imports, logs a workout, exports, loads a friend's photo, back arrow works.
 - Gotcha for these tests: Windows WebKit keeps site storage outside the Playwright profile, so leftovers from a run break the next one ("bad digest",
   "cannot create file"). Clear the origin's storage first (`navigator.storage.getDirectory()` → remove every entry).
+- **Wide screens:** in a computer or iPad browser the app stretched across the window; now a 480-wide centred column (`APP_MAX_WIDTH`/`useAppWidth` in `ui.tsx`; sheets and the workout pager follow). Phones unchanged. Republished (sw version b9dc684e9d16).
 - Still untested on a real iPhone. **RJ must** add `https://r-mauricio13.github.io/glubby-fitness/app/**` to Supabase → Authentication →
   URL Configuration → Redirect URLs (Google sign-in and reset links from the web app need it).
 
