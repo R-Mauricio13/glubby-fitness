@@ -114,6 +114,9 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Faster first start: built-in library inserted in one statement (also on Android)
 - [x] Tested in Edge (real database) and WebKit (Safari's engine, with a stand-in for its missing file handles), incl. a throwaway account
 - [x] Published to GitHub Pages (2026-12-20) and tested against the live site in Edge and WebKit
+- [x] Wide screens (computer, iPad): the app is a 480-wide centred column
+- [x] Search people without an account: profile page and the app signed out (`0009`, run 2026-12-20)
+- [ ] Pull changes every minute or two while the app is open (offered to RJ, not decided)
 - [ ] RJ: add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
 - [ ] RJ: try it on an iPhone: Add to Home Screen, a workout with the rest timer, keyboard over boxes, notch spacing, export, sign in
 - [ ] Password reset that works from the Home Screen app (`token_hash` link in the email template + `verifyOtp`)

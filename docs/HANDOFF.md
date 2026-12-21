@@ -2,13 +2,14 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-20 (Toronto)
+## Where things stand — 2026-12-21 (Toronto)
 
 **In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
 built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
-so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is live and the profile page is on GitHub Pages.
+so what's missing is RJ's time with it on a phone. 0007, 0008 and 0009 are live. The web app for iPhones is published on GitHub Pages
+(gh-pages 28c8a1b, built from `live`); the 0.5.0 APK doesn't have this session's app changes.
 
-### Latest session (2026-12-20, local): web app published and tested live
+### Latest session (2026-12-20 to 21, local): web app published and tested live, wide screens, guest search
 - **Published** with RJ's go-ahead: `gh-pages` at 9cd7f98 (profile page + app, built from `live` at 6d5f95b, so the sign-up flow below is in it).
   `https://r-mauricio13.github.io/glubby-fitness/app/` answers 200; service worker, manifest and icons are served.
 - **Tested against the real site** (Playwright, iPhone 13 size): Edge passes everything (app flow, links, offline, second tab, a throwaway account with
@@ -20,6 +21,10 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - **Search without an account** (RJ chose: guests too, every username, private ones show name and photo only): `0009_search_signed_out.sql`
   lets `find_people` answer signed out. The app's People screen searches for guests (Feed → Find people) and a result opens `/u/<name>`;
   the profile page has a Find someone box (focused when there's no `?u=`). RJ ran 0009 (2026-12-20), page published; tested on the live site (Edge: page and app; WebKit: page).
+- RJ asked whether his phone can fall behind the web. Explained: data syncs on open, on coming back, a few seconds after a write and every
+  minute while offline; the APK's features only change when he installs a new one. Two gaps: an app left open on screen doesn't pull until
+  it's reopened or written to, and the same row edited on two devices before syncing keeps the later one. **Offered, not built:** a quiet pull
+  every minute or two while the app is open (RJ hasn't answered).
 - Still untested on a real iPhone. **RJ must** add `https://r-mauricio13.github.io/glubby-fitness/app/**` to Supabase → Authentication →
   URL Configuration → Redirect URLs (Google sign-in and reset links from the web app need it).
 
@@ -201,6 +206,8 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+0000. Ask RJ whether he wants the regular pull while the app is open (see the latest session). If yes: an interval in `watchSync` (`sync.ts`),
+      only while the app is active and signed in.
 000. Ask RJ to try registering on a phone that already has workouts (Expo Go on `live`): the Profile card, sign-up, the "You're all set" card.
 00. iPhone web app (published): did RJ add the Supabase redirect URL? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
     typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
