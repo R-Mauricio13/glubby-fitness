@@ -49,7 +49,7 @@ workout notes stay on the phone that made them.
 2. Switch on the web page once: on GitHub, the repo's **Settings → Pages → Build and deployment**: Source **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**, Save.
    After a minute or two `https://r-mauricio13.github.io/glubby-fitness/?u=<your username>` shows your page. To change the page later: `node scripts/build-site.mjs --publish`.
 
-## Update: search without an account (not run yet)
+## Update: search without an account (done 2026-12-20)
 Open **SQL Editor**, paste all of `supabase/migrations/0009_search_signed_out.sql`, and press **Run** once. Then anyone can search usernames
 (the profile page and the app signed out): they see usernames, photos and "Private account", nothing more. Until then, search needs an account.
 

@@ -19,7 +19,7 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - **Wide screens:** in a computer or iPad browser the app stretched across the window; now a 480-wide centred column (`APP_MAX_WIDTH`/`useAppWidth` in `ui.tsx`; sheets and the workout pager follow). Phones unchanged. Republished (sw version b9dc684e9d16).
 - **Search without an account** (RJ chose: guests too, every username, private ones show name and photo only): `0009_search_signed_out.sql`
   lets `find_people` answer signed out. The app's People screen searches for guests (Feed → Find people) and a result opens `/u/<name>`;
-  the profile page has a Find someone box (focused when there's no `?u=`). Tested with a stand-in server answer; **RJ must run 0009**, then publish the page.
+  the profile page has a Find someone box (focused when there's no `?u=`). RJ ran 0009 (2026-12-20), page published; tested on the live site (Edge: page and app; WebKit: page).
 - Still untested on a real iPhone. **RJ must** add `https://r-mauricio13.github.io/glubby-fitness/app/**` to Supabase → Authentication →
   URL Configuration → Redirect URLs (Google sign-in and reset links from the web app need it).
 
@@ -201,7 +201,6 @@ so what's missing is RJ's time with it on a phone. 0007 status unknown; 0008 is 
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-0000. Did RJ run `0009`? Then publish the page (`node scripts/build-site.mjs --publish`) and search signed out on the live site.
 000. Ask RJ to try registering on a phone that already has workouts (Expo Go on `live`): the Profile card, sign-up, the "You're all set" card.
 00. iPhone web app (published): did RJ add the Supabase redirect URL? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
     typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
