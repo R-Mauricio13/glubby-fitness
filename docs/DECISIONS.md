@@ -198,3 +198,12 @@ Add new decisions at the bottom of the right section with the date; never silent
 - What's on the phone always goes into a new account (it already did); the app now says so before and after, with counts.
 - When both the account and the phone have data, **Keep both** is the first choice: the phone's data isn't backed up anywhere at that point,
   so replacing it is the only way to lose workouts. Replacing needs a second tap and names what it deletes.
+
+## 2026-12-20 · Web app on wide screens (RJ asked)
+- In a computer or iPad browser the app is a **480-wide centred column** with a line each side, not stretched across the window.
+  Phones and the Android app are unchanged. Sheets and the workout pager use the same width (`useAppWidth`).
+
+## 2026-12-20 · Search people without an account (RJ)
+- **Guests can search too**: on the profile link page and in the app signed out. RJ chose **every username**, not only people with a
+  public overview: results show the username, photo and "Private account"; opening one shows the public overview as before.
+- Same function as signed in (`find_people`, `0009` grants it to `anon`): prefix match, 20 results, blocked people left out when signed in.
