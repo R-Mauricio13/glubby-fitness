@@ -2,11 +2,12 @@ import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/TopBar';
+import { APP_MAX_WIDTH } from '@/components/ui';
 import { migrate } from '@/db/schema';
 import { AppProvider, useTheme } from '@/lib/store';
 import { themeOf } from '@/theme/themes';
@@ -19,27 +20,32 @@ if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
 
 function Nav() {
   const t = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = APP_MAX_WIDTH !== undefined && width > APP_MAX_WIDTH;
   return (
-    <>
-      <StatusBar style="light" />
-      <Stack screenOptions={{
-        headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
-        contentStyle: { backgroundColor: t.bg }, headerTitleStyle: { fontWeight: '600' },
-        ...(Platform.OS === 'ios' ? null : { header: p => <TopBar {...p} /> }),
-      }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
-        <Stack.Screen name="account" options={{ title: 'Account' }} />
-        <Stack.Screen name="people" options={{ title: 'People' }} />
-        <Stack.Screen name="person/[id]" options={{ title: '' }} />
-        <Stack.Screen name="u/[handle]" options={{ title: '' }} />
-        <Stack.Screen name="post/[id]" options={{ title: 'Workout' }} />
-        <Stack.Screen name="review" options={{ title: 'Reports' }} />
-        <Stack.Screen name="auth" options={{ headerShown: false }} />
-        <Stack.Screen name="edit-home" options={{ title: 'Edit home', presentation: 'modal' }} />
-      </Stack>
-    </>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={[{ flex: 1, width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center' },
+        wide && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.line }]}>
+        <StatusBar style="light" />
+        <Stack screenOptions={{
+          headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
+          contentStyle: { backgroundColor: t.bg }, headerTitleStyle: { fontWeight: '600' },
+          ...(Platform.OS === 'ios' ? null : { header: p => <TopBar {...p} /> }),
+        }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
+          <Stack.Screen name="account" options={{ title: 'Account' }} />
+          <Stack.Screen name="people" options={{ title: 'People' }} />
+          <Stack.Screen name="person/[id]" options={{ title: '' }} />
+          <Stack.Screen name="u/[handle]" options={{ title: '' }} />
+          <Stack.Screen name="post/[id]" options={{ title: 'Workout' }} />
+          <Stack.Screen name="review" options={{ title: 'Reports' }} />
+          <Stack.Screen name="auth" options={{ headerShown: false }} />
+          <Stack.Screen name="edit-home" options={{ title: 'Edit home', presentation: 'modal' }} />
+        </Stack>
+      </View>
+    </View>
   );
 }
 

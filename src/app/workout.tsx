@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
@@ -8,7 +8,7 @@ import { IconClose } from '@/components/icons';
 import { PhotoField } from '@/components/PostPhoto';
 import { RestBar } from '@/components/RestBar';
 import { SwapListSheet, SwapSheet } from '@/components/SwapSheet';
-import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt } from '@/components/ui';
+import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt, useAppWidth } from '@/components/ui';
 import {
   addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
@@ -23,7 +23,7 @@ import { fw } from '@/lib/util';
 export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db, bump, unit, theme: t } = useApp();
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const ins = useSafeAreaInsets();
   // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
   const [rev, setRev] = useState(0);

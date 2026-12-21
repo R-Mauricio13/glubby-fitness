@@ -2,7 +2,7 @@ import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { Children, memo, use, useEffect, useState, type ReactNode } from 'react';
 import {
-  Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
+  Modal, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
@@ -16,6 +16,15 @@ import { useTheme } from '@/lib/store';
 import { alpha } from '@/theme/themes';
 
 export const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
+
+/** In a browser the app is a phone-width column, centred, so it doesn't stretch across a computer or iPad screen. */
+export const APP_MAX_WIDTH = Platform.OS === 'web' ? 480 : undefined;
+
+/** The app's width: the window's, or the column's in a wide browser window. */
+export function useAppWidth() {
+  const { width } = useWindowDimensions();
+  return APP_MAX_WIDTH ? Math.min(width, APP_MAX_WIDTH) : width;
+}
 
 /** A number that glides to `to` whenever it changes. */
 function useGlide(to: number) {
@@ -275,7 +284,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
                 height.set(h);
                 if (!ready) { y.set(h); setReady(true); }
               }}
-              style={[{ maxHeight: '86%', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
+              style={[{ maxHeight: '86%', width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
                 paddingHorizontal: 16, paddingBottom: 16 + ins.bottom }, slide]}>
               <Held open={open}>
                 <View onLayout={e => header.set(e.nativeEvent.layout.height)} style={{ paddingTop: 10, paddingBottom: title ? 10 : 12 }}>
