@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
-import { useApp, useData } from '@/lib/store';
-import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
+import { useApp, useData, useTheme } from '@/lib/store';
+import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, withoutSet, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
-import { IconNote, IconSwap } from './icons';
+import { IconClose, IconNote, IconSwap } from './icons';
 import { PlateCalc } from './PlateCalc';
 import { PlateLine } from './Plates';
 import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
@@ -14,7 +14,7 @@ const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 type Vals = Record<number, { w: string; r: string }>;
 
 /** One exercise in a workout: lasting note, warm-ups, each working set as weight × reps, then the note for today. */
-export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged }: {
+export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged }: {
   seId: string; sessionId: string; ex: Exercise; cue: string | null; scheme: Scheme; sets: SetRow[];
   /** The note for this exercise in this workout, as saved. */
   note: string | null;
@@ -25,6 +25,7 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: tod
   onLogged: (seId: string, n: number) => void;
 }) {
   const { db, unit, theme: t, bump } = useApp();
+  const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
   const slots = slotsFor(scheme);
   const lastTime = useData(d => lastTimeFor(d, ex.id, sessionId), [ex.id, sessionId]);
   const last = lastTime?.sets;
@@ -75,14 +76,24 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: tod
     if (field === 'r' && (+value > 0) !== (+(v[index]?.r ?? 0) > 0)) onLogged(seId, countLogged(next));
   };
 
-  const addSet = () => onScheme({ ...scheme, extra: (scheme.extra ?? 0) + 1 });
+  const layout = (s: Scheme) => { setScheme(s); onScheme(s); };
+  /** One more set, starting at the weight of the one before it. */
+  const addSet = () => {
+    const w = vals[slots.length - 1]?.w;
+    if (w) setVals({ ...vals, [slots.length]: { w, r: '' } });
+    layout({ ...scheme, extra: (scheme.extra ?? 0) + 1 });
+  };
   const removeSet = async (index: number) => {
-    await deleteSet(db, seId, index);
-    const next = { ...vals };
-    delete next[index];
+    const less = withoutSet(scheme, index);
+    if (!less) return;
+    // The sets after it move up one.
+    const next: Vals = {}, end = slots.length - 1;
+    for (let i = 0; i < end; i++) { const v = vals[i < index ? i : i + 1]; if (v) next[i] = v; }
     setVals(next);
+    layout(less);
     onLogged(seId, countLogged(next));
-    onScheme({ ...scheme, extra: Math.max(0, (scheme.extra ?? 0) - 1) });
+    for (let i = index; i < end; i++) await (next[i] ? write(i, slots[i].kind, next[i].w, next[i].r) : deleteSet(db, seId, i));
+    await deleteSet(db, seId, end);
   };
 
   const openCalc = (slot: SetSlot) => {
@@ -190,13 +201,15 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: tod
           <Card key={s.index} style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt k="label">{s.label}{s.target && scheme.type !== 'topback' ? ` · ${s.target}` : ''}</Txt>
-              {s.extra ? <Btn small kind="ghost" title="Remove" onPress={() => removeSet(s.index)} />
-                : <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>}
+              <Row gap={4}>
+                <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>
+                {withoutSet(scheme, s.index) ? <RemoveSet label={s.label} logged={+v.r > 0} onRemove={() => removeSet(s.index)} /> : null}
+              </Row>
             </Row>
             <Row>
-              <Stepper value={v.w} onChange={x => change(s.index, 'w', x)} step={step} unit={unit} accent />
+              <Stepper value={v.w} onChange={x => change(s.index, 'w', x)} step={step} unit={unit} accent label={`Weight, ${s.label.toLowerCase()}`} />
               <Txt k="mute">×</Txt>
-              <Stepper value={v.r} onChange={x => change(s.index, 'r', x)} step={1} unit="reps" placeholder={prev?.reps ? String(prev.reps) : '0'} />
+              <Stepper value={v.r} onChange={x => change(s.index, 'r', x)} step={1} unit="reps" label={`Reps, ${s.label.toLowerCase()}`} placeholder={prev?.reps ? String(prev.reps) : '0'} />
             </Row>
             {plates ? (
               <Row style={{ justifyContent: 'space-between' }}>
@@ -215,7 +228,7 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: tod
         onUse={applyPlates}
         all={toFill.length > 1 ? { label: toFill.length === slots.length ? `Use for all ${slots.length} sets` : `Use for the ${toFill.length} sets left`, onUse: applyPlatesToAll } : undefined} />
       <Btn title="+ Add a set" onPress={addSet} />
-      <Txt k="small" style={[NUM]}>Added sets are for today only. Sets without reps count as skipped.</Txt>
+      <Txt k="small" style={[NUM]}>Adding or removing sets changes today only. Sets without reps count as skipped.</Txt>
 
       <View style={{ gap: 6, marginTop: 4 }}>
         <Txt k="label">Note for today</Txt>
@@ -225,5 +238,18 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme, sets, note: tod
         <Txt k="small">Only for this workout. Shows next time, and stays private.</Txt>
       </View>
     </View>
+  );
+}
+
+/** The × on a set. One that's already logged asks for a second tap. */
+function RemoveSet({ label, logged, onRemove }: { label: string; logged: boolean; onRemove: () => void }) {
+  const t = useTheme();
+  const [asking, setAsking] = useState(false);
+  if (asking && logged) return <Btn small kind="danger" title="Remove?" label={`Tap again to remove ${label.toLowerCase()}`} onPress={() => { setAsking(false); onRemove(); }} />;
+  return (
+    <Pressable onPress={() => (logged ? setAsking(true) : onRemove())} accessibilityRole="button" accessibilityLabel={`Remove ${label.toLowerCase()}`} hitSlop={4}
+      style={({ pressed }) => ({ width: 40, height: 40, marginVertical: -8, marginRight: -10, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <IconClose color={t.mute} size={18} />
+    </Pressable>
   );
 }

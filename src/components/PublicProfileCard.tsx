@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { exercisesWithHistory, listPrograms } from '@/db/repo';
 import { exerciseName, profileLink, shareProfile, social, socialMessage, useSocial, type PublicProfile, type PublicSwitches } from '@/lib/social';
 import { useData, useTheme } from '@/lib/store';
-import { Btn, Card, Field, Row, Rows, Sheet, Toggle, Txt } from './ui';
+import { Btn, Card, Field, Row, Rows, Seg, Sheet, Toggle, Txt } from './ui';
 
 const HEADLINE_MAX = 80, PINS_MAX = 3, PROGRAMS_MAX = 20;
 
@@ -17,7 +17,7 @@ export function PublicProfileCard({ me, handle }: { me: string; handle: string }
       <Txt k="mute">Anyone with your link sees your username, photo and bio, and what you switch on here. No account needed.</Txt>
       <Btn kind="primary" title="Share profile link" onPress={() => shareProfile(handle, true)} />
       <Txt k="small">{profileLink(handle)}</Txt>
-      {p?.switches ? <Choices key={JSON.stringify([p.switches, p.headline, p.pins?.map(x => x.id), p.shared, p.details])} p={p} switches={p.switches} onSaved={pub.refresh} />
+      {p?.switches ? <Choices key={JSON.stringify([p.switches, p.headline, p.pins?.map(x => x.id), p.shared, p.details, p.programs_for])} p={p} switches={p.switches} onSaved={pub.refresh} />
         : <Txt k="mute">{pub.msg || (p === null ? 'This isn’t switched on yet on the server.' : 'Loading…')}</Txt>}
     </Card>
   );
@@ -34,16 +34,17 @@ function Choices({ p, switches, onSaved }: { p: PublicProfile; switches: PublicS
   const lifts = useData(d => (picking ? exercisesWithHistory(d) : Promise.resolve(null)), [picking]); // only when choosing: it reads every set
   // Before server migration 0010 there's no choosing: the switch shows the active program.
   const choosing = !!p.shared, removed = p.removed ?? [];
+  const [who, setWho] = useState(p.programs_for); // undefined before server migration 0011: anyone
   const programs = useData(listPrograms);
   const [ticked, setTicked] = useState(p.shared ?? []);
   const shown = ticked.filter(id => programs?.some(x => x.id === id)); // without the ones deleted since
   const agreed = !choosing || p.details || !on.program; // to show cues and swap lists as well
-  const changed = JSON.stringify([on, headline.trim(), pins.map(x => x.id), ticked]) !== JSON.stringify([switches, p.headline ?? '', (p.pins ?? []).map(x => x.id), p.shared ?? []]);
+  const changed = JSON.stringify([on, headline.trim(), pins.map(x => x.id), ticked, who]) !== JSON.stringify([switches, p.headline ?? '', (p.pins ?? []).map(x => x.id), p.shared ?? [], p.programs_for]);
 
   const save = async () => {
     setBusy(true); setMsg('');
     try {
-      await social('set_public_profile', { highlights: on.highlights, weighins: on.weighins, program: on.program, new_headline: headline.trim(), new_pins: pins.map(x => x.id), ...(choosing ? { new_programs: shown } : {}) });
+      await social('set_public_profile', { highlights: on.highlights, weighins: on.weighins, program: on.program, new_headline: headline.trim(), new_pins: pins.map(x => x.id), ...(choosing ? { new_programs: shown } : {}), ...(who ? { programs_to: who } : {}) });
       await onSaved();
     } catch (e) { setMsg(`Not saved. ${socialMessage(e)}`); }
     setBusy(false);
@@ -73,10 +74,17 @@ function Choices({ p, switches, onSaved }: { p: PublicProfile; switches: PublicS
           </View>
         ) : null}
         <Line title="Body weight" sub="Your weigh-in chart, with numbers. Separate from sharing it with followers" value={on.weighins} onChange={flip('weighins')} />
-        {choosing ? <Line title="Programs" sub="The ones you tick, for anyone to see and copy: days, exercises, sets, schedule, cues and swap lists. No weights or notes" value={on.program} onChange={flipPrograms} />
+        {choosing ? <Line title="Programs" sub={`The ones you tick, for ${who ? 'others' : 'anyone'} to see and copy: days, exercises, sets, schedule, cues and swap lists. No weights or notes`} value={on.program} onChange={flipPrograms} />
           : <Line title="Program" sub="Your active program’s days, exercises and sets × reps. No weights" value={on.program} onChange={flip('program')} />}
         {choosing && on.program ? (
-          <View style={{ paddingVertical: 4 }}>
+          <View style={{ paddingTop: who ? 12 : 4, paddingBottom: 4 }}>
+            {who ? (
+              <View style={{ gap: 6, paddingBottom: 6 }}>
+                <Txt k="label">Who can see and copy them</Txt>
+                <Seg value={who} onChange={setWho} options={[{ v: 'followers', label: 'Followers' }, { v: 'anyone', label: 'Anyone' }]} />
+                <Txt k="small">{who === 'followers' ? 'People who follow you, on your profile in the app.' : 'Everyone with your link, no account needed.'}</Txt>
+              </View>
+            ) : null}
             {programs?.map(x => {
               const off = removed.includes(x.id), tick = !off && ticked.includes(x.id);
               return (

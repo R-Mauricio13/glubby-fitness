@@ -57,6 +57,10 @@ Open **SQL Editor**, paste all of `supabase/migrations/0009_search_signed_out.sq
 Open **SQL Editor**, paste all of `supabase/migrations/0010_copy_programs.sql`, and press **Run** once. Then Profile → Public profile lets people
 tick which programs show, and others can copy them. Until then, profiles show the active program as before, without copying.
 
+## Update: programs for followers
+Open **SQL Editor**, paste all of `supabase/migrations/0011_programs_for_followers.sql`, and press **Run** once. Then Profile → Public profile → Programs
+asks who sees them: Followers or Anyone. Until then, shared programs show to anyone.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

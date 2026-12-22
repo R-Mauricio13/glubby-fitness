@@ -116,6 +116,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Web page: several programs, Copy opens the app
 - [x] Review: reported program text, Remove hides the program
 - [x] RJ: run `0010` (2026-12-21)
+- [x] Followers or Anyone for shared programs (`0011`, 2026-12-22)
+- [ ] RJ: run `0011`, share his program, have his friend copy it
 - [ ] RJ: copy a program between two accounts on a phone
 - [x] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes (2026-12-21)
 
@@ -131,6 +133,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Search people without an account: profile page and the app signed out (`0009`, run 2026-12-20)
 - [ ] Pull changes every minute or two while the app is open (offered to RJ, not decided)
 - [ ] RJ: add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
+- [x] Fixes from a friend's first try (2026-12-22): workout pages scroll, keyboard, sets, new exercise shown, swiping
+- [ ] Publish them (`build-site.mjs --publish`) with RJ's yes, then check on his friend's iPhone
 - [ ] RJ: try it on an iPhone: Add to Home Screen, a workout with the rest timer, keyboard over boxes, notch spacing, export, sign in
 - [ ] Password reset that works from the Home Screen app (`token_hash` link in the email template + `verifyOtp`)
 - [ ] Rest alerts and reminders with the app closed: needs Web Push from a server (not decided)

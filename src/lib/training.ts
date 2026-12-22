@@ -57,6 +57,15 @@ export function slotsFor(s: Scheme): SetSlot[] {
   return main;
 }
 
+/** The same scheme with one set fewer, or null when that one has to stay: the last one left, or half of top + backdown. */
+export function withoutSet(s: Scheme, index: number): Scheme | null {
+  const extra = s.extra ?? 0, main = mainSlots(s).length;
+  if (main + extra < 2 || (s.type === 'topback' && index < main)) return null;
+  if (index >= main || (s.type === 'straight' && extra)) return { ...s, extra: extra - 1 }; // straight sets are all alike
+  if (s.type === 'straight') return { ...s, sets: main - 1 };
+  return s.type === 'custom' ? { ...s, sets: s.sets.filter((_, i) => i !== index) } : null;
+}
+
 function mainSlots(s: Scheme): SetSlot[] {
   if (s.type === 'topback')
     return [

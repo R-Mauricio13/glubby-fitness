@@ -6,11 +6,24 @@ Update this at the end of every session: what changed, where things stand, what 
 
 **In short:** phases 1a, 1b and 2 are built. The latest APK is 0.5.0 (`main` at f70ef7f), published on GitHub as release `v.0.5.0` (note the
 extra dot in the tag) with its APK attached. `live` is ahead of it: sign-up wording, wide screens, guest search and copying programs.
-Database updates 0001–0010 are live on the real project (2026-12-21: 0007 turned out never to have run, found when 0010 failed on
+Database updates 0001–0010 are live on the real project; **0011 (programs for followers) is waiting for RJ** (2026-12-21: 0007 turned out never to have run, found when 0010 failed on
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
-### Latest session (2026-12-21, cloud): copying programs
+### Latest session (2026-12-22, cloud): a friend's first try on an iPhone (web app)
+- RJ's friend (iPhone, web app) couldn't add or remove sets, scroll, see what he typed, or copy RJ's program. **Fixed on `live`; not published, not in an APK:**
+  - **Workout pages didn't scroll at all in a browser** (published since the web app went up): `pagingEnabled` wraps each page in a box that doesn't limit
+    its height. Everything below the fold, "+ Add a set" included, was out of reach. Pages now have `flex: 1` on web.
+  - Any set can be removed (×; a logged one asks first), not only added ones; the ones after it move up (`withoutSet`). Quick taps on add all count.
+  - Keyboard in browsers: `src/lib/browserKeyboard.ts` (nothing handled it before). On Android the page no longer jumps back when the keyboard closes.
+  - Sheets: in browsers only the top bar drags them, the content scrolls by itself. The exercise picker keeps its height while you type (`tall`).
+  - A new exercise is shown right after adding it, and swiping between exercises updates the page number (browsers never reported the end of a swipe).
+  - Program builder: − and + for sets and reps.
+  - Sharing programs: **Followers or Anyone** (server `0011_programs_for_followers.sql`). RJ hadn't switched sharing on, which is why his friend saw nothing.
+- Tested in Chrome with touch and a simulated keyboard, and 0011 in PGlite. **Not tested: a real iPhone** (WebKit can't be downloaded in the cloud sandbox), Android.
+- **RJ must** run `0011`, then turn on Profile → Public profile → Programs, tick his program and save. Publish the web app with his yes.
+
+### Session before (2026-12-21, cloud): copying programs
 - Grilled, then **built on `live`** (PRD, DECISIONS 2026-12-21): Duplicate in the program builder; Copy program on profiles; a checklist of programs in
   Public profile; Report program and its review; several programs on the web page. Phone database v7 (`programs.source`), server `0010_copy_programs.sql`.
 - Code: `copyProgram` / `duplicateProgram` in `repo.ts`, `cleanScheme` in `training.ts` (keeps a stranger's scheme within limits), `Programs` in `Overview.tsx`.
@@ -217,6 +230,8 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+0. Did RJ run `0011` and share his program? Is the web app published with the 2026-12-22 fixes? Ask how it runs on his friend's iPhone: scrolling a workout
+   and the exercise list, the keyboard over the last set, adding and removing sets, copying the program.
 1. Ask RJ how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
    second account or signed out, "Make it your active program?". Fix what he finds.
 2. With his yes: build a 0.6.0 APK (`expo.version`, then `live` → `main`).

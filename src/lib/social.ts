@@ -36,6 +36,7 @@ export type FeedPage = { posts: Post[]; more: boolean; requests: number };
 
 /* ---------- profile link (0008) ---------- */
 export type PublicSwitches = { highlights: boolean; weighins: boolean; program: boolean };
+export type ProgramsFor = 'followers' | 'anyone';
 export type PublicPin = { id: string; name: string | null; series: { t: number; w: number; r: number }[] };
 /**
  * What anyone with someone's link sees, without an account (`public_profile`). Null parts are switched off. On your own
@@ -48,6 +49,7 @@ export type PublicProfile = {
   program: { name: string; days: { name: string; exercises: { id: string; name: string | null; scheme: string }[] }[] } | null;
   /** From 0010 on: every program they show, the current one first. */ programs?: SharedProgram[] | null;
   /** From 0010 on, on your own: which programs are ticked, whether cues and swap lists show, and which the admin removed. */
+  /** From 0011 on, on your own: who sees the ticked ones. */ programs_for?: ProgramsFor | null;
   shared?: string[] | null; details?: boolean | null; removed?: string[] | null;
 };
 export const profileLink = (handle: string) => `https://r-mauricio13.github.io/glubby-fitness/?u=${handle}`;

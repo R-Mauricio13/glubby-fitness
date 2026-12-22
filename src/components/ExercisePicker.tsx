@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, View } from 'react-native';
 import { ALIASES, EQUIPMENT, MUSCLES } from '@/data/exercises';
 import { createCustomExercise, findExerciseByName, listExercises, type Exercise } from '@/db/repo';
 import { PLATE_EQUIPMENT } from '@/db/schema';
@@ -34,20 +34,27 @@ export function ExercisePicker({ open, onClose, onPick, title = 'Choose an exerc
   const [eq, setEq] = useState<string>('machine');
   const list = useMemo(() => search(all ?? [], q, muscle), [all, q, muscle]);
 
+  const [busy, setBusy] = useState(false);
+  // Next time it opens clean.
+  const pick = (ex: Exercise) => { Keyboard.dismiss(); onPick(ex); setAdding(false); setQ(''); setMuscle(null); };
+
   const addCustom = async () => {
     const name = q.trim();
-    if (!name) return;
+    if (!name || busy) return;
+    setBusy(true);
     const existing = await findExerciseByName(db, name);
-    if (existing) { onPick(existing); return; }
-    const id = await createCustomExercise(db, name, m2, eq, PLATE_EQUIPMENT.has(eq));
-    bump();
-    const ex = (await listExercises(db)).find(e => e.id === id);
-    if (ex) onPick(ex);
-    setAdding(false); setQ('');
+    let ex: Exercise | null | undefined = existing;
+    if (!ex) {
+      const id = await createCustomExercise(db, name, m2, eq, PLATE_EQUIPMENT.has(eq));
+      bump();
+      ex = (await listExercises(db)).find(e => e.id === id);
+    }
+    if (ex) pick(ex);
+    setBusy(false);
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <Sheet open={open} onClose={onClose} title={title} tall>
       <Field value={q} onChangeText={setQ} placeholder="Search or name a new exercise" autoCorrect={false} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         <Chip title="All" on={!muscle} onPress={() => setMuscle(null)} />
@@ -61,12 +68,12 @@ export function ExercisePicker({ open, onClose, onPick, title = 'Choose an exerc
             <Row style={{ flexWrap: 'wrap' }}>{MUSCLES.map(m => <Chip key={m} title={m} on={m2 === m} onPress={() => setM2(m)} />)}</Row>
             <Txt k="small">Equipment</Txt>
             <Row style={{ flexWrap: 'wrap' }}>{EQUIPMENT.map(x => <Chip key={x} title={x} on={eq === x} onPress={() => setEq(x)} />)}</Row>
-            <Btn kind="primary" title="Add and use it" onPress={addCustom} />
+            <Btn kind="primary" title="Add and use it" disabled={busy} onPress={addCustom} />
           </View>
-        ) : <Btn title={`+ Add “${q.trim()}” as a custom exercise`} onPress={() => setAdding(true)} />
+        ) : <Btn title={`+ Add “${q.trim()}” as a custom exercise`} onPress={() => { Keyboard.dismiss(); setAdding(true); }} />
       ) : null}
       <Rows>{list.slice(0, SHOWN).map(item => (
-        <Pressable key={item.id} onPress={() => onPick(item)} accessibilityRole="button"
+        <Pressable key={item.id} onPress={() => pick(item)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 2, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
           <Txt>{item.name}</Txt>
           <Txt k="small">{item.muscle} · {item.equipment}{item.is_custom ? ' · custom' : ''}</Txt>

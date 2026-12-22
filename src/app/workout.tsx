@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
@@ -44,6 +44,18 @@ export default function Workout() {
   const [caption, setCaption] = useState('');
   const [share, setShare] = useState(true);
   const me = useMe();
+  // Show an exercise that was just added. A browser keeps the page you were on in view instead, so it seemed nothing happened.
+  const [added, setAdded] = useState<string | null>(null);
+  const addedAt = added ? data?.items.findIndex(x => x.se.id === added) ?? -1 : -1;
+  useEffect(() => {
+    if (addedAt < 0) return;
+    // Not at once: the browser only jumps back to its page when it next draws.
+    const f = setTimeout(() => { pager.current?.scrollTo({ x: addedAt * width, animated: false }); setIdx(addedAt); setAdded(null); }, 80);
+    return () => clearTimeout(f);
+  }, [addedAt, width]);
+  // In a browser each page sits in an extra box that doesn't hold it to the pager's height; without `flex` it couldn't scroll.
+  const page = Platform.OS === 'web' ? { width, flex: 1 } : { width };
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
   const { session, items } = data;
@@ -55,6 +67,10 @@ export default function Workout() {
     pager.current?.scrollTo({ x: j * width, animated: true });
     setIdx(j);
     if (j === pages - 1) reload(); // the review page lists what was logged
+  };
+  const swiped = (x: number) => {
+    const j = Math.round(x / width);
+    if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
   };
   const isLogged = (it: (typeof items)[number]) => (loggedNow[`${it.se.id}:${it.ex.id}`] ?? it.sets.filter(s => (s.reps ?? 0) > 0).length) > 0;
   const logged = items.filter(isLogged);
@@ -88,29 +104,32 @@ export default function Workout() {
       </Row>
 
       <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        onMomentumScrollEnd={e => {
-          const j = Math.round(e.nativeEvent.contentOffset.x / width);
-          if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
-        }} style={{ flex: 1 }}>
+        onMomentumScrollEnd={e => swiped(e.nativeEvent.contentOffset.x)}
+        // Browsers don't say when a swipe has ended.
+        scrollEventThrottle={16} onScroll={Platform.OS === 'web' ? e => {
+          const x = e.nativeEvent.contentOffset.x;
+          clearTimeout(settle.current);
+          settle.current = setTimeout(() => swiped(x), 150);
+        } : undefined} style={{ flex: 1 }}>
         {items.map(it => (
-          <View key={`${it.se.id}:${it.ex.id}`} style={{ width }}>
+          <View key={`${it.se.id}:${it.ex.id}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
               <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
-                onScheme={async s => { await updateSessionScheme(db, it.se.id, s); reload(); }}
+                onScheme={s => { void updateSessionScheme(db, it.se.id, s); }}
                 onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
             </KeyboardScroll>
           </View>
         ))}
         {quick ? (
-          <ScrollView style={{ width }} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
+          <ScrollView style={page} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
             <Txt k="h2">Add an exercise</Txt>
             <Txt k="mute">Pick from the library or add your own. It goes before this page.</Txt>
             <Btn kind="primary" title="+ Add exercise" onPress={() => setPicking('add')} />
           </ScrollView>
         ) : null}
-        <View style={{ width }}>
+        <View style={page}>
           <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, gap: 12 }}>
             <Txt k="h2">{logged.length} of {items.length} logged</Txt>
             <Card style={{ flexDirection: 'row' }}>
@@ -164,7 +183,7 @@ export default function Workout() {
       <ExercisePicker open={picking != null} onClose={() => setPicking(null)} title={picking === 'add' ? 'Add an exercise' : 'Swap for…'}
         onPick={async ex => {
           const p = picking; setPicking(null);
-          if (p === 'add') { await addSessionExercise(db, session.id, ex.id, DEFAULT_SCHEME); reload(); return; }
+          if (p === 'add') { setAdded(await addSessionExercise(db, session.id, ex.id, DEFAULT_SCHEME)); reload(); return; }
           if (p && p.program_exercise_id) { setAddToList(true); setSwapChoice({ se: p, ex, fromList: false }); }
           else if (p) { await swapSessionExercise(db, p, ex.id, false); reload(); }
         }} />

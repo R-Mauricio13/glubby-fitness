@@ -5,13 +5,14 @@ import {
   Modal, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture, type NativeGesture, type PanGesture } from 'react-native-gesture-handler';
 import { KeyboardAvoidingView, KeyboardAwareScrollView, type KeyboardAwareScrollViewProps } from 'react-native-keyboard-controller';
 import Animated, {
   cancelAnimation, Easing, interpolate, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { pageHeight, useBrowserKeyboard } from '@/lib/browserKeyboard';
 import { useTheme } from '@/lib/store';
 import { alpha } from '@/theme/themes';
 
@@ -36,10 +37,13 @@ function useGlide(to: number) {
 /**
  * ScrollView that keeps the box you're typing in above the keyboard, with room for the button under it. Android draws the
  * app behind the keyboard, so every screen with a text box needs this or `Sheet`. `below`: height of what sits under it
- * on the screen (tab bar, buttons), which the keyboard covers anyway.
+ * on the screen (tab bar, buttons), which the keyboard covers anyway. The page stays where it is when the keyboard closes
+ * (the library would scroll back to where you were before typing, away from what you typed).
  */
-export function KeyboardScroll({ below = 0, ...props }: Omit<KeyboardAwareScrollViewProps, 'extraKeyboardSpace'> & { below?: number }) {
-  return <KeyboardAwareScrollView bottomOffset={84} extraKeyboardSpace={-below} keyboardShouldPersistTaps="handled" {...props} />;
+export function KeyboardScroll({ below = 0, style, ...props }: Omit<KeyboardAwareScrollViewProps, 'extraKeyboardSpace'> & { below?: number }) {
+  const kb = useBrowserKeyboard();
+  return <KeyboardAwareScrollView bottomOffset={84} extraKeyboardSpace={-below} disableScrollOnKeyboardHide keyboardShouldPersistTaps="handled"
+    style={kb ? [style, { marginBottom: Math.max(0, kb - below) }] : style} {...props} />;
 }
 
 export function Screen({ children, scroll = true, pad = true, onRefresh }: {
@@ -179,16 +183,16 @@ export function Seg<T extends string>({ options, value, onChange }: { options: {
 }
 
 /** Number box with − / + buttons, used for weight and reps. */
-export function Stepper({ value, onChange, step, placeholder, unit, accent }: {
-  value: string; onChange: (v: string) => void; step: number; placeholder?: string; unit?: string; accent?: boolean;
+export function Stepper({ value, onChange, step, min = 0, label, placeholder, unit, accent }: {
+  value: string; onChange: (v: string) => void; step: number; /** Where − stops. */ min?: number; /** Read aloud. */ label?: string; placeholder?: string; unit?: string; accent?: boolean;
 }) {
   const t = useTheme();
   const bump = (d: number) => {
     const cur = value === '' ? (placeholder && !Number.isNaN(+placeholder) ? +placeholder - d * step : 0) : +value;
-    onChange(String(Math.max(0, Math.round((cur + d * step) * 100) / 100)));
+    onChange(String(Math.max(min, Math.round((cur + d * step) * 100) / 100)));
   };
   const btn = (d: number, s: string) => (
-    <Pressable onPress={() => bump(d)} accessibilityLabel={d > 0 ? 'Increase' : 'Decrease'}
+    <Pressable onPress={() => bump(d)} accessibilityRole="button" accessibilityLabel={`${d > 0 ? 'Increase' : 'Decrease'}${label ? ` ${label}` : ''}`}
       style={({ pressed }) => ({ width: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.s2 : 'transparent' })}>
       <Text style={{ color: t.mute, fontSize: 22 }}>{s}</Text>
     </Pressable>
@@ -198,7 +202,7 @@ export function Stepper({ value, onChange, step, placeholder, unit, accent }: {
       {btn(-1, '−')}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <TextInput value={value} onChangeText={s => onChange(s.replace(',', '.').replace(/[^\d.]/g, ''))}
-          keyboardType="decimal-pad" placeholder={placeholder ?? '0'} placeholderTextColor={t.dim} selectTextOnFocus
+          keyboardType="decimal-pad" accessibilityLabel={label} placeholder={placeholder ?? '0'} placeholderTextColor={t.dim} selectTextOnFocus
           style={[{ color: accent ? t.acc : t.ink, fontSize: 24, fontWeight: '700', textAlign: 'center', width: '100%', minWidth: 0, padding: 0 }, NUM]} />
         {unit ? <Text style={{ color: t.dim, fontSize: 11 }}>{unit}</Text> : null}
       </View>
@@ -207,19 +211,31 @@ export function Stepper({ value, onChange, step, placeholder, unit, accent }: {
   );
 }
 
+/** The sheet's drag, or its content's scrolling, around `children`; just them without either. */
+function Gesture({ pan, scroll, children }: { pan?: PanGesture | false; scroll?: NativeGesture | false; children: ReactNode }) {
+  if (pan) return <GestureDetector gesture={pan}>{children}</GestureDetector>;
+  return scroll ? <GestureDetector gesture={scroll}>{children}</GestureDetector> : children;
+}
+
 /** Keeps showing what it last had while the sheet slides away: callers usually clear the content as they close it. */
 const Held = memo(function Held({ children }: { open: boolean; children: ReactNode }) { return <>{children}</>; }, (_, next) => !next.open);
 
+const WEB = Platform.OS === 'web';
 const HIDDEN = 9999; // far enough down to be off any screen until the sheet has been measured
 
 /**
  * Bottom sheet built on Modal; content scrolls when long. Slides up, follows the finger, and can be dragged or flicked
  * off the screen from anywhere on it: a drag that starts in scrolled content first scrolls to the top, then moves the
  * sheet. The drag and the slide run on the UI thread, so a busy app can't make them stutter.
+ * In a browser only the top bar drags it: on iPhones a gesture around the content kept it from scrolling.
+ * `tall`: always full height, for a list that changes as you type (else the box you type in moves with it).
  */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, tall, children }: { open: boolean; onClose: () => void; title?: string; tall?: boolean; children: ReactNode }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
+  useWindowDimensions(); // measure again when the window changes
+  const room = Math.max(0, useBrowserKeyboard() - ins.bottom); // the browser's keyboard, less the room for the home bar
+  const max = WEB ? Math.round((pageHeight() - room) * 0.86) : '86%';
   const [mounted, setMounted] = useState(open); // stays true until the closing slide ends
   const [ready, setReady] = useState(false); // measured, so it can slide in
   const y = useSharedValue(HIDDEN); // how far down the sheet is; 0 = fully open
@@ -242,7 +258,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const onScroll = useAnimatedScrollHandler(e => { scrolled.set(e.contentOffset.y); });
   const scrolling = useNativeGesture();
   const pan = usePanGesture({
-    activeOffsetY: [-8, 8], failOffsetX: [-16, 16], simultaneousWith: scrolling,
+    activeOffsetY: [-8, 8], failOffsetX: [-16, 16], simultaneousWith: WEB ? undefined : scrolling,
     onBegin: e => { inHeader.set(e.y < header.get()); from.set(-1); },
     onUpdate: e => {
       if (from.get() < 0) {
@@ -272,32 +288,34 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
+      <GestureHandlerRootView style={{ flex: 1, paddingBottom: room }}>
         {/* Lifts the sheet onto the keyboard; its content shrinks and scrolls to the focused box. The room for the navigation bar goes behind the keyboard. */}
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={-ins.bottom} style={{ flex: 1 }}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000a' }, dim]} />
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-          <GestureDetector gesture={pan}>
+          <Gesture pan={!WEB && pan}>
             <Animated.View
               onLayout={e => {
                 const h = e.nativeEvent.layout.height;
                 height.set(h);
                 if (!ready) { y.set(h); setReady(true); }
               }}
-              style={[{ maxHeight: '86%', width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
+              style={[{ maxHeight: max, height: tall ? max : undefined, width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center', backgroundColor: t.s1, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: t.line,
                 paddingHorizontal: 16, paddingBottom: 16 + ins.bottom }, slide]}>
               <Held open={open}>
-                <View onLayout={e => header.set(e.nativeEvent.layout.height)} style={{ paddingTop: 10, paddingBottom: title ? 10 : 12 }}>
-                  <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.line }} />
-                  {title ? <Txt k="h3" style={{ marginTop: 12 }}>{title}</Txt> : null}
-                </View>
-                <GestureDetector gesture={scrolling}>
+                <Gesture pan={WEB && pan}>
+                  <View onLayout={e => header.set(e.nativeEvent.layout.height)} style={{ paddingTop: 10, paddingBottom: title ? 10 : 12 }}>
+                    <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.line }} />
+                    {title ? <Txt k="h3" style={{ marginTop: 12 }}>{title}</Txt> : null}
+                  </View>
+                </Gesture>
+                <Gesture scroll={!WEB && scrolling}>
                   <Animated.ScrollView ref={list} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never"
-                    keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>{children}</Animated.ScrollView>
-                </GestureDetector>
+                    keyboardShouldPersistTaps="handled" keyboardDismissMode={tall && !WEB ? 'on-drag' : 'none'} contentContainerStyle={{ gap: 10 }}>{children}</Animated.ScrollView>
+                </Gesture>
               </Held>
             </Animated.View>
-          </GestureDetector>
+          </Gesture>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>

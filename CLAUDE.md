@@ -28,6 +28,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards (`post/[id].tsx` shows one in full, with `Comments.tsx`); `activity.ts` the Feed dot; `review.tsx` reports, admin only. `src/lib/photos.ts` profile photos (Supabase Storage), `postPhotos.ts` + `components/PostPhoto.tsx` the photo on a post (upload queue, private bucket).
 - Copying programs: `copyProgram` / `duplicateProgram` in `repo.ts`, shown by `Overview.tsx`, chosen in `PublicProfileCard.tsx` (server `0010`). Run anything that comes from
   another person's phone through limits before saving it (`cleanScheme`).
+- Browser differences: `src/lib/browserKeyboard.ts` (keyboard), no `onMomentumScrollEnd`, and pages of a `pagingEnabled` ScrollView need `flex: 1` or they can't scroll.
+  Test scrolling with real touch events (CDP `Input.dispatchTouchEvent`): Playwright's own scrolling also works on pages a finger can't move.
 - For on/off states use `aria-checked`, `aria-expanded` and so on: the web build ignores `accessibilityState`.
 - `src/components/Lifts.tsx` (lift chart and list) and `WeighTrend` in `HomeCards.tsx` serve both your own data and a friend's: reuse them.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.

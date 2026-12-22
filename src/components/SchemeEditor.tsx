@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { DEFAULT_SCHEME, SUGGESTED_WARMUPS, warmupsOf, type Scheme } from '@/lib/training';
-import { Btn, Field, Row, Seg, Sheet, Txt } from './ui';
+import { Btn, Field, Row, Seg, Sheet, Stepper, Txt } from './ui';
 
 type WarmRow = { pct: string; reps: string };
 
@@ -43,11 +43,13 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
       ) : type === 'straight' ? (
         <View style={{ gap: 6 }}>
           <Txt k="mute">Same target for every set, like 3 × 10. Add a range if you like, like 8 to 12.</Txt>
+          {/* − and + so nobody needs the keyboard to add or remove a set. */}
           <Row>
-            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Sets</Txt><Field value={sets} onChangeText={setSets} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Reps</Txt><Field value={reps} onChangeText={setReps} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Up to</Txt><Field value={upTo} onChangeText={setUpTo} keyboardType="number-pad" placeholder="optional" /></View>
+            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Sets</Txt><Row><Stepper value={sets} onChange={setSets} step={1} min={1} label="sets" /></Row></View>
+            <View style={{ flex: 1, gap: 4 }}><Txt k="label">Reps</Txt><Row><Stepper value={reps} onChange={setReps} step={1} min={1} label="reps" /></Row></View>
           </Row>
+          <Txt k="label">Up to (optional)</Txt>
+          <Field value={upTo} onChangeText={setUpTo} keyboardType="number-pad" placeholder="e.g. 12" />
         </View>
       ) : (
         <View style={{ gap: 6 }}>

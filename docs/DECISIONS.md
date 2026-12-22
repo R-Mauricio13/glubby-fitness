@@ -223,3 +223,9 @@ Add new decisions at the bottom of the right section with the date; never silent
 - With no active program, a copy becomes active without asking, like a new program does.
 - **The web page shows programs, but copying happens in the app**, because programs live in the phone's database.
 - Duplicating your own program uses the same code. Telling the owner about copies is on the later list: it needs more server work.
+
+## 2026-12-22 · Programs for followers, sets, iPhone fixes (RJ)
+- **Sharing programs is for Followers or Anyone**, the owner's choice; RJ expected a friend to be able to copy. Still off until switched on. New sharers start
+  at Followers; whoever already shared stays at Anyone.
+- **Any set can be removed during a workout**, not only added ones. It changes today, never the program.
+- **In browsers, sheets drag only by their top bar.** A gesture around scrolling content is a risk on Safari that can't be tested here.
