@@ -97,7 +97,10 @@ to the feed.
 | Note for today | Each exercise in a workout has its own note ("last rep to failure"), separate from the lasting machine note. Typed at the end of the exercise page; shown on the review page, next time under the same exercise ("Last time: …"), in Progress under that workout's set, and in the Excel export. Private: never on posts |
 | Quick workout | "Start new workout" on Train (a small button when there's a program): add exercises from the library or custom list as you go, then finish and post |
 | One at a time | Starting another workout while one is in progress asks first: resume it, finish it (saved, not posted) or discard it |
-| Programs are personal | Each user's program is theirs; copying a friend's program is on the later list |
+| Programs are personal | A copy belongs to whoever made it: they edit it freely, and later changes by the owner don't reach it |
+| Copy a program | Designed 2026-12-21, not built. **Copy program** on every program shown on a profile, for anyone who can see it, signed in or not. Copies days, exercises, set schemes, schedule and weeks, swap lists and cues; never weights, machine notes or program notes. A custom exercise reuses the copier's exercise of the same name, otherwise it joins their library. Then the copy opens and asks whether to make it current. It says "From @username", only to the copier |
+| Sharing programs | Designed 2026-12-21, not built. Profile → Public profile: under the Programs switch, a checklist of which programs show. Only ticked ones do: making another program current shows nothing by itself. On a profile the current program is open and the others are folded to name and day count. The web page shows the same, and its Copy button opens the app (Android app, web app elsewhere). A profile report covers the shared programs' text; removing hides that program from the profile, not from the owner's phone |
+| Duplicate | Designed 2026-12-21, not built. "Duplicate" in the program builder copies one of your own programs |
 
 **Units:** each user picks lb or kg at signup (defaulting from the phone's region) and can change it in settings;
 plate sets follow the unit (lb: 45, 35, 25, 10, 5, 2.5; kg: 25, 20, 15, 10, 5, 2.5, 1.25).
@@ -138,7 +141,7 @@ Glubby Fitness ships in four phases; the core app goes to a friends beta before 
 | 3 · Watch app (v1.1) | Wear OS companion: current exercise, weight/reps/submit, rest timer on the wrist | |
 | 4 · Play Store + iOS | Google Play listing, iOS app from Expo, Apple Watch | |
 
-**Later list** (not scheduled): copy a friend's program, Health Connect sync (smart-scale weight in, workouts out),
+**Later list** (not scheduled): telling someone their program was copied, Health Connect sync (smart-scale weight in, workouts out),
 PR badges on posts, body measurements and progress photos, weekly volume by muscle, muscle heatmap.
 
 ## Open questions

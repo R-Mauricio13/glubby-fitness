@@ -207,3 +207,17 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **Guests can search too**: on the profile link page and in the app signed out. RJ chose **every username**, not only people with a
   public overview: results show the username, photo and "Private account"; opening one shows the public overview as before.
 - Same function as signed in (`find_people`, `0009` grants it to `anon`): prefix match, 20 results, blocked people left out when signed in.
+
+## 2026-12-21 · Copying a program (grilling session)
+- **Anyone who can see a program can copy it**, signed in or not. No separate "allow copying" switch: what shows could be retyped anyway.
+- **The owner ticks which programs show** (RJ chose any program over only the current one), in Public profile under the existing switch.
+  This replaces "the active one only" (2026-12-14).
+- **Only ticked programs show**, so making another program current never publishes it.
+- **Schedule, weeks, swap lists and cues come along.** Weights, machine notes and program notes don't.
+- **People who already have the switch on** keep their current program showing, but cues and swap lists stay hidden until they save the
+  updated card: they agreed to names and sets, not to cues.
+- **Custom exercises**: matched by name with the copier's library, otherwise added.
+- **A copy is independent.** It opens and asks before becoming current. "From @username" shows only to the copier.
+- **Profile reports cover shared programs' text.** Removing hides the program from the profile; the owner keeps it on their phone.
+- **The web page shows programs, but copying happens in the app**, because programs live in the phone's database.
+- Duplicating your own program uses the same code. Telling the owner about copies is on the later list: it needs more server work.

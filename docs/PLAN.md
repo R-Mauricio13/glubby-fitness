@@ -106,6 +106,15 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Opt-in weigh-in sharing (part of `0004`)
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 
+## Copy a program (design: PRD + DECISIONS 2026-12-21)
+- [ ] Phone: copy code in `repo.ts` (new ids, custom exercises matched by name, swap lists mapped) and Duplicate in the program builder
+- [ ] Server `0010`: which programs are shared, shared programs with schedule, weeks, swaps and cues in `public_profile`, reports and removal
+- [ ] Public profile card: checklist under the Programs switch, and a line saying cues and swap lists are included
+- [ ] Profiles: current program open, others folded, Copy program, then "Make it current?"; "From @username" on the copy
+- [ ] Web page: several programs, Copy opens the app
+- [ ] Review: reported program text, Remove hides the program
+- [ ] RJ: run `0010`, copy a program between two accounts on a phone
+
 ## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
 - [x] Runs in Safari: service worker for cross-origin isolation (COEP require-corp), offline cache, one tab at a time
 - [x] Served from GitHub Pages at `app/`, built with the profile page (`scripts/build-site.mjs`)
@@ -131,5 +140,5 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] iOS build (App Store, $99/year), Apple Watch later. Until then: the web app
 
 ## Later list
-Copy a friend's program · Health Connect · PR badges on posts · body measurements and progress photos ·
+Tell someone their program was copied · Health Connect · PR badges on posts · body measurements and progress photos ·
 weekly volume by muscle · muscle heatmap
