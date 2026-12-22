@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Glubby" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <link rel="manifest" href="/glubby-fitness/app/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/glubby-fitness/app/apple-touch-icon.png" />
+    <style>html,body{background:#0b0c0e;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}</style>
+    <title>Glubby Fitness</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="/glubby-fitness/app/favicon.ico"/></head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  
+<script>
+// Inlined into the web app's index.html by scripts/build-site.mjs, in place of the app's own <script> tags.
+// The app starts only once sw.js has made the page cross-origin isolated (the phone database needs it).
+(function () {
+  var base = '/glubby-fitness/app/';
+  var scripts = ["/glubby-fitness/app/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js","/glubby-fitness/app/_expo/static/js/web/__common-68c3faa49f26bffbf7096009d4cb49d5.js","/glubby-fitness/app/_expo/static/js/web/entry-43f14ccca88a70dffb14d931367df774.js"];
+  var sw = navigator.serviceWorker;
+  var FLAG = 'glubby-reloaded';
+
+  function say(title, text) {
+    var root = document.getElementById('root');
+    root.innerHTML = '';
+    var box = document.createElement('div');
+    box.style.cssText = 'margin:auto;max-width:320px;padding:24px;text-align:center;font:16px/1.4 -apple-system,system-ui,sans-serif;color:#e8eaed';
+    var h = document.createElement('div');
+    h.style.cssText = 'font-size:20px;font-weight:600;margin-bottom:8px';
+    h.textContent = title;
+    var p = document.createElement('div');
+    p.style.color = '#9aa0a6';
+    p.textContent = text;
+    box.appendChild(h); box.appendChild(p); root.appendChild(box);
+  }
+  // One tab at a time: the database's files can be open in only one. A second tab waits, and starts once the first closes.
+  function start() {
+    sessionStorage.removeItem(FLAG);
+    if (!navigator.locks) { load(); return; }
+    navigator.locks.request('glubby-app', { ifAvailable: true }, function (lock) {
+      if (lock) { load(); return new Promise(function () {}); } // held until this tab closes
+      say('Glubby Fitness is open in another tab', 'Close it and the app starts here.');
+      navigator.locks.request('glubby-app', function () { location.reload(); });
+    });
+  }
+  function load() {
+    scripts.forEach(function (src) {
+      var s = document.createElement('script');
+      s.src = src; s.async = false;
+      document.body.appendChild(s);
+    });
+  }
+
+  if (sw) {
+    // A new version took over: switch to it once the app is out of sight, never in the middle of a tap.
+    var hadOne = !!sw.controller;
+    sw.addEventListener('controllerchange', function () {
+      if (!hadOne) return;
+      var go = function () { if (document.visibilityState === 'hidden') location.reload(); };
+      if (document.visibilityState === 'hidden') location.reload();
+      else document.addEventListener('visibilitychange', go);
+    });
+  }
+
+  if (self.crossOriginIsolated) {
+    start();
+    if (sw) sw.register(base + 'sw.js', { scope: base }).catch(function () {});
+    return;
+  }
+  if (!sw) {
+    say('This browser can’t run Glubby Fitness', 'Open this page in Safari or Chrome. Private browsing doesn’t work either.');
+    return;
+  }
+  // First visit: install the service worker, then load again through it.
+  sw.register(base + 'sw.js', { scope: base })
+    .then(function () { return sw.ready; })
+    .then(function () {
+      if (sessionStorage.getItem(FLAG)) {
+        say('Glubby Fitness couldn’t start', 'Close this tab and open the link again. If that doesn’t help, update your browser.');
+        return;
+      }
+      sessionStorage.setItem(FLAG, '1');
+      location.reload();
+    }, function () {
+      say('Glubby Fitness couldn’t start', 'This browser blocked what the app needs to save your data. Private browsing doesn’t work: open it in a normal tab.');
+    });
+})();
+</script>
+</body>
+</html>
