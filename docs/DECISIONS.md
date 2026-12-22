@@ -218,6 +218,8 @@ Add new decisions at the bottom of the right section with the date; never silent
   updated card: they agreed to names and sets, not to cues.
 - **Custom exercises**: matched by name with the copier's library, otherwise added.
 - **A copy is independent.** It opens and asks before becoming current. "From @username" shows only to the copier.
-- **Profile reports cover shared programs' text.** Removing hides the program from the profile; the owner keeps it on their phone.
+- **Each shared program can be reported** by itself (planned as part of the profile report; built separately so removing one program doesn't
+  take the photo, bio and other programs with it). Removing hides it from the profile for good; the owner keeps it on their phone.
+- With no active program, a copy becomes active without asking, like a new program does.
 - **The web page shows programs, but copying happens in the app**, because programs live in the phone's database.
 - Duplicating your own program uses the same code. Telling the owner about copies is on the later list: it needs more server work.

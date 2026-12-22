@@ -101,7 +101,7 @@ export default function Train() {
             <Txt k="h3">{p.name}</Txt>
             <Txt k="small">{p.active ? 'Active' : ''}</Txt>
           </Row>
-          <Txt k="dim">{p.schedule === 'rotation' ? 'Rotation' : 'Fixed weekdays'} · {p.weeks}-week blocks</Txt>
+          <Txt k="dim">{p.schedule === 'rotation' ? 'Rotation' : 'Fixed weekdays'} · {p.weeks}-week blocks{p.source ? ` · from ${p.source}` : ''}</Txt>
         </Card>
       ))}
       {!programs.length ? <Txt k="mute">No programs yet. Create one, or import your RJ Program backup from Profile.</Txt> : null}

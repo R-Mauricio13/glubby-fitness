@@ -107,13 +107,14 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] Notifications for follow requests, kudos and comments (needs push: not decided, not possible in Expo Go)
 
 ## Copy a program (design: PRD + DECISIONS 2026-12-21)
-- [ ] Phone: copy code in `repo.ts` (new ids, custom exercises matched by name, swap lists mapped) and Duplicate in the program builder
-- [ ] Server `0010`: which programs are shared, shared programs with schedule, weeks, swaps and cues in `public_profile`, reports and removal
-- [ ] Public profile card: checklist under the Programs switch, and a line saying cues and swap lists are included
-- [ ] Profiles: current program open, others folded, Copy program, then "Make it current?"; "From @username" on the copy
-- [ ] Web page: several programs, Copy opens the app
-- [ ] Review: reported program text, Remove hides the program
+- [x] Phone: copy code in `repo.ts` (new ids, custom exercises matched by name, swap lists mapped) and Duplicate in the program builder
+- [x] Server `0010`: which programs are shared, shared programs with schedule, weeks, swaps and cues in `public_profile`, reports and removal
+- [x] Public profile card: checklist under the Programs switch, and a line saying cues and swap lists are included
+- [x] Profiles: current program open, others folded, Copy program, then "Make it current?"; "From @username" on the copy
+- [x] Web page: several programs, Copy opens the app
+- [x] Review: reported program text, Remove hides the program
 - [ ] RJ: run `0010`, copy a program between two accounts on a phone
+- [ ] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes
 
 ## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
 - [x] Runs in Safari: service worker for cross-origin isolation (COEP require-corp), offline cache, one tab at a time

@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { barFor, parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
+import { EQUIPMENT, MUSCLES } from '@/data/exercises';
+import { barFor, cleanScheme, parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
 import { e1rm, uid, type Unit } from '@/lib/util';
 
 type DB = SQLiteDatabase;
@@ -10,7 +11,10 @@ export type Exercise = {
   id: string; name: string; muscle: string; equipment: string; is_custom: number; uses_plates: number;
   cue: string | null; note: string | null; plate_setup: string | null; rest_seconds: number | null;
 };
-export type Program = { id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null };
+export type Program = {
+  id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null;
+  /** On a copy: whose it was, "@username". */ source: string | null;
+};
 export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null };
 /** `swaps`: JSON list of exercise ids, the slot's hand-picked swap options; NULL = never set (see `fillRJSwaps`). */
 export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null; swaps: string | null };
@@ -194,6 +198,89 @@ export async function getProgramFull(db: DB, id: string): Promise<FullProgram | 
     out.push({ day, items });
   }
   return { program, days: out };
+}
+
+/* ---------- copying a program ---------- */
+/** An exercise in someone else's program. Built-in ones nobody edited come with only their id. */
+export type SharedExercise = { id: string; name: string | null; muscle?: string | null; equipment?: string | null; uses_plates?: number | null };
+/** A program as others see it (server: `program_doc`). `cue` and `swaps` are missing until its owner agreed to show them. */
+export type SharedProgram = {
+  id: string; name: string; current: boolean; schedule: string; weeks: number;
+  days: { name: string; weekday: number | null; exercises: (SharedExercise & { scheme: string; cue?: string | null; swaps?: SharedExercise[] })[] }[];
+};
+export class UnknownExercise extends Error {}
+
+type NewItem = { exercise_id: string; scheme: string; cue: string | null; swaps: string | null };
+type NewProgram = { name: string; schedule: string; weeks: number; active: boolean; notes: string | null; source: string | null; days: { name: string; weekday: number | null; items: NewItem[] }[] };
+
+/** Save a whole new program. The program itself goes last, so one that got interrupted never shows up half finished. */
+async function insertProgram(db: DB, p: NewProgram) {
+  const id = uid(), t = now();
+  const days = p.days.map((d, i) => ({ ...d, id: uid(), position: i }));
+  const items = days.flatMap(d => d.items.map((x, i) => ({ ...x, id: uid(), day_id: d.id, position: i })));
+  await db.runAsync(
+    `INSERT INTO program_exercises (id,day_id,exercise_id,position,scheme,cue,swaps,updated_at)
+     SELECT value->>'id', value->>'day_id', value->>'exercise_id', value->>'position', value->>'scheme', value->>'cue', value->>'swaps', ? FROM json_each(?)`, t, JSON.stringify(items));
+  await db.runAsync(
+    `INSERT INTO program_days (id,program_id,name,position,weekday,updated_at)
+     SELECT value->>'id', ?, value->>'name', value->>'position', value->>'weekday', ? FROM json_each(?)`, id, t, JSON.stringify(days.map(({ items: _, ...d }) => d)));
+  await db.runAsync('INSERT INTO programs (id,name,schedule,weeks,block,active,notes,source,updated_at) VALUES (?,?,?,?,1,?,?,?,?)',
+    id, p.name, p.schedule, p.weeks, p.active ? 1 : 0, p.notes, p.source, t);
+  return id;
+}
+
+/** A second copy of one of your own programs, starting at block 1. */
+export async function duplicateProgram(db: DB, id: string) {
+  const full = await getProgramFull(db, id);
+  if (!full) return null;
+  const { program: p, days } = full;
+  return insertProgram(db, {
+    name: `${p.name} copy`, schedule: p.schedule, weeks: p.weeks, active: false, notes: p.notes, source: p.source,
+    days: days.map(({ day, items }) => ({ name: day.name, weekday: day.weekday, items: items.map(({ pe }) => ({ exercise_id: pe.exercise_id, scheme: pe.scheme, cue: pe.cue, swaps: pe.swaps })) })),
+  });
+}
+
+/**
+ * Copy someone's program to this phone. Their exercises become yours: the same built-in one, else yours with that name,
+ * else a new custom exercise. It's only made active when you have no active program. Everything in `p` was written on
+ * someone else's phone, so it's kept within sensible limits. Throws UnknownExercise, having saved nothing, when it uses a
+ * built-in exercise from a newer version of the app.
+ */
+export async function copyProgram(db: DB, p: SharedProgram, from: string) {
+  const mine = await listExercises(db);
+  const ids = new Set(mine.map(e => e.id)), byName = new Map(mine.map(e => [e.name.trim().toLowerCase(), e.id]));
+  const created: SharedExercise[] = [];
+  const idOf = (x: SharedExercise) => {
+    if (ids.has(x.id)) return x.id;
+    const name = x.name?.trim().slice(0, 80);
+    if (!name) throw new UnknownExercise();
+    const key = name.toLowerCase();
+    let id = byName.get(key);
+    if (!id) {
+      byName.set(key, id = uid());
+      created.push({
+        id, name, uses_plates: x.uses_plates ? 1 : 0,
+        muscle: (MUSCLES as string[]).includes(x.muscle ?? '') ? x.muscle : 'chest', equipment: (EQUIPMENT as string[]).includes(x.equipment ?? '') ? x.equipment : 'machine',
+      });
+    }
+    return id;
+  };
+  const days = p.days.slice(0, 31).map(d => ({
+    name: d.name.trim().slice(0, 80) || 'Day', weekday: d.weekday != null && d.weekday >= 0 && d.weekday <= 6 ? d.weekday : null,
+    items: d.exercises.slice(0, 60).map(x => {
+      const exercise_id = idOf(x);
+      const swaps = [...new Set((x.swaps ?? []).slice(0, 60).filter(s => ids.has(s.id) || s.name?.trim()).map(idOf))].filter(s => s !== exercise_id);
+      return { exercise_id, scheme: JSON.stringify(cleanScheme(x.scheme)), cue: x.cue?.trim().slice(0, 300) || null, swaps: swaps.length ? JSON.stringify(swaps) : null };
+    }),
+  }));
+  if (created.length)
+    await db.runAsync(
+      `INSERT INTO exercises (id,name,muscle,equipment,is_custom,uses_plates,updated_at)
+       SELECT value->>'id', value->>'name', value->>'muscle', value->>'equipment', 1, value->>'uses_plates', ? FROM json_each(?)`, now(), JSON.stringify(created));
+  return insertProgram(db, {
+    name: p.name.trim().slice(0, 80) || 'Program', schedule: p.schedule === 'weekdays' ? 'weekdays' : 'rotation', weeks: Math.min(52, Math.max(1, Math.round(p.weeks) || 4)),
+    active: !(await getActiveProgram(db)), notes: null, source: `@${from}`, days,
+  });
 }
 
 /** Where a program stands: the current week of its block and which days are done in it. */

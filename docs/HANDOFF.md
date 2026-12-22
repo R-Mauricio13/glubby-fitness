@@ -9,8 +9,14 @@ built as an APK. All six database updates (0001–0006) are live on the real pro
 so what's missing is RJ's time with it on a phone. 0007, 0008 and 0009 are live. The web app for iPhones is published on GitHub Pages
 (gh-pages 28c8a1b, built from `live`); the 0.5.0 APK doesn't have this session's app changes.
 
-### Latest session (2026-12-21, cloud): copying programs designed
-- RJ asked for copying programs. Grilled and written down (PRD, DECISIONS 2026-12-21, PLAN); **no code yet**, waiting for his go-ahead.
+### Latest session (2026-12-21, cloud): copying programs
+- Grilled, then **built on `live`** (PRD, DECISIONS 2026-12-21): Duplicate in the program builder; Copy program on profiles; a checklist of programs in
+  Public profile; Report program and its review; several programs on the web page. Phone database v7 (`programs.source`), server `0010_copy_programs.sql`.
+- Code: `copyProgram` / `duplicateProgram` in `repo.ts`, `cleanScheme` in `training.ts` (keeps a stranger's scheme within limits), `Programs` in `Overview.tsx`.
+- Tested: all migrations 0001-0010 in PGlite (who sees what, cues hidden until saved, reports, removal, blocks, the 0.5.0 app's calls), and two browser
+  "phones" against that SQL: tick, copy signed out, copy again, duplicate, sign up and sync, report, remove, web page. Against a server without 0010 profiles
+  work as before, without copying. **Not tested:** a real phone, the real project.
+- **RJ must** run `0010` (docs/SUPABASE.md). Then publish the site with his yes. Not in an APK.
 
 ### Session before (2026-12-20 to 21, local): web app published and tested live, wide screens, guest search
 - **Published** with RJ's go-ahead: `gh-pages` at 9cd7f98 (profile page + app, built from `live` at 6d5f95b, so the sign-up flow below is in it).

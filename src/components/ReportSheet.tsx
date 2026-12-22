@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { social, socialMessage } from '@/lib/social';
 import { Btn, Sheet, Txt } from './ui';
 
-export type Reported = { kind: 'comment' | 'post' | 'profile'; person_id: string; post_id?: string; comment_id?: string };
-const WHAT = { comment: 'comment', post: 'post', profile: 'photo or bio' };
+export type Reported = { kind: 'comment' | 'post' | 'profile' | 'program'; person_id: string; /** The program's id for a program. */ post_id?: string; comment_id?: string };
+const WHAT = { comment: 'comment', post: 'post', profile: 'photo or bio', program: 'program' };
 const REASONS = ['Spam', 'Harassment or hate', 'Nudity or sexual content', 'Something else'];
 
-/** Report a comment, a post, or someone's photo and bio. You stop seeing it at once; the admin decides about everyone else. */
+/** Report a comment, a post, a program, or someone's photo and bio. You stop seeing it at once; the admin decides about everyone else. */
 export function ReportSheet({ what, open, onClose, onDone }: { what: Reported | null; open: boolean; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');

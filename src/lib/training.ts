@@ -28,6 +28,22 @@ export const parseScheme = (s: string | null | undefined): Scheme => {
   return DEFAULT_SCHEME;
 };
 
+/** A scheme that came from someone else's phone, kept within what the scheme editor could have made. */
+export function cleanScheme(json: string): Scheme {
+  const s = parseScheme(json) as Record<string, unknown> & { type: Scheme['type'] };
+  const n = (v: unknown, lo: number, hi: number, or: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v as number)) : or);
+  const text = (v: unknown) => String(v ?? '').slice(0, 40);
+  const list = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max).filter(x => x && typeof x === 'object') as Record<string, unknown>[] : []);
+  const warmups = Array.isArray(s.warmups) ? { warmups: list(s.warmups, 10).map(w => ({ pct: n(w.pct, 1, 100, 50), reps: text(w.reps) })) } : {};
+  if (s.type === 'topback') return { type: 'topback', backPct: n(s.backPct, 1, 100, 85), ...warmups };
+  if (s.type === 'custom') {
+    const sets = list(s.sets, 20).map(x => ({ reps: text(x.reps), ...(x.label ? { label: text(x.label) } : {}) }));
+    return sets.length ? { type: 'custom', sets, ...warmups } : DEFAULT_SCHEME;
+  }
+  const lo = Math.round(n(s.repsLo, 1, 100, 10));
+  return { type: 'straight', sets: Math.round(n(s.sets, 1, 20, 3)), repsLo: lo, repsHi: Math.round(n(s.repsHi, lo, 100, lo)), ...warmups };
+}
+
 export type SetSlot = { index: number; kind: 'top' | 'back' | 'work'; label: string; target: string; extra?: boolean };
 
 const repsText = (lo: number, hi: number) => (hi > lo ? `${lo}–${hi}` : `${lo}`);

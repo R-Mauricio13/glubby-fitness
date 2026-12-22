@@ -7,7 +7,7 @@ import { SchemeEditor } from '@/components/SchemeEditor';
 import { SwapListSheet } from '@/components/SwapSheet';
 import { Btn, Card, Chip, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
-  addDay, addProgramExercise, deleteDay, deleteProgram, getProgramFull, moveProgramExercise, parseSwaps, programProgress,
+  addDay, addProgramExercise, deleteDay, deleteProgram, duplicateProgram, getActiveProgram, getProgramFull, moveProgramExercise, parseSwaps, programProgress,
   removeProgramExercise, setActiveProgram, updateDay, updateProgram, updateProgramExercise, type Program,
 } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
@@ -16,25 +16,34 @@ import { DEFAULT_SCHEME, schemeSummary, type Scheme } from '@/lib/training';
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function ProgramScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, copied } = useLocalSearchParams<{ id: string; copied?: string }>(); // `copied`: just copied from someone's profile
   const { db, bump, theme: t } = useApp();
   const data = useData(async d => {
     const full = await getProgramFull(d, id);
-    return full ? { full, prog: await programProgress(d, full.program) } : null;
+    return full ? { full, prog: await programProgress(d, full.program), active: await getActiveProgram(d) } : null;
   }, [id]);
   const [pickFor, setPickFor] = useState<string | null>(null); // day id
   const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme } | null>(null);
   const [swapList, setSwapList] = useState<{ peId: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ dayId: string; name: string } | null>(null);
   const [settings, setSettings] = useState(false);
+  const [asking, setAsking] = useState(!!copied);
+  const [busy, setBusy] = useState(false);
   const [pname, setPname] = useState('');
   const [pweeks, setPweeks] = useState('4');
   const [psched, setPsched] = useState<Program['schedule']>('rotation');
 
   if (data === undefined) return null;
   if (data === null) return <Screen><Txt k="mute">This program was deleted.</Txt></Screen>;
-  const { full: { program, days }, prog } = data;
+  const { full: { program, days }, prog, active } = data;
   const save = async (fn: () => Promise<unknown>) => { await fn(); bump(); };
+
+  const duplicate = async () => {
+    setBusy(true);
+    const copy = await duplicateProgram(db, program.id);
+    bump(); setBusy(false);
+    if (copy) router.replace({ pathname: '/program/[id]', params: { id: copy } });
+  };
 
   return (
     <Screen>
@@ -42,9 +51,11 @@ export default function ProgramScreen() {
       <Card>
         <Txt k="h2">{program.name}</Txt>
         <Txt k="mute">{program.schedule === 'rotation' ? 'Rotation' : 'Fixed weekdays'} · {program.weeks}-week blocks · block {program.block}</Txt>
+        {program.source ? <Txt k="small">From {program.source}</Txt> : null}
         <Row style={{ flexWrap: 'wrap' }}>
           {!program.active ? <Btn small kind="primary" title="Make active" onPress={() => save(() => setActiveProgram(db, program.id))} /> : <Chip title="Active program" on onPress={() => {}} />}
           <Btn small title="Settings" onPress={() => { setPname(program.name); setPweeks(String(program.weeks)); setPsched(program.schedule); setSettings(true); }} />
+          <Btn small title="Duplicate" disabled={busy} onPress={duplicate} />
         </Row>
         {prog.blockDone ? (
           <View style={{ gap: 8 }}>
@@ -112,6 +123,11 @@ export default function ProgramScreen() {
       <Sheet open={!!renaming} onClose={() => setRenaming(null)} title="Rename day">
         <Field value={renaming?.name ?? ''} onChangeText={v => setRenaming(r => (r ? { ...r, name: v } : r))} autoFocus />
         <Btn kind="primary" title="Save" onPress={() => { const r = renaming!; setRenaming(null); save(() => updateDay(db, r.dayId, { name: r.name.trim() || 'Day' })); }} />
+      </Sheet>
+      <Sheet open={asking && !program.active} onClose={() => setAsking(false)} title="Make it your active program?">
+        <Txt k="mute">{`${program.name} is yours now: change anything you like.${active ? ` Making it active replaces ${active.name}, which stays in your programs.` : ''}`}</Txt>
+        <Btn kind="primary" title="Make active" onPress={() => { setAsking(false); void save(() => setActiveProgram(db, program.id)); }} />
+        <Btn title="Not now" onPress={() => setAsking(false)} />
       </Sheet>
       <Sheet open={settings} onClose={() => setSettings(false)} title="Program settings">
         <Txt k="label">Name</Txt><Field value={pname} onChangeText={setPname} />

@@ -8,7 +8,7 @@ import { readCache, saveCache } from './socialCache';
 import { useData } from './store';
 import { supabase } from './supabase';
 import { linkedUser } from './sync';
-import type { Weighin } from '@/db/repo';
+import type { SharedProgram, Weighin } from '@/db/repo';
 import { fw, type Unit } from './util';
 
 /**
@@ -44,7 +44,11 @@ export type PublicPin = { id: string; name: string | null; series: { t: number; 
 export type PublicProfile = {
   id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; mine: boolean;
   switches: PublicSwitches | null; headline: string | null; pins: PublicPin[] | null; weighins: Weighin[] | null;
+  /** The current program, all a server before 0010 sends. */
   program: { name: string; days: { name: string; exercises: { id: string; name: string | null; scheme: string }[] }[] } | null;
+  /** From 0010 on: every program they show, the current one first. */ programs?: SharedProgram[] | null;
+  /** From 0010 on, on your own: which programs are ticked, whether cues and swap lists show, and which the admin removed. */
+  shared?: string[] | null; details?: boolean | null; removed?: string[] | null;
 };
 export const profileLink = (handle: string) => `https://r-mauricio13.github.io/glubby-fitness/?u=${handle}`;
 /** Open the share sheet with someone's profile link. */

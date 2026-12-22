@@ -112,6 +112,13 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 6;
   }
+  if (v < 7) {
+    // On a copied program: whose it was, "@username". Syncs (server migration 0010).
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('ALTER TABLE programs ADD COLUMN source TEXT; PRAGMA user_version = 7;');
+    });
+    v = 7;
+  }
 }
 
 /**

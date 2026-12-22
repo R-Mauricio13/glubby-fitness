@@ -234,7 +234,7 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
 // Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
 const BLANK: Record<(typeof TABLES)[number], string> = {
   exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL",
-  programs: "name = '', notes = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL, swaps = NULL',
+  programs: "name = '', notes = NULL, source = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL, swaps = NULL',
   sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL',
   session_sets: 'weight = NULL, reps = NULL', weighins: 'ts = 0, weight = 0',
 };

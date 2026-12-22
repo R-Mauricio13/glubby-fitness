@@ -40,6 +40,10 @@
   input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 100%; }
   input:focus { outline: none; border-color: var(--acc); }
   a.person { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); text-decoration: none; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '⌄'; color: var(--mute); } details[open] summary::after { content: '⌃'; }
+  summary h2 { flex: 1; min-width: 0; }
   a.person .av { width: 36px; height: 36px; font-size: 15px; }
 </style>
 </head>
@@ -57,7 +61,7 @@ const android = /android/i.test(navigator.userAgent);
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) if (v != null) e.setAttribute(k, v);
-  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
   return e;
 }
 const fw = n => (n == null ? '—' : String(Math.round(n * 100) / 100));
@@ -178,12 +182,21 @@ function render(p) {
       chart(w.map(x => [x.ts, x.weight]), p.unit)));
   }
 
-  if (p.program)
-    parts.push(el('div', { class: 'card lines' },
-      el('div', null, el('div', { class: 'small' }, 'Current program'), el('h2', null, p.program.name)),
-      p.program.days.map(d => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
+  const programs = p.programs || (p.program ? [{ ...p.program, current: true }] : []);
+  const current = programs.find(x => x.current), others = programs.filter(x => x !== current);
+  const days = x => [
+    x.days.map(d => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
         el('div', { class: 'label' }, d.name),
-        d.exercises.map(x => el('div', { class: 'row between', style: 'gap:12px' }, el('span', { style: 'flex:1;min-width:0' }, nameOf(x)), el('span', { class: 'small num', style: 'text-align:right;max-width:45%' }, scheme(x.scheme))))))));
+        d.exercises.map(x => el('div', { class: 'row between', style: 'gap:12px' }, el('span', { style: 'flex:1;min-width:0' }, nameOf(x)), el('span', { class: 'small num', style: 'text-align:right;max-width:45%' }, scheme(x.scheme)))))),
+    // Programs live on the phone, so copying happens in the app: its profile page has Copy program.
+    x.schedule ? el('a', { class: 'btn', href: android ? `glubby://u/${p.handle}` : `app/u/${p.handle}` }, 'Copy in the app') : null];
+  if (current)
+    parts.push(el('div', { class: 'card lines' }, el('div', null, el('div', { class: 'small' }, 'Current program'), el('h2', null, current.name)), days(current)));
+  if (others.length)
+    parts.push(el('div', { class: 'card lines' }, el('div', { class: 'small' }, current ? 'Other programs' : 'Programs'),
+      others.map(x => el('details', null,
+        el('summary', null, el('h2', null, x.name), el('span', { class: 'small' }, `${x.days.length} ${x.days.length === 1 ? 'day' : 'days'}`)),
+        el('div', { class: 'lines', style: 'display:flex;flex-direction:column;gap:10px;padding-top:10px' }, days(x))))));
 
   if (parts.length === 1) parts.push(el('p', { class: 'mute', style: 'margin:4px 2px' }, `@${p.handle} hasn’t shared anything publicly yet. Follow them in the app to see their workouts.`));
   parts.push(getTheApp(p.handle), searchCard(false));

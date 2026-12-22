@@ -53,6 +53,10 @@ workout notes stay on the phone that made them.
 Open **SQL Editor**, paste all of `supabase/migrations/0009_search_signed_out.sql`, and press **Run** once. Then anyone can search usernames
 (the profile page and the app signed out): they see usernames, photos and "Private account", nothing more. Until then, search needs an account.
 
+## Update: copying programs
+Open **SQL Editor**, paste all of `supabase/migrations/0010_copy_programs.sql`, and press **Run** once. Then Profile → Public profile lets people
+tick which programs show, and others can copy them. Until then, profiles show the active program as before, without copying.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

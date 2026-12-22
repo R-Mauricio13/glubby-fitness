@@ -8,11 +8,11 @@ import { social, socialMessage, useMe, useSocial } from '@/lib/social';
 import { ago } from '@/lib/util';
 
 type Item = {
-  kind: 'comment' | 'post' | 'profile'; person_id: string; handle: string; post_id: string | null; comment_id: string | null;
+  kind: 'comment' | 'post' | 'profile' | 'program'; person_id: string; handle: string; post_id: string | null; comment_id: string | null;
   n: number; reasons: string[]; at: number;
-  shown: { body?: string; post?: string; name?: string; caption?: string | null; avatar?: string | null; bio?: string | null; photo?: string | null };
+  shown: { body?: string; post?: string; name?: string; caption?: string | null; avatar?: string | null; bio?: string | null; photo?: string | null; words?: string[] };
 };
-const WHAT = { comment: 'Comment', post: 'Post', profile: 'Photo and bio' };
+const WHAT = { comment: 'Comment', post: 'Post', profile: 'Photo and bio', program: 'Program' };
 
 /** For the admin: what people reported, to remove or keep. */
 export default function Review() {
@@ -49,6 +49,8 @@ function List({ me }: { me: string }) {
           {x.shown.avatar ? <Image source={{ uri: photoUrl(x.shown.avatar) }} style={{ width: 120, height: 120, borderRadius: 12 }} /> : null}
           {x.shown.photo ? <View style={{ width: 160 }}><PhotoImage photo={{ path: x.shown.photo, w: 4, h: 5 }} label="The photo on this post" /></View> : null}
           {[x.shown.body, x.shown.name, x.shown.caption, x.shown.bio].map((s, i) => (s ? <Txt key={i}>{s}</Txt> : null))}
+          {x.shown.words?.length ? <Txt k="mute">{x.shown.words.join(' · ')}</Txt> : null}
+          {x.kind === 'program' ? <Txt k="small">Removing takes it off their profile. It stays on their phone.</Txt> : null}
           {x.shown.post ? <Txt k="small">On the workout {x.shown.post}</Txt> : null}
           <Row>
             <View style={{ flex: 1 }}><Btn small title="Keep it" disabled={busy} onPress={() => decide(x, false)} /></View>

@@ -96,8 +96,8 @@ function One({ me, id, handle, lift: first }: { me: string; id: string; handle?:
 
 /** What they chose to show to anyone with their link (0008); nothing until the server has it. */
 function PersonOverview({ me, handle, version }: { me: string; handle: string; version: number }) {
-  const { data } = useSocial<PublicProfile | null>(me, 'public_profile', { who: handle }, version);
-  return data ? <Overview p={data} /> : null;
+  const { data, refresh } = useSocial<PublicProfile | null>(me, 'public_profile', { who: handle }, version);
+  return data ? <Overview p={data} me={me} onReported={refresh} /> : null;
 }
 
 type Part = { me: string; id: string; unit: Unit; version: number };
