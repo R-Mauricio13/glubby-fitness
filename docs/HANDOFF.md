@@ -4,10 +4,10 @@ Update this at the end of every session: what changed, where things stand, what 
 
 ## Where things stand — 2026-12-21 (Toronto)
 
-**In short:** phases 1a and 1b are built, and so is phase 2 except the profile link (the QR code was dropped). Version 0.4.0 (keyboard fix, photos on posts) is
-built as an APK. All six database updates (0001–0006) are live on the real project. Most of it has only been tested in a browser,
-so what's missing is RJ's time with it on a phone. 0007, 0008 and 0009 are live. The web app for iPhones is published on GitHub Pages
-(gh-pages 28c8a1b, built from `live`); the 0.5.0 APK doesn't have this session's app changes.
+**In short:** phases 1a, 1b and 2 are built. The latest APK is 0.5.0 (`main` at f70ef7f), published on GitHub as release `v.0.5.0` (note the
+extra dot in the tag) with its APK attached. `live` is ahead of it: sign-up wording, wide screens, guest search and copying programs.
+Database updates 0001–0009 are live on the real project; **0010 (copying programs) is waiting for RJ to run it**. The web app for iPhones is on
+GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
 ### Latest session (2026-12-21, cloud): copying programs
 - Grilled, then **built on `live`** (PRD, DECISIONS 2026-12-21): Duplicate in the program builder; Copy program on profiles; a checklist of programs in
@@ -215,31 +215,31 @@ so what's missing is RJ's time with it on a phone. 0007, 0008 and 0009 are live.
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-0000. Ask RJ whether he wants the regular pull while the app is open (see the latest session). If yes: an interval in `watchSync` (`sync.ts`),
-      only while the app is active and signed in.
-000. Ask RJ to try registering on a phone that already has workouts (Expo Go on `live`): the Profile card, sign-up, the "You're all set" card.
-00. iPhone web app (published): did RJ add the Supabase redirect URL? Ask RJ (or a friend with an iPhone) how it runs there: Add to Home Screen, a workout with the rest timer,
-    typing with the keyboard up, spacing around the notch, export, sign in. Then fix what they find.
-0. Ask RJ whether the Public profile card shows now. If not, get a screenshot of the server window: did his phone fetch a bundle?
-   Then have him switch some things on, save, and open his link from WhatsApp and in a desktop browser.
-0b. Ask RJ to run `0007` and try swap lists and notes for today on `live` in Expo Go (does his phone's existing RJ Program get its lists after the update?).
-1. Ask RJ how the 0.4.0 APK is: photos and the header there too (so far only confirmed in Expo Go), and the rest of photos: the camera, adding one through Edit, and finishing a workout with no signal.
-   Also ask what else he found in 0.3.0. Never checked on a phone:
-   - updating over the older app keeps its workouts; signing in; syncing
-   - choosing and cropping a profile photo; the feed, comments and friends' profiles; spacing
+1. Ask RJ whether he ran `0010` and how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
+   second account or signed out, "Make it your active program?". Fix what he finds.
+2. With his yes: publish the web app and profile page (`node scripts/build-site.mjs --publish`), and build a 0.6.0 APK (`expo.version`, then `live` → `main`).
+   Remind him the release tag is `v0.6.0`, without a dot after the v.
+3. Ask how the 0.5.0 APK is. Never checked on a phone:
+   - updating over the older app keeps its workouts; signing in; syncing; registering on a phone that already has workouts
+   - swap lists and notes for today; the Public profile card, and his link opened from WhatsApp and a desktop browser
+   - post photos: the camera, adding one through Edit, finishing a workout with no signal; choosing and cropping a profile photo
    - rest timer with the screen off, vibrate-only, and reminders arriving (only an APK can show these properly)
    - Excel export and backup through the share sheet
-2. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
-3. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
-4. If the 0.4.0 APK is good, he publishes `v0.4.0` (0.2.0 and 0.3.0 were never published; no need to now).
-5. Then build the next items in `docs/PLAN.md` → Phase 2: the profile link (`grill-me` first).
-6. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
+4. iPhone web app: did he add the Supabase redirect URL (`docs/WEB-APP.md`)? How does it run on an iPhone: Add to Home Screen, a workout with the rest
+   timer, typing, the notch, export, sign in?
+5. Ask whether he wants the app to pull changes every minute or two while it's open. If yes: an interval in `watchSync` (`sync.ts`), only while active and signed in.
+6. Ask whether he made himself admin, then have him report something from `@test_friend` and decide on it in the review list.
+7. Ask him to try a password reset (the real email and link are untested) and to set up Google sign-in (`docs/SUPABASE.md`, step 4).
+8. Before friends join: delete `@test_friend`, and connect an email service (SMTP) so their password resets arrive.
 
 ## Open questions for RJ
 See `docs/PRD.md` → Open questions (custom set as % of another set, comments on private accounts, Supabase tier,
 account deletion flow).
 
 ## Gotchas
+- Browser tests of server features in the cloud sandbox: Supabase is unreachable, so run the migrations in PGlite behind a small local server (stub the `auth` and
+  `storage` schemas) and build with `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:<port>` in front of `expo export` (it overrides `.env`; add `--clear`).
+  Chrome is at `/usr/bin/google-chrome`; it needs `--disable-features=LocalNetworkAccessChecks` to call that server.
 - Web app tests: Playwright's Windows WebKit has no OPFS file handles (`NotSupportedError`) and no Web Audio, and its throwaway contexts can't open
   OPFS at all. Use `launchPersistentContext` and the in-memory stand-in described in `docs/WEB-APP.md`; Edge (`channel: 'msedge'`) runs the real thing.
 - Git Bash rewrites env values that look like paths (`GLUBBY_WEB_BASE=/glubby-fitness/app` became `C:/Program Files/Git/...` in a shell command).

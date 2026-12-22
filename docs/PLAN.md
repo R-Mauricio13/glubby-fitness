@@ -44,7 +44,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Warm-ups per exercise (any scheme, off by default, 50/80 preset); sets × reps default 3 × 10; "+ Add a set" in workouts
 - [x] Swap lists per slot and notes for today (design: PRD + DECISIONS 2026-12-14)
   - [x] Phone database v6: `program_exercises.swaps`, `session_exercises.note`; RJ Program lists filled in
-  - [ ] RJ: run `0007_swaps_and_session_notes.sql` (until then both stay on the phone and don't sync)
+  - [x] RJ ran `0007_swaps_and_session_notes.sql`
   - [ ] RJ: try swapping and a note on his phone
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
@@ -87,7 +87,9 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Keyboard: every screen and sheet keeps the focused box visible (`KeyboardScroll` and `Sheet` in `ui.tsx`)
   - [x] RJ: works on his phone
 - [x] 0.4.0 APK built (2026-12-11; keyboard, photos, header bar)
-  - [ ] RJ: try it, then publish `v0.4.0`
+  - [x] Published as `v0.4.0`
+- [x] 0.5.0 APK built and published (tag `v.0.5.0`; swap lists, notes for today, profile link)
+  - [ ] RJ: try it
 - [ ] Before friends join: delete `@test_friend`
 - [x] Photo on posts (design: PRD + DECISIONS 2026-12-11)
   - [x] Server: private photo storage that follows the post's own visibility, photo on `feed`, cleanup when a post or account goes
