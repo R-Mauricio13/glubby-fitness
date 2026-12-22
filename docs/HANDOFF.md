@@ -8,7 +8,7 @@ Update this at the end of every session: what changed, where things stand, what 
 extra dot in the tag) with its APK attached. `live` is ahead of it: sign-up wording, wide screens, guest search and copying programs.
 Database updates 0001–0010 are live on the real project (2026-12-21: 0007 turned out never to have run, found when 0010 failed on
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
-GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
+GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
 ### Latest session (2026-12-21, cloud): copying programs
 - Grilled, then **built on `live`** (PRD, DECISIONS 2026-12-21): Duplicate in the program builder; Copy program on profiles; a checklist of programs in
@@ -17,7 +17,8 @@ GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have on
 - Tested: all migrations 0001-0010 in PGlite (who sees what, cues hidden until saved, reports, removal, blocks, the 0.5.0 app's calls), and two browser
   "phones" against that SQL: tick, copy signed out, copy again, duplicate, sign up and sync, report, remove, web page. Against a server without 0010 profiles
   work as before, without copying. **Not tested:** a real phone, the real project.
-- RJ ran `0010` (after `0007`, which had been missing). Next: publish the site with his yes. Not in an APK.
+- RJ ran `0010` (after `0007`, which had been missing). Site published with his yes (2026-12-21); checked live in Edge: profile page,
+  app start (cross-origin isolated), `/app/u/glubtest`. Copying itself wasn't tried on the live site (no account there shares a program yet). Not in an APK.
 
 ### Session before (2026-12-20 to 21, local): web app published and tested live, wide screens, guest search
 - **Published** with RJ's go-ahead: `gh-pages` at 9cd7f98 (profile page + app, built from `live` at 6d5f95b, so the sign-up flow below is in it).
@@ -218,7 +219,7 @@ GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have on
 ## Next session, start here
 1. Ask RJ how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
    second account or signed out, "Make it your active program?". Fix what he finds.
-2. With his yes: publish the web app and profile page (`node scripts/build-site.mjs --publish`), and build a 0.6.0 APK (`expo.version`, then `live` → `main`).
+2. With his yes: build a 0.6.0 APK (`expo.version`, then `live` → `main`).
    Remind him the release tag is `v0.6.0`, without a dot after the v.
 3. Ask how the 0.5.0 APK is. Never checked on a phone:
    - updating over the older app keeps its workouts; signing in; syncing; registering on a phone that already has workouts

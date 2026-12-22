@@ -117,7 +117,7 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Review: reported program text, Remove hides the program
 - [x] RJ: run `0010` (2026-12-21)
 - [ ] RJ: copy a program between two accounts on a phone
-- [ ] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes
+- [x] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes (2026-12-21)
 
 ## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
 - [x] Runs in Safari: service worker for cross-origin isolation (COEP require-corp), offline cache, one tab at a time
