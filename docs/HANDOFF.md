@@ -6,7 +6,8 @@ Update this at the end of every session: what changed, where things stand, what 
 
 **In short:** phases 1a, 1b and 2 are built. The latest APK is 0.5.0 (`main` at f70ef7f), published on GitHub as release `v.0.5.0` (note the
 extra dot in the tag) with its APK attached. `live` is ahead of it: sign-up wording, wide screens, guest search and copying programs.
-Database updates 0001–0009 are live on the real project; **0010 (copying programs) is waiting for RJ to run it**. The web app for iPhones is on
+Database updates 0001–0010 are live on the real project (2026-12-21: 0007 turned out never to have run, found when 0010 failed on
+`pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
 ### Latest session (2026-12-21, cloud): copying programs
@@ -16,7 +17,7 @@ GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have on
 - Tested: all migrations 0001-0010 in PGlite (who sees what, cues hidden until saved, reports, removal, blocks, the 0.5.0 app's calls), and two browser
   "phones" against that SQL: tick, copy signed out, copy again, duplicate, sign up and sync, report, remove, web page. Against a server without 0010 profiles
   work as before, without copying. **Not tested:** a real phone, the real project.
-- **RJ must** run `0010` (docs/SUPABASE.md). Then publish the site with his yes. Not in an APK.
+- RJ ran `0010` (after `0007`, which had been missing). Next: publish the site with his yes. Not in an APK.
 
 ### Session before (2026-12-20 to 21, local): web app published and tested live, wide screens, guest search
 - **Published** with RJ's go-ahead: `gh-pages` at 9cd7f98 (profile page + app, built from `live` at 6d5f95b, so the sign-up flow below is in it).
@@ -215,7 +216,7 @@ GitHub Pages (gh-pages 28c8a1b), without copying programs. Most features have on
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
-1. Ask RJ whether he ran `0010` and how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
+1. Ask RJ how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
    second account or signed out, "Make it your active program?". Fix what he finds.
 2. With his yes: publish the web app and profile page (`node scripts/build-site.mjs --publish`), and build a 0.6.0 APK (`expo.version`, then `live` → `main`).
    Remind him the release tag is `v0.6.0`, without a dot after the v.

@@ -44,7 +44,7 @@ Each item should be shippable on its own (an APK RJ can install and try).
 - [x] Warm-ups per exercise (any scheme, off by default, 50/80 preset); sets × reps default 3 × 10; "+ Add a set" in workouts
 - [x] Swap lists per slot and notes for today (design: PRD + DECISIONS 2026-12-14)
   - [x] Phone database v6: `program_exercises.swaps`, `session_exercises.note`; RJ Program lists filled in
-  - [x] RJ ran `0007_swaps_and_session_notes.sql`
+  - [x] RJ ran `0007_swaps_and_session_notes.sql` (really on 2026-12-21; the earlier "confirmed" was wrong)
   - [ ] RJ: try swapping and a note on his phone
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
@@ -115,7 +115,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [x] Profiles: current program open, others folded, Copy program, then "Make it current?"; "From @username" on the copy
 - [x] Web page: several programs, Copy opens the app
 - [x] Review: reported program text, Remove hides the program
-- [ ] RJ: run `0010`, copy a program between two accounts on a phone
+- [x] RJ: run `0010` (2026-12-21)
+- [ ] RJ: copy a program between two accounts on a phone
 - [ ] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes
 
 ## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
