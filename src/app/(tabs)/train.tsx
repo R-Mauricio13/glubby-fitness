@@ -60,6 +60,8 @@ export default function Train() {
           <Txt k="label">In progress</Txt>
           <Txt k="h2">{open.name}</Txt>
           <Btn kind="primary" title="Resume workout" onPress={() => resume(open.id)} />
+          <ConfirmBtn title="Discard workout" confirm={logged ? `Tap again to discard the ${logged} ${logged === 1 ? 'set' : 'sets'} you logged` : 'Tap again to discard it'}
+            onPress={async () => { await deleteSession(db, open.id); stopRest(db); bump(); }} />
         </Card>
       ) : null}
 
