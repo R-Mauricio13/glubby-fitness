@@ -10,7 +10,7 @@ import { useMe, useSocial, type FeedPage, type People } from '@/lib/social';
 import { sawActivity, useNewActivity } from '@/lib/activity';
 import { useData, useTheme } from '@/lib/store';
 import { useSyncStatus } from '@/lib/sync';
-import { fmtDate } from '@/lib/util';
+import { fmtDate, fmtTime } from '@/lib/util';
 
 /** Workouts from you and the people you follow, or your own history. Without an account only the history. */
 export default function Feed() {
@@ -99,17 +99,26 @@ function Friends({ me }: { me: string }) {
   );
 }
 
+/** Your finished workouts, newest first. Tap one for every set, to delete it or to put it (back) on the feed. */
 function History() {
+  const t = useTheme();
+  const me = useMe();
   const sessions = useData(d => listFinishedSessions(d, 30));
   if (sessions && !sessions.length) return <Txt k="mute">Finish a workout and it shows up here.</Txt>;
   return (
     <>
       {sessions?.map(s => (
-        <Card key={s.id}>
-          <View style={{ gap: 2 }}>
-            <Txt k="h3">{s.name}{s.week ? ` · week ${s.week}` : ''}</Txt>
-            <Txt k="small">{fmtDate(s.finished_at ?? s.started_at, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
-          </View>
+        <Card key={s.id} onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt k="h3">{s.name}{s.week ? ` · week ${s.week}` : ''}</Txt>
+              <Txt k="small">
+                {fmtDate(s.finished_at ?? s.started_at, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTime(s.finished_at ?? s.started_at)}
+                {me && !s.share && (s.finished_at ?? 0) > s.started_at ? ' · not on the feed' : ''}
+              </Txt>
+            </View>
+            <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
+          </Row>
           {s.caption ? <Txt>{s.caption}</Txt> : null}
         </Card>
       ))}

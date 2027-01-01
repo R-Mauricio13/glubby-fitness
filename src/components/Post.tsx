@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { stopSharing } from '@/db/repo';
+import { deleteWorkout, offFeed, stopSharing } from '@/db/repo';
 import { photoUrl } from '@/lib/photos';
 import { ownPhoto, removePostPhoto } from '@/lib/postPhotos';
 import { exerciseName, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
@@ -30,12 +30,15 @@ export function PostList({ me, feed, whose, personId }: {
   const { data, update } = feed;
   // Later pages belong to the first page they were loaded after; a refresh starts over.
   const [older, setOlder] = useState<{ after: number; posts: Post[]; more: boolean } | null>(null);
+  // Your own posts you deleted or took off the feed here go at once, also before the server hears of it.
+  const ids = [...(data?.posts ?? []), ...(older?.posts ?? [])].filter(p => p.user_id === me).map(p => p.id);
+  const gone = useData(d => offFeed(d, ids), [ids.join()]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   if (!data) return null;
   const end = data.posts.at(-1)?.finished_at ?? 0;
   const extra = older?.after === end ? older : null;
-  const posts = extra ? [...data.posts, ...extra.posts] : data.posts;
+  const posts = (extra ? [...data.posts, ...extra.posts] : data.posts).filter(p => p.user_id !== me || !gone?.has(p.id));
 
   const change = (p: Post, to: Partial<Post> | null) => {
     const swap = (l: Post[]) => l.flatMap(x => (x.id !== p.id || x.user_id !== p.user_id ? [x] : to ? [{ ...x, ...to }] : []));
@@ -120,7 +123,7 @@ export function PostCard({ me, post: p, link, full, onChange }: {
           </View>
         ) : null}
       </Pressable>
-      {full ? <EverySet post={p} onLift={openLift} /> : null}
+      {full ? <EverySet exercises={p.exercises} unit={p.unit} onLift={openLift} /> : null}
       {/* The heart's tap area is bigger than the heart: pull it out so the heart lines up with the card's edges. */}
       <Row style={{ justifyContent: 'space-between', marginTop: full ? -12 : -4, marginBottom: -8, marginRight: -8 }}>
         <Txt k="small" num>{p.sets} {p.sets === 1 ? 'set' : 'sets'}{p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}</Txt>
@@ -172,6 +175,15 @@ export function PostCard({ me, post: p, link, full, onChange }: {
           setSheet(null);
           await stopSharing(db, p.id);
           onChange(null);
+          bump();
+          void syncNow(db);
+        }} />
+        <Txt k="mute">Deleting it removes the workout and its sets from your history and Progress, and the post with its photo, kudos and comments.</Txt>
+        <ConfirmBtn title="Delete workout" confirm="Tap again to delete it for good" onPress={async () => {
+          setSheet(null);
+          await deleteWorkout(db, p.id);
+          onChange(null);
+          bump();
           void syncNow(db);
         }} />
       </Sheet>
@@ -193,21 +205,24 @@ function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
   );
 }
 
-/** Every set, and last time's best next to it. */
-function EverySet({ post: p, onLift }: { post: Post; onLift: (id: string) => void }) {
+/** Every set, and last time's best next to it. Also a workout's own page (`session/[id]`), with your notes. */
+export function EverySet({ exercises, unit, onLift }: {
+  exercises: (PostExercise & { note?: string | null })[]; unit: Unit; onLift: (id: string) => void;
+}) {
   const { theme: t } = useApp();
   return (
     <View>
       <Txt k="mute" style={{ paddingBottom: 10 }}>Tap an exercise to see its progress.</Txt>
-      <Rows top>{p.exercises.map((e, i) => (
+      <Rows top>{exercises.map((e, i) => (
         <Pressable key={i} onPress={() => onLift(e.id)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
           <Row>
             <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>
-            <Change e={e} unit={p.unit} />
+            <Change e={e} unit={unit} />
             <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
           </Row>
-          <Txt num>{(e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ')}</Txt>
+          <Txt num>{e.reps ? (e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ') : 'Skipped'}</Txt>
+          {e.note?.trim() ? <Txt k="small">{e.note.trim()}</Txt> : null}
           {e.last ? <Txt k="small" num>Best set last time: {setText(e.last.weight, e.last.reps)}, {fmtDate(e.last.t)}</Txt> : null}
         </Pressable>
       ))}</Rows>

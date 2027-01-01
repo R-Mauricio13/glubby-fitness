@@ -20,7 +20,7 @@ export type Day = { id: string; program_id: string; name: string; position: numb
 export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null; swaps: string | null };
 export type Session = {
   id: string; program_id: string | null; day_id: string | null; block: number | null; week: number | null;
-  name: string; started_at: number; finished_at: number | null; caption: string | null; share: number;
+  name: string; started_at: number; finished_at: number | null; caption: string | null; share: number; deleted?: number;
 };
 /** `note`: the note for this exercise in this workout only ("last rep to failure"); the lasting one is `Exercise.note`. */
 export type SessionExercise = {
@@ -415,8 +415,40 @@ export const finishSession = (db: DB, id: string, caption: string, share: boolea
 /** Take a finished workout off the feed; it stays in the history. */
 export const stopSharing = (db: DB, id: string) =>
   db.runAsync('UPDATE sessions SET share = 0, updated_at = ? WHERE id = ?', now(), id);
+/** Put a finished workout (back) on the feed. The server still leaves out ones from before joining and ones the admin took down. */
+export const shareSession = (db: DB, id: string) =>
+  db.runAsync('UPDATE sessions SET share = 1, updated_at = ? WHERE id = ?', now(), id);
 export const deleteSession = (db: DB, id: string) =>
   db.runAsync('UPDATE sessions SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
+/**
+ * Delete a finished workout, on every device once synced. Everything else (Progress, Home, last time, the post with its
+ * kudos, comments and photo) leaves out deleted workouts; a photo still waiting to upload goes now.
+ */
+export async function deleteWorkout(db: DB, id: string) {
+  await deleteSession(db, id);
+  await db.runAsync('DELETE FROM photo_queue WHERE session_id = ?', id);
+}
+/** Which of these workouts are off the feed on this phone (deleted, or taken off), before the server knows. */
+export const offFeed = async (db: DB, ids: string[]) => new Set((await db.getAllAsync<{ id: string }>(
+  'SELECT id FROM sessions WHERE id IN (SELECT value FROM json_each(?)) AND (deleted = 1 OR share = 0)', JSON.stringify(ids))).map(r => r.id));
+
+/**
+ * One finished workout in full, for its own page: every exercise with its logged sets and note, and the best set the last
+ * time before it (like a post's "since last time", but from every workout on this phone).
+ */
+export type Breakdown = FullSession & { last: Map<string, { weight: number | null; reps: number; t: number }> };
+export async function getBreakdown(db: DB, id: string): Promise<Breakdown | null> {
+  const full = await getSessionFull(db, id);
+  if (!full || full.session.deleted) return null;
+  const rows = await db.getAllAsync<{ exercise_id: string; weight: number | null; reps: number; t: number }>(
+    `WITH prev AS (SELECT se.exercise_id, ss.weight, ss.reps, s.finished_at AS t,
+         ROW_NUMBER() OVER (PARTITION BY se.exercise_id ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) * (1 + ss.reps / 30.0) DESC, ss.reps DESC) AS k
+       FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
+       WHERE s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0 AND s.finished_at IS NOT NULL AND s.finished_at < ? AND s.id != ?
+         AND se.exercise_id IN (SELECT exercise_id FROM session_exercises WHERE session_id = ? AND deleted = 0))
+     SELECT exercise_id, weight, reps, t FROM prev WHERE k = 1`, full.session.finished_at ?? full.session.started_at, id, id);
+  return { ...full, last: new Map(rows.map(({ exercise_id, ...r }) => [exercise_id, r])) };
+}
 
 export const listFinishedSessions = (db: DB, limit = 100) =>
   db.getAllAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NOT NULL AND deleted = 0 ORDER BY finished_at DESC LIMIT ?', limit);

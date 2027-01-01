@@ -40,6 +40,7 @@ function Nav() {
           <Stack.Screen name="person/[id]" options={{ title: '' }} />
           <Stack.Screen name="u/[handle]" options={{ title: '' }} />
           <Stack.Screen name="post/[id]" options={{ title: 'Workout' }} />
+          <Stack.Screen name="session/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="review" options={{ title: 'Reports' }} />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
           <Stack.Screen name="edit-home" options={{ title: 'Edit home', presentation: 'modal' }} />

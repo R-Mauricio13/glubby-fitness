@@ -124,6 +124,15 @@ export async function removePostPhoto(db: SQLiteDatabase, sessionId: string, pos
   await dropWaitingPhoto(db, sessionId);
 }
 
+/**
+ * A post put back on the feed may still name the photo it had, whose file was deleted when it came off (`tidyPhotos`).
+ * Take a photo like that off the post. Run through `alone`.
+ */
+export async function dropMissingPhoto(db: SQLiteDatabase, sessionId: string, photo: PostPhoto) {
+  const { error } = await postFiles().createSignedUrl(photo.path, 60);
+  if (error && /not.?found/i.test(error.message)) await removePostPhoto(db, sessionId, true);
+}
+
 /** Delete the files of posts that are gone. */
 export async function tidyPhotos() {
   const { data, error } = await supabase!.rpc('unused_photos');

@@ -3,11 +3,13 @@ import { useCallback, useRef, useState } from 'react';
 import { Share } from 'react-native';
 import { EXERCISE_LIBRARY, libraryId } from '@/data/exercises';
 import { authMessage, useSession } from './auth';
-import type { PostPhoto } from './postPhotos';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { shareSession, stopSharing } from '@/db/repo';
+import { dropMissingPhoto, type PostPhoto } from './postPhotos';
 import { readCache, saveCache } from './socialCache';
 import { useData } from './store';
 import { supabase } from './supabase';
-import { linkedUser } from './sync';
+import { alone, linkedUser, syncNow } from './sync';
 import type { SharedProgram, Weighin } from '@/db/repo';
 import { fw, type Unit } from './util';
 
@@ -126,4 +128,25 @@ export function sinceLast({ weight, reps, last }: PostExercise, unit: Unit): { b
   const w = Math.round(((weight ?? 0) - (last.weight ?? 0)) * 100) / 100, r = Math.round((reps - last.reps) * 100) / 100;
   const by = (n: number, what: string) => ({ better: n > 0, text: `${n > 0 ? '+' : '−'}${fw(Math.abs(n))} ${what}` });
   return w ? by(w, unit) : r ? by(r, Math.abs(r) === 1 ? 'rep' : 'reps') : { better: false, text: 'Same' };
+}
+
+/* ---------- putting a workout back on the feed ---------- */
+/**
+ * Share a finished workout again (or for the first time). 'posted' once the server shows it; 'later' without a connection
+ * (it posts with the next sync); 'refused' when the server won't show it (from before you joined, or taken down after a
+ * report), and then it's off again on the phone too.
+ */
+export async function putOnFeed(db: SQLiteDatabase, me: string, id: string): Promise<'posted' | 'later' | 'refused'> {
+  await shareSession(db, id);
+  if (!(await syncNow(db))) return 'later';
+  const args = { whose: 'post', person_id: me, only_post: id };
+  let page: FeedPage;
+  try { page = await social<FeedPage>('feed', args); } catch { return 'later'; }
+  const post = page.posts[0];
+  if (!post) { await stopSharing(db, id); void syncNow(db); return 'refused'; }
+  if (post.photo) {
+    const photo = post.photo;
+    try { await alone(() => dropMissingPhoto(db, id, photo)); } catch {}
+  }
+  return 'posted';
 }

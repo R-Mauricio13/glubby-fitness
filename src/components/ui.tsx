@@ -89,7 +89,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   const t = useTheme();
   const s: ViewStyle = { backgroundColor: t.s1, borderColor: t.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 };
   return onPress
-    ? <Pressable onPress={onPress} style={({ pressed }) => [s, pressed && { opacity: 0.8 }, style]}>{children}</Pressable>
+    ? <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s, pressed && { opacity: 0.8 }, style]}>{children}</Pressable>
     : <View style={[s, style]}>{children}</View>;
 }
 
