@@ -287,7 +287,7 @@ export async function copyProgram(db: DB, p: SharedProgram, from: string) {
 export async function programProgress(db: DB, p: Program) {
   const days = await db.getAllAsync<Day>('SELECT * FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', p.id);
   const done = await db.getAllAsync<{ day_id: string; week: number; finished_at: number; id: string }>(
-    'SELECT id, day_id, week, finished_at FROM sessions WHERE program_id = ? AND block = ? AND finished_at IS NOT NULL AND deleted = 0', p.id, p.block);
+    'SELECT id, day_id, week, finished_at FROM sessions WHERE program_id = ? AND block = ? AND finished_at IS NOT NULL AND deleted = 0 ORDER BY finished_at DESC', p.id, p.block);
   const doneIn = (w: number) => new Set(done.filter(s => s.week === w).map(s => s.day_id));
   let week = p.weeks + 1;
   for (let w = 1; w <= p.weeks; w++) if (days.some(d => !doneIn(w).has(d.id))) { week = w; break; }
