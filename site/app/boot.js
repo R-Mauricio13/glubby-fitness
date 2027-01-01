@@ -6,6 +6,14 @@
   var sw = navigator.serviceWorker;
   var FLAG = 'glubby-reloaded';
 
+  // 404.html is this page too: an address outside the app (a mistyped link) would wait forever for sw.js, which only
+  // covers the app. Send it to the profile page instead (…/u/<name> to that profile).
+  if (location.pathname.indexOf(base) !== 0) {
+    var u = location.pathname.match(/\/u\/([a-zA-Z0-9_]{3,20})\/?$/);
+    location.replace(base.replace(/app\/$/, '') + (u ? '?u=' + u[1].toLowerCase() : ''));
+    return;
+  }
+
   function say(title, text) {
     var root = document.getElementById('root');
     root.innerHTML = '';
