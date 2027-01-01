@@ -134,6 +134,8 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] Pull changes every minute or two while the app is open (offered to RJ, not decided)
 - [ ] RJ: add the redirect URL in Supabase (`docs/WEB-APP.md` → Known limits)
 - [x] Fixes from a friend's first try (2026-12-22): workout pages scroll, keyboard, sets, new exercise shown, swiping
+- [x] Checked in WebKit; new exercise still lost after adding in Edge, fixed (2027-01-01)
+- [x] RJ's list (2027-01-01): workout breakdown from history, delete workouts, put back on the feed; Snatch and Clean & Jerk
 - [ ] Publish them (`build-site.mjs --publish`) with RJ's yes, then check on his friend's iPhone
 - [ ] RJ: try it on an iPhone: Add to Home Screen, a workout with the rest timer, keyboard over boxes, notch spacing, export, sign in
 - [ ] Password reset that works from the Home Screen app (`token_hash` link in the email template + `verifyOtp`)

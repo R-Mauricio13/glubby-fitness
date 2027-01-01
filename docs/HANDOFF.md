@@ -10,7 +10,27 @@ Database updates 0001–0010 are live on the real project; **0011 (programs for 
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
-### Latest session (2026-12-22, cloud): a friend's first try on an iPhone (web app)
+### Latest session (2027-01-01, local, with subagents): RJ's iPhone list
+- RJ's list (iPhone 12 Pro, Safari, on the published build from b8b783c, so before the 2026-12-22 fixes). **All on `live`; not published, not in an APK.**
+  - **Checked the 2026-12-22 fixes in real WebKit** (Playwright, iPhone emulation; in-memory OPFS stand-in) and Edge with real touch: page bars follow swipes,
+    sets add/remove, pages scroll, the picker stays above a simulated keyboard. Still broken in Edge: after adding an exercise the closing Modal focused
+    "+ Add exercise" again, which scrolled back to Add. Fixed: `Sheet` (web only) lets go of a focused button as it opens (bb0fe08).
+  - **Workout breakdown, delete, re-share:** new `src/app/session/[id].tsx` (from Feed → Your history; local data only, works signed out): every set,
+    notes, change since last time, Delete workout (two taps), Remove from feed / Put on the feed. Edit sheet on your own post has Delete workout too.
+    `repo.ts`: `deleteWorkout`, `shareSession`, `offFeed`, `getBreakdown`; `social.ts`: `putOnFeed` (asks the server whether the post exists; an admin-removed
+    post or one from before you joined is refused). No server change: posts already leave out deleted sessions. Photo restore (`dropMissingPhoto`) untested.
+  - **Snatch and Clean & Jerk** (quads, barbell; search "c&j", "olympic"). Library 226, phone database v8. An older APK shows them unnamed in a copied program.
+  - **New-version card on Home** (`UpdateCard.tsx`, `lib/appUpdate.ts`): installed APK only; reads GitHub's latest release, links its APK, "Later" skips that version.
+    Reaches people from 0.6.0 on (0.5.0 doesn't have it). Untested on a phone (web build hides it).
+  - CLAUDE.md: iPhone and Android must never drift apart (RJ's rule).
+- **Offered:** live updates for the APK with EAS Update (expo-updates, fingerprint runtime version; free up to 1,000 updating installs a month; RJ needs an expo.dev
+  account, `eas init`, and an `EXPO_TOKEN` GitHub secret). Waiting for his answer.
+- **RJ must:** delete a leftover test account on the real project (Authentication → Users: id starting `82b8eb56-405`, username `zz_test_…`,
+  email `glubby.test.…@example.com`); run `0011`; switch on program sharing. Publish the web app with his yes.
+- Gotcha: a subagent worktree starts from `main`, not `live`: tell it to rebase onto `live`. After new routes, run `npx expo start` once to refresh
+  `.expo/types` or tsc rejects the new path.
+
+### Session before (2026-12-22, cloud): a friend's first try on an iPhone (web app)
 - RJ's friend (iPhone, web app) couldn't add or remove sets, scroll, see what he typed, or copy RJ's program. **Fixed on `live`; not published, not in an APK:**
   - **Workout pages didn't scroll at all in a browser** (published since the web app went up): `pagingEnabled` wraps each page in a box that doesn't limit
     its height. Everything below the fold, "+ Add a set" included, was out of reach. Pages now have `flex: 1` on web.
@@ -230,6 +250,7 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
 - The 0.4.0 APK, and the `live` branch in Expo Go. They keep separate data; signing in to the same account syncs both.
 
 ## Next session, start here
+00. Ask RJ about EAS Update for the APK (see the latest session). If yes, set it up before building 0.6.0.
 0. Did RJ run `0011` and share his program? Is the web app published with the 2026-12-22 fixes? Ask how it runs on his friend's iPhone: scrolling a workout
    and the exercise list, the keyboard over the last set, adding and removing sets, copying the program.
 1. Ask RJ how copying went on his phone (Expo Go on `live`): Duplicate, ticking programs in Public profile, Copy program from a
