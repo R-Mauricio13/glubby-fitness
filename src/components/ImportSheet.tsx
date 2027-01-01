@@ -9,7 +9,7 @@ const n = (count: number, what: string) => `${count} ${what}${count === 1 ? '' :
 
 /** Shows what's in a chosen backup before anything changes, then imports it. */
 export function ImportSheet({ picked, open, onClose, onDone }: { picked: PickedBackup | null; open: boolean; onClose: () => void; onDone: (msg: string) => void }) {
-  const { db, reload, setUnit } = useApp();
+  const { db, reload, setBodyUnit, setLiftUnit } = useApp();
   const signedIn = !!useData(linkedUser, [open]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -23,7 +23,7 @@ export function ImportSheet({ picked, open, onClose, onDone }: { picked: PickedB
       if (picked.info.kind === 'rj') {
         const old = picked.json as Parameters<typeof importRJBackup>[1];
         const c = await importRJBackup(db, old);
-        if (c.firstTime && old.unit) setUnit(old.unit);
+        if (c.firstTime && old.unit) { setBodyUnit(old.unit); setLiftUnit(old.unit); }
         else await reload();
         done = c.workouts || c.weighins ? `Imported ${n(c.workouts, 'workout')} and ${n(c.weighins, 'weigh-in')}.` : 'Nothing new to import.';
       } else {

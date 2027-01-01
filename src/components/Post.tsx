@@ -4,11 +4,12 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { deleteWorkout, offFeed, stopSharing } from '@/db/repo';
 import { photoUrl } from '@/lib/photos';
 import { ownPhoto, removePostPhoto } from '@/lib/postPhotos';
-import { exerciseName, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
+import { exerciseName, postIn, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
 import { saveCache } from '@/lib/socialCache';
 import { useApp, useData } from '@/lib/store';
 import { alone, syncNow } from '@/lib/sync';
-import { ago, fmtDate, fw, type Unit } from '@/lib/util';
+import type { Unit } from '@/lib/units';
+import { ago, fmtDate, fw } from '@/lib/util';
 import { alpha } from '@/theme/themes';
 import { IconComment, IconHeart, IconMore } from './icons';
 import { PhotoField, PhotoImage } from './PostPhoto';
@@ -64,14 +65,15 @@ export function PostList({ me, feed, whose, personId }: {
 }
 
 /** One post. In lists it's a summary that opens the whole workout; `full` is that whole workout. `onChange(null)`: it's gone. */
-export function PostCard({ me, post: p, link, full, onChange }: {
+export function PostCard({ me, post, link, full, onChange }: {
   me: string; post: Post; /** The name opens their profile. */ link?: boolean; full?: boolean; onChange: (to: Partial<Post> | null) => void;
 }) {
+  const { db, bump, liftUnit, theme: t } = useApp();
+  const p = postIn(post, liftUnit); // in the viewer's units
   const mine = p.user_id === me;
   // Your own lifts are in Progress, a friend's on their profile.
   const openLift = (lift: string) => (mine ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
     : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }));
-  const { db, bump, theme: t } = useApp();
   const newer = useData(async d => (mine ? ownPhoto(d, p.id) : null), [mine, p.id]);
   const photo = newer ?? p.photo ?? null;
   const [sheet, setSheet] = useState<'kudos' | 'mine' | 'report' | null>(null);
@@ -205,9 +207,12 @@ function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
   );
 }
 
-/** Every set, and last time's best next to it. Also a workout's own page (`session/[id]`), with your notes. */
+/**
+ * Every set, and last time's best next to it. Also a workout's own page (`session/[id]`), with your notes. Weights are in
+ * `unit`, or the exercise's own.
+ */
 export function EverySet({ exercises, unit, onLift }: {
-  exercises: (PostExercise & { note?: string | null })[]; unit: Unit; onLift: (id: string) => void;
+  exercises: (PostExercise & { note?: string | null; unit?: Unit })[]; unit?: Unit; onLift: (id: string) => void;
 }) {
   const { theme: t } = useApp();
   return (
@@ -218,7 +223,7 @@ export function EverySet({ exercises, unit, onLift }: {
           style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
           <Row>
             <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>
-            <Change e={e} unit={unit} />
+            <Change e={e} unit={e.unit ?? unit ?? 'lb'} />
             <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
           </Row>
           <Txt num>{e.reps ? (e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ') : 'Skipped'}</Txt>

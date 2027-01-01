@@ -8,10 +8,11 @@ import { WeighSheet } from '@/components/WeighSheet';
 import { Card, ConfirmBtn, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import { bestSetSeries, deleteWeighin, exercisesWithHistory, listWeighins, plateSetupOf, type Weighin } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
+import { exerciseUnit, weighinsIn } from '@/lib/units';
 import { fmtDate, fmtTime, fw } from '@/lib/util';
 
 export default function Progress() {
-  const { db, bump, unit, theme: t } = useApp();
+  const { db, bump, bodyUnit, liftUnit, theme: t } = useApp();
   const [tab, setTab] = useState<'lifts' | 'weight'>('lifts');
   const exs = useData(exercisesWithHistory);
   const [sel, setSel] = useState<string | null>(null);
@@ -20,10 +21,12 @@ export default function Progress() {
   const [opened, setOpened] = useState<string>();
   if (lift && at !== opened) { setOpened(at); setSel(lift); setTab('lifts'); }
   const ex = exs?.find(e => e.id === sel) ?? exs?.[0];
-  const series = useData(d => (ex ? bestSetSeries(d, ex.id) : Promise.resolve([])), [ex?.id]);
+  const unit = exerciseUnit(ex, liftUnit); // each lift in its exercise's unit
+  const series = useData(d => (ex ? bestSetSeries(d, ex.id, unit) : Promise.resolve([])), [ex?.id, unit]);
   const weigh = useData(listWeighins);
-  const wAll = useMemo(() => withAvg(weigh ?? []).reverse(), [weigh]);
-  const [editing, setEditing] = useState<Weighin | null>(null);
+  // Shown in the body-weight unit; `stored` is the weigh-in as typed, for editing.
+  const wAll = useMemo(() => withAvg(weighinsIn((weigh ?? []).map(w => ({ ...w, stored: w })), bodyUnit)).reverse(), [weigh, bodyUnit]);
+  const [editing, setEditing] = useState<Weighin | null>(null); // as stored
   const [editOpen, setEditOpen] = useState(false);
   const [platesFor, setPlatesFor] = useState<{ w: number; t: number } | null>(null);
 
@@ -49,8 +52,8 @@ export default function Progress() {
                 const d = prev ? Math.round((x.weight - prev.weight) * 10) / 10 : null;
                 return (
                   <Row key={x.id} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: i < wAll.length - 1 ? 1 : 0, borderColor: t.line }}>
-                    <Pressable onPress={() => { setEditing(x); setEditOpen(true); }} accessibilityRole="button" accessibilityHint="Edit this weigh-in" style={{ flex: 1, gap: 2 }}>
-                      <Txt num>{fw(x.weight)} <Txt k="small" style={{ color: d == null || d === 0 ? t.mute : d > 0 ? t.up : t.down }}>{d ? `${d > 0 ? '+' : ''}${fw(d)}` : ''}</Txt></Txt>
+                    <Pressable onPress={() => { setEditing(x.stored); setEditOpen(true); }} accessibilityRole="button" accessibilityHint="Edit this weigh-in" style={{ flex: 1, gap: 2 }}>
+                      <Txt num>{fw(x.weight)} {bodyUnit} <Txt k="small" style={{ color: d == null || d === 0 ? t.mute : d > 0 ? t.up : t.down }}>{d ? `${d > 0 ? '+' : ''}${fw(d)}` : ''}</Txt></Txt>
                       <Txt k="small">{fmtDate(x.ts, { weekday: 'short', month: 'short', day: 'numeric' })} · {fmtTime(x.ts)}</Txt>
                     </Pressable>
                     <ConfirmBtn small title="Delete" confirm="Delete?" onPress={async () => { await deleteWeighin(db, x.id); bump(); }} />
@@ -66,7 +69,7 @@ export default function Progress() {
       <Sheet open={!!platesFor} onClose={() => setPlatesFor(null)} title={platesFor ? `${fw(platesFor.w)} ${unit} on the bar` : ''}>
         {platesFor && ex ? <>
           <Txt k="mute">{ex.name} · {fmtDate(platesFor.t, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
-          <PlateLine total={platesFor.w} setup={plateSetupOf(ex, unit)} />
+          <PlateLine total={platesFor.w} setup={plateSetupOf(ex, unit)} unit={unit} />
           <Txt k="small">Worked out from this exercise’s bar or sled setting.</Txt>
         </> : null}
       </Sheet>

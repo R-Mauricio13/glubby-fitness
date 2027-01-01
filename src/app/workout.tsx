@@ -18,11 +18,12 @@ import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { useMe } from '@/lib/social';
 import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
+import { exerciseUnit, liftIn, unitOr } from '@/lib/units';
 import { fw } from '@/lib/util';
 
 export default function Workout() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { db, bump, unit, theme: t } = useApp();
+  const { db, bump, liftUnit, theme: t } = useApp();
   const width = useAppWidth();
   const ins = useSafeAreaInsets();
   // `rev` reloads just this workout (e.g. for the review page) without refreshing every other screen.
@@ -60,7 +61,7 @@ export default function Workout() {
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
   const { session, items } = data;
-  const totals = sessionTotals(items);
+  const totals = sessionTotals(items, liftUnit);
   const quick = !session.program_id;
   const pages = items.length + (quick ? 1 : 0) + 1; // exercises, [add page], review
   const go = (i: number) => {
@@ -114,7 +115,8 @@ export default function Workout() {
           settle.current = setTimeout(() => swiped(x), 150);
         } : undefined} style={{ flex: 1 }}>
         {items.map(it => (
-          <View key={`${it.se.id}:${it.ex.id}`} style={page}>
+          // A new unit for the exercise shows its page again, converted.
+          <View key={`${it.se.id}:${it.ex.id}:${exerciseUnit(it.ex, liftUnit)}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
               <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
@@ -136,7 +138,7 @@ export default function Workout() {
             <Txt k="h2">{logged.length} of {items.length} logged</Txt>
             <Card style={{ flexDirection: 'row' }}>
               {[
-                ['Volume', `${Math.round(totals.volume).toLocaleString()} ${unit}`],
+                ['Volume', `${Math.round(totals.volume).toLocaleString()} ${liftUnit}`],
                 ['Sets', String(totals.sets)],
               ].map(([label, value]) => (
                 <View key={label} style={{ flex: 1, gap: 2 }}><Txt k="small">{label}</Txt><Txt k="h3" num>{value}</Txt></View>
@@ -144,12 +146,12 @@ export default function Workout() {
             </Card>
             <Card style={{ gap: 0, paddingVertical: 4 }}>
               {items.map((it, i) => {
-                const done = it.sets.filter(s => (s.reps ?? 0) > 0);
+                const done = it.sets.filter(s => (s.reps ?? 0) > 0), u = exerciseUnit(it.ex, liftUnit);
                 return (
                   <Pressable key={it.se.id} onPress={() => go(i)} style={{ gap: 4, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
                     <Row gap={12} style={{ justifyContent: 'space-between' }}>
                       <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
-                      <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
+                      <Txt k="mute" num>{done.length ? done.map(s => `${fw(liftIn(s.weight, unitOr(s.unit, u), u))}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
                     </Row>
                     {it.se.note?.trim() ? <Txt k="small">{it.se.note.trim()}</Txt> : null}
                   </Pressable>

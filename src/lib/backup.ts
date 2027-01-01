@@ -2,8 +2,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { libraryId } from '@/data/exercises';
 import { RJ_DAYS } from '@/data/rjProgram';
 import { createCustomExercise, findExerciseByName, getSetting, updateExercise } from '@/db/repo';
-import { addMissingLibrary, fillRJSwaps } from '@/db/schema';
+import { addMissingLibrary, fillRJSwaps, legacyUnit, withWarmupUnit } from '@/db/schema';
 import { alone } from './sync';
+import { unitOr } from './units';
 import { uid } from './util';
 
 const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
@@ -54,8 +55,23 @@ export const restoreBackup = (db: SQLiteDatabase, json: { tables: Tables }) => a
     }
     await addMissingLibrary(db);
     await fillRJSwaps(db); // backups from before swap lists
+    await stampUnits(db); // backups from before units per kind
   });
 });
+
+/** Rows from before units per kind were typed in the backup's one unit (the 'unit' setting it brought). */
+async function stampUnits(db: SQLiteDatabase) {
+  const unit = await legacyUnit(db);
+  await db.runAsync('UPDATE session_sets SET unit = ? WHERE unit IS NULL', unit);
+  await db.runAsync('UPDATE weighins SET unit = ? WHERE unit IS NULL', unit);
+  await db.runAsync(
+    "UPDATE exercises SET plate_setup = json_set(plate_setup, '$.unit', ?) WHERE json_valid(plate_setup) AND json_extract(plate_setup, '$.unit') IS NULL", unit);
+  for (const t of ['program_exercises', 'session_exercises'])
+    for (const r of await db.getAllAsync<{ id: string; scheme: string }>(`SELECT id, scheme FROM ${t} WHERE scheme LIKE '%"weight"%'`)) {
+      const s = withWarmupUnit(r.scheme, unit);
+      if (s !== r.scheme) await db.runAsync(`UPDATE ${t} SET scheme = ? WHERE id = ?`, s, r.id);
+    }
+}
 
 type OldEntry = { slot?: string; ex: string; top?: { w: number | ''; r: number | '' }; back?: { w: number | ''; r: number | '' } };
 type OldBackup = {
@@ -115,6 +131,10 @@ export const importRJBackup = (db: SQLiteDatabase, old: OldBackup) => alone(asyn
   };
   const muscleOf = (slot?: string) => RJ_DAYS.flatMap(d => d.slots).find(s => s.id === slot)?.muscle ?? 'chest';
   const counts = { workouts: 0, weighins: 0, firstTime: false };
+  // The web app had one unit for everything; without one, the numbers count as typed in the units set here.
+  const one = await legacyUnit(db);
+  const liftUnit = old.unit ?? unitOr(await getSetting(db, 'lift_unit', one), one);
+  const bodyUnit = old.unit ?? unitOr(await getSetting(db, 'body_unit', one), one);
 
   await db.withTransactionAsync(async () => {
     const here = await alreadyImported(db);
@@ -163,8 +183,8 @@ export const importRJBackup = (db: SQLiteDatabase, old: OldBackup) => alone(asyn
           seid, sid, eid, i, JSON.stringify({ type: 'topback', backPct: 85 }), e.slot ? peIds[e.slot] ?? null : null, now);
         const add = async (idx: number, kind: string, v?: { w: number | ''; r: number | '' }) => {
           if (!v || v.r === '' || v.r == null) return;
-          await db.runAsync('INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,updated_at) VALUES (?,?,?,?,?,?,?)',
-            `${seid}:${idx}`, seid, idx, kind, v.w === '' || v.w == null ? null : +v.w, +v.r, now);
+          await db.runAsync('INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,unit,updated_at) VALUES (?,?,?,?,?,?,?,?)',
+            `${seid}:${idx}`, seid, idx, kind, v.w === '' || v.w == null ? null : +v.w, +v.r, liftUnit, now);
         };
         await add(0, 'top', e.top);
         await add(1, 'back', e.back);
@@ -174,7 +194,7 @@ export const importRJBackup = (db: SQLiteDatabase, old: OldBackup) => alone(asyn
     for (const w of (old.weighins ?? []).filter(validWeighin)) {
       const t = Date.parse(w.t);
       if (here.weighins.has(t)) continue;
-      await db.runAsync('INSERT INTO weighins (id,ts,weight,updated_at) VALUES (?,?,?,?)', uid(), t, w.w, now);
+      await db.runAsync('INSERT INTO weighins (id,ts,weight,unit,updated_at) VALUES (?,?,?,?,?)', uid(), t, w.w, bodyUnit, now);
       counts.weighins++;
     }
 
@@ -191,7 +211,7 @@ export const importRJBackup = (db: SQLiteDatabase, old: OldBackup) => alone(asyn
       const e = await findExerciseByName(db, name);
       if (!e || e.plate_setup) continue;
       await updateExercise(db, e.id, {
-        plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true, stack: p.stack ?? [], used: p.stack?.length ? [p.stack] : [] }),
+        plate_setup: JSON.stringify({ base: p.base ?? 0, both: p.both ?? true, stack: p.stack ?? [], used: p.stack?.length ? [p.stack] : [], unit: liftUnit }),
         ...(p.on != null ? { uses_plates: p.on ? 1 : 0 } : {}),
       });
     }

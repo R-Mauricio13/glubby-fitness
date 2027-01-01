@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Btn, Card, ConfirmBtn, Field, Screen, Seg, Txt } from '@/components/ui';
+import { UnitSettings } from '@/components/UnitSettings';
 import { setSetting } from '@/db/repo';
 import { authMessage, claimHandle, getHandle, HANDLE, signIn, signInWithGoogle, signUp, startReset, useSession } from '@/lib/auth';
 import { useApp, useData } from '@/lib/store';
 import { accountSummary, agree, isEmpty, joinAccount, linkedUser, phoneSummary, summaryText, unsent, type AccountSummary } from '@/lib/sync';
-import type { Unit } from '@/lib/util';
 
 /**
  * Sign in or create an account (`?mode=up` opens on Create account). Then, if needed: choose a handle and units, and say
@@ -94,7 +94,7 @@ type Step = { k: 'load' } | { k: 'failed'; why: string } | { k: 'handle' } | { k
 const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/profile'); };
 
 function AfterLogin({ userId }: { userId: string }) {
-  const { db, reload, unit, setUnit } = useApp();
+  const { db, reload } = useApp();
   const [step, setStep] = useState<Step>({ k: 'load' });
   const phone = useData(phoneSummary);
   const [handle, setHandle] = useState('');
@@ -152,8 +152,7 @@ function AfterLogin({ userId }: { userId: string }) {
         {phone && !isEmpty(phone) ? <Txt k="small">{`Your ${summaryText(phone)} on this phone ${agree(phone, 'comes', 'come')} with you.`}</Txt> : null}
         <Field value={handle} onChangeText={s => setHandle(s.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="username" accessibilityLabel="Username"
           autoCapitalize="none" autoCorrect={false} maxLength={20} />
-        <Txt k="label">Weights in</Txt>
-        <Seg<Unit> value={unit} onChange={setUnit} options={[{ v: 'lb', label: 'lb' }, { v: 'kg', label: 'kg' }]} />
+        <UnitSettings />
         <Btn kind="primary" title="Continue" disabled={busy || !HANDLE.test(handle)} onPress={() => act(async () => {
           if (!(await claimHandle(userId, handle))) return 'Someone already has that username. Try another.';
           await next();

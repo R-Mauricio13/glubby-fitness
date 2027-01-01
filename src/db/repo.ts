@@ -1,7 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { EQUIPMENT, MUSCLES } from '@/data/exercises';
 import { barFor, cleanScheme, parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
-import { e1rm, uid, type Unit } from '@/lib/util';
+import { convert, kgSql, liftIn, unitOr, type Unit } from '@/lib/units';
+import { e1rm, uid } from '@/lib/util';
 
 type DB = SQLiteDatabase;
 const now = () => Date.now();
@@ -10,6 +11,7 @@ const now = () => Date.now();
 export type Exercise = {
   id: string; name: string; muscle: string; equipment: string; is_custom: number; uses_plates: number;
   cue: string | null; note: string | null; plate_setup: string | null; rest_seconds: number | null;
+  /** Its own lifting unit; NULL or '' = the lifting setting. See `exerciseUnit`. */ unit: string | null;
 };
 export type Program = {
   id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null;
@@ -26,8 +28,9 @@ export type Session = {
 export type SessionExercise = {
   id: string; session_id: string; exercise_id: string; position: number; scheme: string; program_exercise_id: string | null; note: string | null;
 };
-export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null };
-export type Weighin = { id: string; ts: number; weight: number };
+/** `unit`: what the weight was typed in. */
+export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null; unit: Unit };
+export type Weighin = { id: string; ts: number; weight: number; unit: Unit };
 
 /* ---------- settings ---------- */
 export async function getSetting<T>(db: DB, key: string, fallback: T): Promise<T> {
@@ -55,7 +58,7 @@ export async function createCustomExercise(db: DB, name: string, muscle: string,
   );
   return id;
 }
-export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup' | 'rest_seconds'>>) {
+export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup' | 'rest_seconds' | 'unit'>>) {
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (!keys.length) return;
   await db.runAsync(
@@ -63,9 +66,17 @@ export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exe
     ...keys.map(k => (patch[k] ?? null) as string | number | null), now(), id,
   );
 }
+/** An exercise's bar or sled and plates, in `unit`. One saved in the other unit keeps its bar (converted) but not its plates. */
 export const plateSetupOf = (ex: Pick<Exercise, 'plate_setup' | 'equipment'>, unit: Unit): PlateSetup => {
-  try { const v = JSON.parse(ex.plate_setup ?? ''); if (v && typeof v.base === 'number') return v; } catch {}
-  return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? barFor(unit) : 0, both: true };
+  try {
+    const v = JSON.parse(ex.plate_setup ?? '');
+    if (v && typeof v.base === 'number') {
+      const from = unitOr(v.unit, unit);
+      if (from === unit) return { ...v, unit };
+      return { base: v.base === barFor(from) ? barFor(unit) : liftIn(v.base, from, unit), both: v.both !== false, unit };
+    }
+  } catch {}
+  return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? barFor(unit) : 0, both: true, unit };
 };
 
 /* ---------- programs ---------- */
@@ -136,7 +147,7 @@ export async function addSwap(db: DB, peId: string, exerciseId: string) {
   if (pe && !parseSwaps(pe.swaps).includes(exerciseId)) await setSwaps(db, peId, [...parseSwaps(pe.swaps), exerciseId]);
 }
 
-export type SwapOption = Exercise & { last_w: number | null; last_r: number | null; times: number };
+export type SwapOption = Exercise & { last_w: number | null; last_r: number | null; last_u: Unit; times: number };
 /**
  * A slot's swap list as it shows: `first` (today's exercise) on top, then the slot's own exercise, then its picks. Each
  * with the best set of the last workout it was in. Deleted exercises drop out.
@@ -151,14 +162,14 @@ export async function swapOptions(db: DB, peId: string, first?: string): Promise
      done AS (SELECT se.id AS seid, se.exercise_id, s.id AS sid, s.finished_at FROM session_exercises se JOIN sessions s ON s.id = se.session_id
        WHERE se.deleted = 0 AND s.deleted = 0 AND s.finished_at IS NOT NULL AND se.exercise_id IN (SELECT id FROM ids))
      SELECT e.*,
-       (SELECT json_array(ss.weight, ss.reps) FROM session_sets ss JOIN done d ON d.seid = ss.session_exercise_id
+       (SELECT json_array(ss.weight, ss.reps, ss.unit) FROM session_sets ss JOIN done d ON d.seid = ss.session_exercise_id
           WHERE d.exercise_id = e.id AND ss.deleted = 0 AND ss.reps > 0
-          ORDER BY d.finished_at DESC, COALESCE(ss.weight, 0) DESC, ss.reps DESC LIMIT 1) AS last,
+          ORDER BY d.finished_at DESC, COALESCE(${kgSql('ss')}, 0) DESC, ss.reps DESC LIMIT 1) AS last,
        (SELECT COUNT(DISTINCT d.sid) FROM done d WHERE d.exercise_id = e.id) AS times
      FROM ids JOIN exercises e ON e.id = ids.id AND e.deleted = 0 ORDER BY ids.ord`, JSON.stringify(ids));
   const list = rows.map(({ last, ...r }) => {
-    const [w, reps] = last ? (JSON.parse(last) as [number | null, number]) : [null, null];
-    return { ...r, last_w: w, last_r: reps };
+    const [w, reps, u] = last ? (JSON.parse(last) as [number | null, number, string | null]) : [null, null, null];
+    return { ...r, last_w: w, last_r: reps, last_u: unitOr(u, 'lb') };
   });
   return { pe, list };
 }
@@ -378,12 +389,13 @@ export const removeSessionExercise = (db: DB, id: string) =>
   db.runAsync('UPDATE session_exercises SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 
 /** One row per (exercise in session, set number): a fixed id makes rapid edits overwrite, never duplicate. */
-export async function upsertSet(db: DB, seId: string, index: number, kind: string, weight: number | null, reps: number | null) {
+/** `unit`: what `weight` was typed in. */
+export async function upsertSet(db: DB, seId: string, index: number, kind: string, weight: number | null, reps: number | null, unit: Unit) {
   await db.runAsync(
-    `INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,updated_at,deleted) VALUES (?,?,?,?,?,?,?,0)
-     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, weight = excluded.weight, reps = excluded.reps,
+    `INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,unit,updated_at,deleted) VALUES (?,?,?,?,?,?,?,?,0)
+     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, weight = excluded.weight, reps = excluded.reps, unit = excluded.unit,
        updated_at = excluded.updated_at, deleted = 0`,
-    `${seId}:${index}`, seId, index, kind, weight, reps, now(),
+    `${seId}:${index}`, seId, index, kind, weight, reps, unit, now(),
   );
 }
 
@@ -436,17 +448,17 @@ export const offFeed = async (db: DB, ids: string[]) => new Set((await db.getAll
  * One finished workout in full, for its own page: every exercise with its logged sets and note, and the best set the last
  * time before it (like a post's "since last time", but from every workout on this phone).
  */
-export type Breakdown = FullSession & { last: Map<string, { weight: number | null; reps: number; t: number }> };
+export type Breakdown = FullSession & { last: Map<string, { weight: number | null; reps: number; t: number; unit: Unit }> };
 export async function getBreakdown(db: DB, id: string): Promise<Breakdown | null> {
   const full = await getSessionFull(db, id);
   if (!full || full.session.deleted) return null;
-  const rows = await db.getAllAsync<{ exercise_id: string; weight: number | null; reps: number; t: number }>(
-    `WITH prev AS (SELECT se.exercise_id, ss.weight, ss.reps, s.finished_at AS t,
-         ROW_NUMBER() OVER (PARTITION BY se.exercise_id ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) * (1 + ss.reps / 30.0) DESC, ss.reps DESC) AS k
+  const rows = await db.getAllAsync<{ exercise_id: string; weight: number | null; reps: number; t: number; unit: Unit }>(
+    `WITH prev AS (SELECT se.exercise_id, ss.weight, ss.reps, ss.unit, s.finished_at AS t,
+         ROW_NUMBER() OVER (PARTITION BY se.exercise_id ORDER BY s.finished_at DESC, COALESCE(${kgSql('ss')}, 0) * (1 + ss.reps / 30.0) DESC, ss.reps DESC) AS k
        FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
        WHERE s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0 AND s.finished_at IS NOT NULL AND s.finished_at < ? AND s.id != ?
          AND se.exercise_id IN (SELECT exercise_id FROM session_exercises WHERE session_id = ? AND deleted = 0))
-     SELECT exercise_id, weight, reps, t FROM prev WHERE k = 1`, full.session.finished_at ?? full.session.started_at, id, id);
+     SELECT exercise_id, weight, reps, unit, t FROM prev WHERE k = 1`, full.session.finished_at ?? full.session.started_at, id, id);
   return { ...full, last: new Map(rows.map(({ exercise_id, ...r }) => [exercise_id, r])) };
 }
 
@@ -457,12 +469,12 @@ export const listFinishedSessions = (db: DB, limit = 100) =>
 export type ExportRow = {
   session_id: string; day_id: string | null; week: number | null; session_name: string; finished_at: number;
   se_id: string | null; scheme: string | null; exercise: string | null; cue: string | null; note: string | null;
-  set_index: number | null; weight: number | null; reps: number | null;
+  set_index: number | null; weight: number | null; reps: number | null; unit: Unit | null;
 };
 export const exportRows = (db: DB, of: 'quick' | { programId: string; block: number }) =>
   db.getAllAsync<ExportRow>(
     `SELECT s.id AS session_id, s.day_id, s.week, s.name AS session_name, s.finished_at,
-       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps
+       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps, ss.unit
      FROM sessions s
      LEFT JOIN session_exercises se ON se.session_id = s.id AND se.deleted = 0
      LEFT JOIN exercises e ON e.id = se.exercise_id
@@ -484,19 +496,19 @@ export async function lastTimeFor(db: DB, exerciseId: string, excludeSession?: s
   return { sets, note: s.note };
 }
 
-/** Best set (by estimated 1RM) per finished session, oldest first. */
-export async function bestSetSeries(db: DB, exerciseId: string) {
+/** Best set (by estimated 1RM) per finished session, oldest first, in `unit`: `w` rounded for showing, `e` from the exact weight. */
+export async function bestSetSeries(db: DB, exerciseId: string, unit: Unit) {
   const rows = await db.getAllAsync<LoggedSet>(
     `SELECT ss.*, s.finished_at, s.id AS session_id, se.note FROM session_sets ss
      JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
      WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
        AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId);
-  const by = new Map<string, LoggedSet>();
+  const by = new Map<string, LoggedSet & { exact: number }>();
   for (const r of rows) {
-    const b = by.get(r.session_id);
-    if (!b || e1rm(r.weight!, r.reps!) > e1rm(b.weight!, b.reps!)) by.set(r.session_id, r);
+    const b = by.get(r.session_id), exact = convert(r.weight!, unitOr(r.unit, unit), unit);
+    if (!b || e1rm(exact, r.reps!) > e1rm(b.exact, b.reps!)) by.set(r.session_id, { ...r, exact });
   }
-  return [...by.values()].map(r => ({ t: r.finished_at, w: r.weight!, r: r.reps!, e: e1rm(r.weight!, r.reps!), note: r.note }));
+  return [...by.values()].map(r => ({ t: r.finished_at, w: liftIn(r.weight!, unitOr(r.unit, unit), unit), r: r.reps!, e: e1rm(r.exact, r.reps!), note: r.note }));
 }
 
 export const exercisesWithHistory = (db: DB) =>
@@ -518,12 +530,14 @@ export async function loggedSince(db: DB, since: number) {
 }
 
 /* ---------- weigh-ins ---------- */
-export const listWeighins = (db: DB) => db.getAllAsync<Weighin>('SELECT id, ts, weight FROM weighins WHERE deleted = 0 ORDER BY ts');
-export async function addWeighin(db: DB, ts: number, weight: number) {
-  await db.runAsync('INSERT INTO weighins (id,ts,weight,updated_at) VALUES (?,?,?,?)', uid(), ts, weight, now());
+/** As typed: show them with `weighinsIn`. */
+export const listWeighins = (db: DB) => db.getAllAsync<Weighin>('SELECT id, ts, weight, unit FROM weighins WHERE deleted = 0 ORDER BY ts');
+/** `unit`: what `weight` was typed in. */
+export async function addWeighin(db: DB, ts: number, weight: number, unit: Unit) {
+  await db.runAsync('INSERT INTO weighins (id,ts,weight,unit,updated_at) VALUES (?,?,?,?,?)', uid(), ts, weight, unit, now());
 }
-export const updateWeighin = (db: DB, id: string, ts: number, weight: number) =>
-  db.runAsync('UPDATE weighins SET ts = ?, weight = ?, updated_at = ? WHERE id = ?', ts, weight, now(), id);
+export const updateWeighin = (db: DB, id: string, ts: number, weight: number, unit: Unit) =>
+  db.runAsync('UPDATE weighins SET ts = ?, weight = ?, unit = ?, updated_at = ? WHERE id = ?', ts, weight, unit, now(), id);
 export const deleteWeighin = (db: DB, id: string) => db.runAsync('UPDATE weighins SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 
 /* ---------- derived ---------- */

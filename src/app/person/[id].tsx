@@ -9,7 +9,9 @@ import { ReportSheet } from '@/components/ReportSheet';
 import { Btn, Card, ConfirmBtn, Row, Screen, Seg, Txt } from '@/components/ui';
 import type { Weighin } from '@/db/repo';
 import { exerciseName, shareProfile, social, socialMessage, useMe, useSocial, type FeedPage, type Profile, type PublicProfile } from '@/lib/social';
-import { e1rm, type Unit } from '@/lib/util';
+import { useApp } from '@/lib/store';
+import { convert, liftIn, weighinsIn, type Unit } from '@/lib/units';
+import { e1rm } from '@/lib/util';
 
 /** Someone's profile: their name and counts, and what you may see of their workouts, lifts and weigh-ins. */
 export default function PersonScreen() {
@@ -100,6 +102,7 @@ function PersonOverview({ me, handle, version }: { me: string; handle: string; v
   return data ? <Overview p={data} me={me} onReported={refresh} /> : null;
 }
 
+/** `unit`: what the server's numbers are in, their owner's lifting unit. They show in yours. */
 type Part = { me: string; id: string; unit: Unit; version: number };
 
 function FriendLifts({ sel, onSel, ...part }: Part & { sel?: string; onSel: (id: string) => void }) {
@@ -117,12 +120,14 @@ function FriendLifts({ sel, onSel, ...part }: Part & { sel?: string; onSel: (id:
 }
 
 function FriendLift({ me, id, unit, version, lift, name }: Part & { lift: string; name: string }) {
+  const { liftUnit } = useApp();
   const { data, msg } = useSocial<{ t: number; w: number; r: number }[]>(me, 'lift', { person_id: id, lift_id: lift }, version);
   if (!data) return <Card><Txt k="h2">{name}</Txt><Txt k="mute">{msg || 'Loading…'}</Txt></Card>;
-  return <LiftCard name={name} unit={unit} series={data.map(s => ({ ...s, e: e1rm(s.w, s.r) }))} />;
+  return <LiftCard name={name} unit={liftUnit} series={data.map(s => ({ ...s, w: liftIn(s.w, unit, liftUnit), e: e1rm(convert(s.w, unit, liftUnit), s.r) }))} />;
 }
 
 function FriendWeight({ me, id, unit, version }: Part) {
-  const { data, msg } = useSocial<Weighin[]>(me, 'weighins_of', { person_id: id }, version);
-  return data ? <WeighTrend rows={data} unit={unit} empty="No weigh-ins yet." /> : <Txt k="mute">{msg || 'Loading…'}</Txt>;
+  const { bodyUnit } = useApp();
+  const { data, msg } = useSocial<Omit<Weighin, 'unit'>[]>(me, 'weighins_of', { person_id: id }, version);
+  return data ? <WeighTrend rows={weighinsIn(data, bodyUnit, unit)} unit={bodyUnit} empty="No weigh-ins yet." /> : <Txt k="mute">{msg || 'Loading…'}</Txt>;
 }

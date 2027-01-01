@@ -12,18 +12,19 @@ import {
 } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
 import { DEFAULT_SCHEME, schemeSummary, type Scheme } from '@/lib/training';
+import { exerciseUnit, type Unit } from '@/lib/units';
 
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function ProgramScreen() {
   const { id, copied } = useLocalSearchParams<{ id: string; copied?: string }>(); // `copied`: just copied from someone's profile
-  const { db, bump, theme: t } = useApp();
+  const { db, bump, liftUnit, theme: t } = useApp();
   const data = useData(async d => {
     const full = await getProgramFull(d, id);
     return full ? { full, prog: await programProgress(d, full.program), active: await getActiveProgram(d) } : null;
   }, [id]);
   const [pickFor, setPickFor] = useState<string | null>(null); // day id
-  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme } | null>(null);
+  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme; unit: Unit } | null>(null);
   const [swapList, setSwapList] = useState<{ peId: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ dayId: string; name: string } | null>(null);
   const [settings, setSettings] = useState(false);
@@ -88,7 +89,7 @@ export default function ProgramScreen() {
                 <Pressable onPress={() => save(() => moveProgramExercise(db, day.id, pe.id, 1))} style={{ padding: 2, opacity: i < items.length - 1 ? 1 : 0.3 }} accessibilityLabel={`Move ${ex.name} down`}><IconDown color={t.mute} size={18} /></Pressable>
               </View>
               <View style={{ flex: 1 }}>
-                <Pressable onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s })} accessibilityRole="button">
+                <Pressable onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s, unit: exerciseUnit(ex, liftUnit) })} accessibilityRole="button">
                   <Txt>{ex.name}</Txt>
                   <Txt k="small">{schemeSummary(s)} · tap to change</Txt>
                 </Pressable>
@@ -112,9 +113,9 @@ export default function ProgramScreen() {
 
       <ExercisePicker open={!!pickFor} onClose={() => setPickFor(null)} onPick={ex => {
         const dayId = pickFor!; setPickFor(null);
-        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME });
+        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME, unit: exerciseUnit(ex, liftUnit) });
       }} />
-      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme} onClose={() => setScheme(null)} initial={scheme?.initial} title={scheme?.name ?? ''}
+      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme} onClose={() => setScheme(null)} initial={scheme?.initial} unit={scheme?.unit ?? liftUnit} title={scheme?.name ?? ''}
         onSave={s => {
           const cur = scheme!; setScheme(null);
           save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
