@@ -83,6 +83,7 @@ export const EXERCISE_LIBRARY: Seed[] = [
   e('Barbell lunges', 'quads', 'barbell'), e('Smith machine split squat', 'quads', 'smith'), e('V squat', 'quads', 'plate-loaded'),
   e('Seated leg press', 'quads', 'machine'), e('Single leg leg extensions', 'quads', 'machine'),
   e('Reverse lunges', 'quads', 'dumbbell'), e('Step ups', 'quads', 'dumbbell'), e('Pistol squat', 'quads', 'bodyweight'),
+  e('Snatch', 'quads', 'barbell'), e('Clean & Jerk', 'quads', 'barbell'), // database v8
   // Hamstrings
   e('Seated hamstring curl', 'hamstrings', 'machine'), e('Lying hamstring curl', 'hamstrings', 'machine'),
   e('Single leg hamstring curl', 'hamstrings', 'machine'), e('RDL', 'hamstrings', 'barbell'), e('DB RDL', 'hamstrings', 'dumbbell'),
@@ -130,6 +131,7 @@ export const ALIASES: Record<string, string> = {
   'Single leg hamstring curl': 'leg curl', 'Standing hamstring curl': 'leg curl', 'Nordic curls': 'leg curl', 'Bulgarian split squat': 'rear foot elevated',
   'Supinated pulldowns': 'lat pulldown underhand', 'Neutral grip pulldowns': 'lat pulldown', 'Weighted hyperextensions': 'back extension',
   'Hip abduction machine': 'abductor', 'Seated lat row': 'cable row', 'Push ups': 'press ups', 'Glute ham raise': 'ghr', 'Goblet squat': 'kettlebell',
+  Snatch: 'olympic weightlifting', 'Clean & Jerk': 'clean and jerk olympic weightlifting c&j',
 };
 
 export const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abs'];

@@ -1,6 +1,7 @@
 import { EditHomeLink, FriendsCard, MoversCard, NextSessionCard, QuickWeighCard, StreakCard, WeighTrendCard } from '@/components/HomeCards';
 import { InstallCard } from '@/components/InstallCard';
 import { Row, Screen, Txt } from '@/components/ui';
+import { UpdateCard } from '@/components/UpdateCard';
 import { useApp, type HomeCardId } from '@/lib/store';
 
 const CARDS: Record<HomeCardId, () => React.ReactNode> = {
@@ -20,6 +21,7 @@ export default function Home() {
         <Txt k="h1">Glubby Fitness</Txt>
         <EditHomeLink />
       </Row>
+      <UpdateCard />
       <InstallCard />
       {home.filter(c => c.on).map(c => {
         const C = CARDS[c.id];

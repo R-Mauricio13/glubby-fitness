@@ -119,6 +119,14 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 7;
   }
+  if (v < 8) {
+    // Snatch and Clean & Jerk joined the library (226).
+    await db.withTransactionAsync(async () => {
+      await addMissingLibrary(db);
+      await db.execAsync('PRAGMA user_version = 8');
+    });
+    v = 8;
+  }
 }
 
 /**
