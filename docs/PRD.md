@@ -108,6 +108,11 @@ to the feed.
 
 **Units:** each user picks lb or kg at signup (defaulting from the phone's region) and can change it in settings;
 plate sets follow the unit (lb: 45, 35, 25, 10, 5, 2.5; kg: 25, 20, 15, 10, 5, 2.5, 1.25).
+**Decided 2027-01-01, not built:** two settings in Profile, **body weight** and **lifting** (lb or kg each), and any exercise (or machine) can
+override the lifting unit. Every set and weigh-in remembers the unit it was typed in; screens convert live to the unit being viewed (lifts
+rounded to 0.5 kg / 1 lb, body weight to 0.1), so switching changes only the view and switching back shows the original numbers. Rows from
+before count as typed in the single unit the user had then. Plates, steps and "Use as top set" follow the exercise's unit. Friends' posts and
+profiles show in the viewer's units. Excel: lifts in the lifting unit, weigh-ins in the body-weight unit, unit in each header.
 
 ## Features in v1
 

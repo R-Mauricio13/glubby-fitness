@@ -244,3 +244,10 @@ Add new decisions at the bottom of the right section with the date; never silent
   the same day. RJ to check.
 - RJ sent @glub's screen: top set + 85% backdown, warm-ups 50% × 8 and 80% × 2–4 worked out from the top set, i.e. today's calculated warm-ups.
   So "like glub" = keep the % rows as they are; typed-weight rows are the addition. Warm-ups no longer wait.
+
+## 2027-01-01 · Units per kind (RJ)
+- RJ wants body weight in kg and lifts in lb. **Two settings (body weight, lifting) plus a per-exercise / per-machine override.**
+- **Switching only changes the view** (RJ: "live conversions"): each set and weigh-in stores the unit it was typed in, and screens convert.
+  Today a switch only relabels the numbers. Old rows get the user's current single unit when the phone updates. Needs synced columns (server migration,
+  can share `0012` with machines). An older APK would show a converted row's raw number with its own unit: the update card should get people off 0.5.0.
+- Friends see everything in the viewer's units. Excel uses the current settings, unit in each header.

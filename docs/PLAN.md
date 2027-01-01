@@ -52,6 +52,8 @@ Each item should be shippable on its own (an APK RJ can install and try).
   - [ ] Machines per exercise: new synced table + server `0012`, machine on each workout exercise, per-machine last time / Progress / note / plates,
         "Exercise · Machine" on posts; not copied with programs
   - [ ] Warm-up rows: % of top set or typed weight, mixed per row (the % kind stays as @glub uses it)
+  - [ ] Units: body-weight and lifting settings, per-exercise/machine override; unit stored per set and weigh-in, live conversion everywhere
+        (Home, Progress, workout, posts, friends, web page, Excel); plates and steps follow the exercise's unit
   - [ ] RJ: check the day date updates after doing a day again (fixed in `programProgress`, published 2027-01-01)
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 
