@@ -76,7 +76,7 @@ function mainSlots(s: Scheme): SetSlot[] {
     return Array.from({ length: Math.max(1, s.sets) }, (_, i) => ({
       index: i, kind: 'work' as const, label: `Set ${i + 1}`, target: `${repsText(s.repsLo, s.repsHi)} reps`,
     }));
-  return s.sets.map((x, i) => ({ index: i, kind: 'work' as const, label: x.label || `Set ${i + 1}`, target: x.reps ? `${x.reps} reps` : '' }));
+  return s.sets.map((x, i) => ({ index: i, kind: 'work' as const, label: x.label || `Set ${i + 1}`, target: !x.reps ? '' : /\d$/.test(x.reps) ? `${x.reps} reps` : x.reps }));  // “AMRAP”, not “AMRAP reps”
 }
 
 export function schemeSummary(s: Scheme) {
