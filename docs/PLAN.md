@@ -130,6 +130,14 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] RJ: copy a program between two accounts on a phone
 - [x] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes (2026-12-21)
 
+## Send to a friend, saved workouts, own reminders (design: PRD + DECISIONS 2027-01-01; not started, RJ parked it)
+- [ ] Saved workouts on Train: list, Start (own workout, no program), Edit, Add to a program, Delete; "Save as a workout" on your own days
+- [ ] Copy a day from a profile (beside Copy program) → saved workout
+- [ ] Server: sends table + send / inbox / dismiss (friends only, snapshot built on the server); needs RJ to run it
+- [ ] Send button on programs, days and saved workouts: friend picker + note; bell, Feed dot and "Sent to you" card on Home with Copy / Not now
+- [ ] Own reminders + Reminders card on Home (holds workout-day and weigh-in too); web app shows "Android app for now"
+- [ ] Check every piece on the web build and Android; say which APK and web build handle the new server migration
+
 ## iPhones: the web app (RJ, 2026-12-15; `docs/WEB-APP.md`)
 - [x] Runs in Safari: service worker for cross-origin isolation (COEP require-corp), offline cache, one tab at a time
 - [x] Served from GitHub Pages at `app/`, built with the profile page (`scripts/build-site.mjs`)

@@ -10,6 +10,11 @@ Database updates 0001–0010 are live on the real project; **0011 (programs for 
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
+### Side session (2027-01-01): send to a friend, saved workouts, own reminders — designed, not built
+- RJ asked for: his own reminders on Home, sending a program or a day to a friend (with notice on their account), copying one day from a profile,
+  and saved workouts to start like presets. Grilled; decisions in PRD, DECISIONS 2027-01-01 (with build notes) and a PLAN section. **RJ said to park it:
+  nothing built.** Push notifications put off (they end Expo Go live testing). Other agents held phone v9/v10 and server 0012/0013 at the time.
+
 ### Latest session (2027-01-01, local, with subagents): RJ's iPhone list
 - RJ's list (iPhone 12 Pro, Safari, on the published build from b8b783c, so before the 2026-12-22 fixes). **All on `live`; not published, not in an APK.**
   - **Checked the 2026-12-22 fixes in real WebKit** (Playwright, iPhone emulation; in-memory OPFS stand-in) and Edge with real touch: page bars follow swipes,

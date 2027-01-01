@@ -251,3 +251,23 @@ Add new decisions at the bottom of the right section with the date; never silent
   Today a switch only relabels the numbers. Old rows get the user's current single unit when the phone updates. Needs synced columns (server migration,
   can share `0012` with machines). An older APK would show a converted row's raw number with its own unit: the update card should get people off 0.5.0.
 - Friends see everything in the viewer's units. Excel uses the current settings, unit in each header.
+
+## 2027-01-01 · Send to a friend, saved workouts, own reminders (grilling session; not built, RJ: "save it for later")
+- **Your own reminders** (title, note, time, weekdays) in a **Reminders card on Home** that also holds the workout-day and weigh-in ones. Phone only,
+  like reminders now. iPhones see the card with "Reminders need the Android app for now" (the web app can't schedule notifications), so the two don't drift.
+- **Saved workouts on Train**: presets of one day each, started any time. A copied or sent single day lands there, and each can be added to a program as a new day.
+  A started one is its own workout with no program (named after it, prefills from its last run), so it never muddles which program day is next.
+- **Copy a day** on profiles, beside Copy program.
+- **Send** a program, a day or a saved workout to **friends only** (mutual follows), with an optional note. The friend gets a **snapshot as it was when sent**.
+- **Told through the bell + Feed dot and a "Sent to you" card on Home.** RJ wanted push too, then chose to put it off: it ends live testing in
+  Expo Go. Push goes on the later list, to be designed for everything at once.
+- Build notes, for whoever picks this up:
+  - Saved workouts can be `program_days` under a fixed `program_id = 'saved'` with no `programs` row (neither side has a foreign key). Builder, sync,
+    copy and schemes then work as they are, and older APKs never list them (they read days through their program). Needs `program_days.source`
+    ("From @x"): phone database step after the other agents' v9 (machines) and v10 (units), server migration after `0012`/`0013`.
+    A session from one: `program_id` NULL (older apps see a quick workout), `day_id` = the saved day, `program_exercise_id` = its slot.
+  - Sends: a server table (sender, recipient, kind program/day, snapshot jsonb, note, created, dismissed). The **server builds the snapshot** from the
+    sender's synced rows with `program_doc` (plus a one-day version), so the app syncs before sending and nothing a phone sends is trusted as a program.
+    Functions: send (checks mutual follow and blocks, caps recipients), inbox, dismiss. The copy reuses `copyProgram` and `cleanScheme`.
+  - **Don't add sends to `activity_rows`:** `ActivitySheet` in 0.5.0 and older shows an unknown kind as "@rj undefined". Use a separate `sends()` call
+    and let the new app merge it into the list and the dot count.
