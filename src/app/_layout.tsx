@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/TopBar';
 import { APP_MAX_WIDTH } from '@/components/ui';
 import { migrate } from '@/db/schema';
+import { useSideWheel } from '@/lib/sideWheel';
 import { AppProvider, useTheme } from '@/lib/store';
 import { themeOf } from '@/theme/themes';
 
@@ -22,9 +23,11 @@ function Nav() {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const wide = APP_MAX_WIDTH !== undefined && width > APP_MAX_WIDTH;
+  const column = useRef<ComponentRef<typeof View>>(null);
+  useSideWheel(column);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={[{ flex: 1, width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center' },
+      <View ref={column} style={[{ flex: 1, width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center' },
         wide && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.line }]}>
         <StatusBar style="light" />
         <Stack screenOptions={{
