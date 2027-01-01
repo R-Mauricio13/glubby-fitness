@@ -6,7 +6,7 @@ import { addMissingLibrary, fillRJSwaps } from '@/db/schema';
 import { alone } from './sync';
 import { uid } from './util';
 
-const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
+const TABLES = ['exercises', 'machines', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins', 'settings'] as const;
 
 // About this phone or this moment (a running rest, permissions it was given): left out of backups and kept on restore.
 const LOCAL_SETTINGS = new Set<unknown>(['rest', 'restAsked', 'reminders', 'sync', 'handle']);

@@ -25,7 +25,9 @@ export type Profile = Person & { bio?: string | null; followers: number; followi
 export type People = { me: Person; requests: Person[]; following: Person[]; followers: Person[]; blocked: Person[] };
 type Best = { weight: number | null; reps: number };
 /** The best set, and since 0004 every set ([weight, reps]) and the best set the last time they did this exercise. */
-export type PostExercise = Best & { id: string; name: string | null; all?: [number | null, number][]; last?: (Best & { t: number }) | null };
+export type PostExercise = Best & { id: string; name: string | null; all?: [number | null, number][]; last?: (Best & { t: number }) | null } & Machined;
+/** From 0012 on: the machine it was done on (null: none, or a server before 0012). `last` is then that machine's. */
+type Machined = { machine_id?: string | null; machine?: string | null };
 export type Post = {
   user_id: string; id: string; handle: string; avatar?: string | null; name: string; program: string | null; block: number | null; week: number | null;
   finished_at: number; caption: string | null; unit: Unit; sets: number; volume: number;
@@ -116,8 +118,12 @@ export function useSocial<T>(me: string, fn: string, args: Record<string, unknow
 
 /* ---------- showing posts ---------- */
 const LIBRARY = new Map(EXERCISE_LIBRARY.map(e => [libraryId(e.name), e.name]));
-/** The server only knows the names of exercises someone added or edited; the built-in ones are found by id. */
-export const exerciseName = (e: { id: string; name: string | null }) => e.name ?? LIBRARY.get(e.id) ?? 'Exercise';
+/** The server only knows the names of exercises someone added or edited; the built-in ones are found by id. "Leg press · Cybex" with a machine. */
+export const exerciseName = (e: { id: string; name: string | null } & Machined) =>
+  `${e.name ?? LIBRARY.get(e.id) ?? 'Exercise'}${e.machine ? ` · ${e.machine}` : ''}`;
+
+/** Someone's lifts (`lifts`): each exercise, and from 0012 on how often it was done on each machine (`id` null: without one). */
+export type FriendLift = { id: string; name: string | null; n: number; machines?: { id: string | null; name: string | null; n: number }[] };
 
 /**
  * How the best set compares with last time. More weight counts as better whatever happened to the reps; at the same

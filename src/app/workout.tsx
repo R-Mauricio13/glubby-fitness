@@ -10,7 +10,7 @@ import { RestBar } from '@/components/RestBar';
 import { SwapListSheet, SwapSheet } from '@/components/SwapSheet';
 import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt, useAppWidth } from '@/components/ui';
 import {
-  addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, swapSessionExercise,
+  addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, setSessionMachine, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
 import { dropWaitingPhoto, waitingPhoto } from '@/lib/postPhotos';
@@ -114,9 +114,10 @@ export default function Workout() {
           settle.current = setTimeout(() => swiped(x), 150);
         } : undefined} style={{ flex: 1 }}>
         {items.map(it => (
-          <View key={`${it.se.id}:${it.ex.id}`} style={page}>
+          <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
-              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+                onMachine={async m => { await setSessionMachine(db, it.se.id, m); reload(); }}
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
                 onScheme={s => { void updateSessionScheme(db, it.se.id, s); }}
@@ -148,7 +149,7 @@ export default function Workout() {
                 return (
                   <Pressable key={it.se.id} onPress={() => go(i)} style={{ gap: 4, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
                     <Row gap={12} style={{ justifyContent: 'space-between' }}>
-                      <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}</Txt>
+                      <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}{it.machine ? ` · ${it.machine.name}` : ''}</Txt>
                       <Txt k="mute" num>{done.length ? done.map(s => `${fw(s.weight)}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
                     </Row>
                     {it.se.note?.trim() ? <Txt k="small">{it.se.note.trim()}</Txt> : null}

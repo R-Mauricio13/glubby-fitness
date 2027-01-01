@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  addWeighin, bestSetSeries, exercisesWithHistory, getActiveProgram, getOpenSession, listWeighins, programProgress,
+  addWeighin, bestSetSeries, getActiveProgram, liftsWithHistory, getOpenSession, listWeighins, programProgress,
   startProgramSession, trainingDays, type Weighin,
 } from '@/db/repo';
 import { openWorkout } from '@/lib/openWorkout';
@@ -220,13 +220,13 @@ export function StreakCard() {
 export function MoversCard() {
   const { unit } = useApp();
   const data = useData(async d => {
-    const exs = await exercisesWithHistory(d);
+    const exs = await liftsWithHistory(d); // each machine on its own
     const out: { name: string; gain: number; now: number }[] = [];
     for (const ex of exs) {
-      const s = await bestSetSeries(d, ex.id);
+      const s = await bestSetSeries(d, ex.id, ex.machine_id);
       const recent = s.filter(x => x.t >= Date.now() - 30 * DAY);
       if (recent.length < 2) continue;
-      out.push({ name: ex.name, gain: recent[recent.length - 1].e - recent[0].e, now: recent[recent.length - 1].e });
+      out.push({ name: ex.machine_id ? `${ex.name} · ${ex.machine || 'Machine'}` : ex.name, gain: recent[recent.length - 1].e - recent[0].e, now: recent[recent.length - 1].e });
     }
     return out.sort((a, b) => b.gain - a.gain).slice(0, 4);
   });

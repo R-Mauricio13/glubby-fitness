@@ -7,16 +7,17 @@ import { Overview } from '@/components/Overview';
 import { Avatar, FeedStatus, PostList } from '@/components/Post';
 import { ReportSheet } from '@/components/ReportSheet';
 import { Btn, Card, ConfirmBtn, Row, Screen, Seg, Txt } from '@/components/ui';
-import type { Weighin } from '@/db/repo';
-import { exerciseName, shareProfile, social, socialMessage, useMe, useSocial, type FeedPage, type Profile, type PublicProfile } from '@/lib/social';
+import { liftKey, type Weighin } from '@/db/repo';
+import { exerciseName, shareProfile, social, socialMessage, useMe, useSocial, type FeedPage, type FriendLift as Lift, type Profile, type PublicProfile } from '@/lib/social';
 import { e1rm, type Unit } from '@/lib/util';
 
 /** Someone's profile: their name and counts, and what you may see of their workouts, lifts and weigh-ins. */
 export default function PersonScreen() {
-  const { id, handle, lift } = useLocalSearchParams<{ id: string; handle?: string; lift?: string }>(); // `lift`: opened from an exercise in a post
+  // `lift` (and `machine`): opened from an exercise in a post
+  const { id, handle, lift, machine } = useLocalSearchParams<{ id: string; handle?: string; lift?: string; machine?: string }>();
   const me = useMe();
   if (me === undefined) return <Screen>{null}</Screen>;
-  return me ? <One key={id} me={me} id={id} handle={handle} lift={lift} /> : <Redirect href="/account" />;
+  return me ? <One key={id} me={me} id={id} handle={handle} lift={lift ? liftKey(lift, machine) : undefined} /> : <Redirect href="/account" />;
 }
 
 function One({ me, id, handle, lift: first }: { me: string; id: string; handle?: string; lift?: string }) {
@@ -102,22 +103,29 @@ function PersonOverview({ me, handle, version }: { me: string; handle: string; v
 
 type Part = { me: string; id: string; unit: Unit; version: number };
 
+/** From 0012 on each machine is its own lift, as in your own Progress. A server before it sends every machine together. */
 function FriendLifts({ sel, onSel, ...part }: Part & { sel?: string; onSel: (id: string) => void }) {
-  const { data, msg } = useSocial<{ id: string; name: string | null; n: number }[]>(part.me, 'lifts', { person_id: part.id }, part.version);
+  const { data, msg } = useSocial<Lift[]>(part.me, 'lifts', { person_id: part.id }, part.version);
   if (!data) return <Txt k="mute">{msg || 'Loading…'}</Txt>;
-  const lifts = data.map(e => ({ ...e, name: exerciseName(e) })), at = lifts.find(e => e.id === sel) ?? lifts[0];
+  const lifts = data.flatMap(e => (e.machines ?? [{ id: null, name: null, n: e.n }]).map(m => ({
+    key: liftKey(e.id, m.id), exercise: exerciseName(e), machine: m.id ? m.name || 'Machine' : null, n: m.n,
+    lift: e.id, machineId: m.id, perMachine: !!e.machines,
+  })));
+  const at = lifts.find(e => e.key === sel) ?? lifts[0];
   if (!at) return <Txt k="mute">No shared workouts yet.</Txt>;
   return (
     <>
       {msg ? <Txt k="mute">{msg}</Txt> : null}
-      <FriendLift {...part} lift={at.id} name={at.name} />
-      <LiftList lifts={lifts} sel={at.id} onSel={onSel} />
+      <FriendLift {...part} lift={at.lift} machine={at.perMachine ? at.machineId : undefined} name={at.machine ? `${at.exercise} · ${at.machine}` : at.exercise} />
+      <LiftList lifts={lifts} sel={at.key} onSel={onSel} />
     </>
   );
 }
 
-function FriendLift({ me, id, unit, version, lift, name }: Part & { lift: string; name: string }) {
-  const { data, msg } = useSocial<{ t: number; w: number; r: number }[]>(me, 'lift', { person_id: id, lift_id: lift }, version);
+/** `machine` undefined: every machine together (a server before 0012); null: workouts without one. */
+function FriendLift({ me, id, unit, version, lift, machine, name }: Part & { lift: string; machine?: string | null; name: string }) {
+  const { data, msg } = useSocial<{ t: number; w: number; r: number }[]>(me, machine === undefined ? 'lift' : 'machine_lift',
+    machine === undefined ? { person_id: id, lift_id: lift } : { person_id: id, lift_id: lift, machine }, version);
   if (!data) return <Card><Txt k="h2">{name}</Txt><Txt k="mute">{msg || 'Loading…'}</Txt></Card>;
   return <LiftCard name={name} unit={unit} series={data.map(s => ({ ...s, e: e1rm(s.w, s.r) }))} />;
 }

@@ -127,6 +127,24 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 8;
   }
+  if (v < 9) {
+    // Machines inside an exercise ("Leg press" → "Cybex"), each with its own lasting note and plate setup, and the one a
+    // workout used. `unit` is kept for a unit per machine (not used yet). Both sync (server migration 0012).
+    // The sync cursor goes back to the start once: a phone on an older version skipped these rows and columns when they
+    // arrived, and a pull from the start fills them in (see `pull` in sync.ts).
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE machines (
+          id TEXT PRIMARY KEY NOT NULL, exercise_id TEXT NOT NULL, name TEXT NOT NULL, note TEXT, plate_setup TEXT, unit TEXT,
+          position INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX idx_machines_ex ON machines(exercise_id);
+        ALTER TABLE session_exercises ADD COLUMN machine_id TEXT;
+        ${['INSERT', 'UPDATE'].map(ev => queueTrigger('machines', ev, 'id', 'NEW.updated_at > 0')).join('\n')}
+        UPDATE settings SET value = json_set(value, '$.cursor', 0) WHERE key = 'sync' AND json_valid(value);
+        PRAGMA user_version = 9;`);
+    });
+    v = 9;
+  }
 }
 
 /**

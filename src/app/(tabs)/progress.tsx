@@ -6,21 +6,25 @@ import { LiftCard, LiftList } from '@/components/Lifts';
 import { PlateLine } from '@/components/Plates';
 import { WeighSheet } from '@/components/WeighSheet';
 import { Card, ConfirmBtn, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
-import { bestSetSeries, deleteWeighin, exercisesWithHistory, listWeighins, plateSetupOf, type Weighin } from '@/db/repo';
+import { bestSetSeries, deleteWeighin, liftKey, liftsWithHistory, listWeighins, plateSetupOf, type Weighin } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
 import { fmtDate, fmtTime, fw } from '@/lib/util';
 
 export default function Progress() {
   const { db, bump, unit, theme: t } = useApp();
   const [tab, setTab] = useState<'lifts' | 'weight'>('lifts');
-  const exs = useData(exercisesWithHistory);
+  // One per exercise and machine: each machine is its own lift, listed under its exercise.
+  const exs = useData(liftsWithHistory);
+  const lifts = useMemo(() => (exs ?? []).map(e => ({ key: liftKey(e.id, e.machine_id), exercise: e.name, machine: e.machine_id ? e.machine || 'Machine' : null, n: e.n })), [exs]);
   const [sel, setSel] = useState<string | null>(null);
   // Opened from one of your posts: show that lift. `at` tells a second tap on the same lift from the first.
-  const { lift, at } = useLocalSearchParams<{ lift?: string; at?: string }>();
+  const { lift, machine, at } = useLocalSearchParams<{ lift?: string; machine?: string; at?: string }>();
   const [opened, setOpened] = useState<string>();
-  if (lift && at !== opened) { setOpened(at); setSel(lift); setTab('lifts'); }
-  const ex = exs?.find(e => e.id === sel) ?? exs?.[0];
-  const series = useData(d => (ex ? bestSetSeries(d, ex.id) : Promise.resolve([])), [ex?.id]);
+  if (lift && at !== opened) { setOpened(at); setSel(liftKey(lift, machine)); setTab('lifts'); }
+  const ex = exs?.find(e => liftKey(e.id, e.machine_id) === sel) ?? exs?.[0];
+  const name = ex ? `${ex.name}${ex.machine_id ? ` · ${ex.machine || 'Machine'}` : ''}` : '';
+  const own = ex?.machine_id ? { note: ex.m_note, plate_setup: ex.m_plates, equipment: ex.equipment } : ex;
+  const series = useData(d => (ex ? bestSetSeries(d, ex.id, ex.machine_id) : Promise.resolve([])), [ex?.id, ex?.machine_id]);
   const weigh = useData(listWeighins);
   const wAll = useMemo(() => withAvg(weigh ?? []).reverse(), [weigh]);
   const [editing, setEditing] = useState<Weighin | null>(null);
@@ -35,8 +39,8 @@ export default function Progress() {
       {tab === 'lifts' ? (
         !exs?.length ? <Card><Txt k="mute">Finish a workout and your lifts show up here.</Txt></Card> : (
           <>
-            {ex && series ? <LiftCard name={ex.name} note={ex.note} series={series} unit={unit} onRow={setPlatesFor} /> : null}
-            <LiftList lifts={exs} sel={ex?.id} onSel={setSel} />
+            {ex && series ? <LiftCard name={name} note={own?.note} series={series} unit={unit} onRow={setPlatesFor} /> : null}
+            <LiftList lifts={lifts} sel={ex ? liftKey(ex.id, ex.machine_id) : undefined} onSel={setSel} />
           </>
         )
       ) : (
@@ -64,10 +68,10 @@ export default function Progress() {
 
       <WeighSheet open={editOpen} entry={editing} onClose={() => setEditOpen(false)} />
       <Sheet open={!!platesFor} onClose={() => setPlatesFor(null)} title={platesFor ? `${fw(platesFor.w)} ${unit} on the bar` : ''}>
-        {platesFor && ex ? <>
-          <Txt k="mute">{ex.name} · {fmtDate(platesFor.t, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
-          <PlateLine total={platesFor.w} setup={plateSetupOf(ex, unit)} />
-          <Txt k="small">Worked out from this exercise’s bar or sled setting.</Txt>
+        {platesFor && ex && own ? <>
+          <Txt k="mute">{name} · {fmtDate(platesFor.t, { weekday: 'short', month: 'short', day: 'numeric' })}</Txt>
+          <PlateLine total={platesFor.w} setup={plateSetupOf(own, unit)} />
+          <Txt k="small">{ex.machine_id ? 'Worked out from this machine’s bar or sled setting.' : 'Worked out from this exercise’s bar or sled setting.'}</Txt>
         </> : null}
       </Sheet>
     </Screen>
