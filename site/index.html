@@ -73,7 +73,7 @@ function scheme(json) {
   let s; try { s = JSON.parse(json); } catch { s = null; }
   if (!s || !['topback', 'straight', 'custom'].includes(s.type)) s = { type: 'straight', sets: 3, repsLo: 10, repsHi: 10, warmups: [] };
   const reps = (lo, hi) => (hi > lo ? `${lo}–${hi}` : `${lo}`);
-  const sets = s.type === 'topback' ? `Top set + ${s.backPct}% backdown` : s.type === 'straight' ? `${s.sets} × ${reps(s.repsLo, s.repsHi)}` : `${s.sets.length} custom sets`;
+  const sets = s.type === 'topback' ? `Top set + ${s.backPct}% backdown` : s.type === 'straight' ? `${s.sets} × ${reps(s.repsLo, s.repsHi)}` : `${s.sets.length} custom set${s.sets.length === 1 ? '' : 's'}`;
   const w = (s.warmups ?? (s.type === 'topback' ? [1, 2] : [])).length;
   return w ? `${sets} · ${w} warm-up${w > 1 ? 's' : ''}` : sets;
 }

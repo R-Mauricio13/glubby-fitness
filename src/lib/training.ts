@@ -82,7 +82,7 @@ function mainSlots(s: Scheme): SetSlot[] {
 export function schemeSummary(s: Scheme) {
   const sets = s.type === 'topback' ? `Top set + ${s.backPct}% backdown`
     : s.type === 'straight' ? `${s.sets} × ${repsText(s.repsLo, s.repsHi)}`
-    : `${s.sets.length} custom sets`;
+    : `${s.sets.length} custom set${s.sets.length === 1 ? '' : 's'}`;
   const w = warmupsOf(s).length;
   return w ? `${sets} · ${w} warm-up${w > 1 ? 's' : ''}` : sets;
 }

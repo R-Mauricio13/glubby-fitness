@@ -25,8 +25,17 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
   - CLAUDE.md: iPhone and Android must never drift apart (RJ's rule).
 - **Offered:** live updates for the APK with EAS Update (expo-updates, fingerprint runtime version; free up to 1,000 updating installs a month; RJ needs an expo.dev
   account, `eas init`, and an `EXPO_TOKEN` GitHub secret). Waiting for his answer.
-- **RJ must:** delete a leftover test account on the real project (Authentication → Users: id starting `82b8eb56-405`, username `zz_test_…`,
-  email `glubby.test.…@example.com`); run `0011`; switch on program sharing. Publish the web app with his yes.
+- RJ ran `0011` (checked: the 7-argument `set_public_profile` exists). **RJ must:** switch on program sharing; delete the leftover test account
+  `@zz_test_omaojv` (id `82b8eb56-405e-43a4-a6a9-d4ad48413bd1`): he said he did, but `find_people` still finds it; gave him the SQL again.
+- **Full E2E run (4 subagents, RJ asked; he doesn't want this by default, only suggested when needed):** training offline (Edge + WebKit), accounts/sync/social
+  on the real project (19 throwaway accounts, all deleted), web-app shell, Android parity (bundle builds, v6→v8 upgrade run under node:sqlite). All passed after fixes:
+  build-site now clears Metro's cache and fails if a screen is missing from the bundle (it had dropped `session/[id]`); addresses outside `/app/` go to
+  the profile page; switches/segments/chips use `aria-*` (VoiceOver); Train card shows the latest date for a day done twice; "AMRAP" not "AMRAP reps";
+  "1 custom set". Web app published 2027-01-01 (sw 19c7f212f735), republished with these fixes.
+- **Open question for RJ:** swapping an exercise after logging sets on it drops those sets without asking (by design, "a swap starts fresh"). Add a confirm?
+- `app.json` version must become 0.6.0 before the next APK, or the new update card tells the new APK it's out of date.
+- Gotcha: `serve-web.py dist` (COEP credentialless) loses the phone database on every reload in Edge; for persistence or sync tests use
+  `build-site.mjs` + `serve-web.py site-build --pages`.
 - Gotcha: a subagent worktree starts from `main`, not `live`: tell it to rebase onto `live`. After new routes, run `npx expo start` once to refresh
   `.expo/types` or tsc rejects the new path.
 
