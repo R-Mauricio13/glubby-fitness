@@ -1,6 +1,6 @@
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { HeaderShownContext } from 'expo-router/react-navigation';
-import { Children, memo, use, useEffect, useState, type ReactNode } from 'react';
+import { Children, memo, use, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import {
   Modal, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -246,6 +246,13 @@ export function Sheet({ open, onClose, title, tall, children }: { open: boolean;
   const from = useSharedValue(-1); // finger position that means y = 0; below 0 while the sheet isn't being dragged
   const list = useAnimatedRef<Animated.ScrollView>();
   if (open && !mounted) setMounted(true);
+  // A browser's Modal focuses the button that opened it again when it closes, which scrolls that button back into view:
+  // the workout's pager jumped back to "Add an exercise" after adding one. Before the Modal notes it, let go of the button.
+  useLayoutEffect(() => {
+    if (!WEB || !open) return;
+    const el = document.activeElement;
+    if (el instanceof HTMLElement && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') el.blur();
+  }, [open]);
 
   useEffect(() => {
     if (!ready) return;
