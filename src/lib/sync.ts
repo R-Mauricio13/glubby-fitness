@@ -14,7 +14,7 @@ import { supabase } from './supabase';
  * triggers (schema.ts, v4) note every changed row in `sync_queue`; a sync sends those rows, then fetches whatever changed
  * on the server since last time. Latest edit wins per row. Server side: supabase/migrations.
  */
-const TABLES = ['exercises', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins'] as const;
+const TABLES = ['exercises', 'machines', 'programs', 'program_days', 'program_exercises', 'sessions', 'session_exercises', 'session_sets', 'weighins'] as const;
 type Table = (typeof TABLES)[number] | 'settings';
 type Row = Record<string, string | number | null>;
 const isTable = (t: string): t is Table => t === 'settings' || (TABLES as readonly string[]).includes(t);
@@ -73,9 +73,12 @@ async function push(db: SQLiteDatabase) {
 
 async function pull(db: SQLiteDatabase, link: Link) {
   let changed = false;
+  // From the start (a new link, or after an update that added columns): a row as new as this phone's copy still counts,
+  // so columns an older version couldn't keep fill in. Whatever this phone changed was sent just before.
+  const refill = link.cursor === 0;
   for (;;) {
     const { rows, cursor, more } = await call<{ rows: { t: string; r: Row }[]; cursor: number; more: boolean }>('sync_pull', { after: link.cursor, page: 1000 });
-    if (await apply(db, rows)) changed = true;
+    if (await apply(db, rows, refill)) changed = true;
     link = { ...link, cursor };
     await setSetting(db, 'sync', link);
     if (!more) return changed;
@@ -93,7 +96,7 @@ async function columnsOf(db: SQLiteDatabase, t: Table) {
  * Save rows from the server, unless this phone has a later edit. True if anything changed. One statement per table rather
  * than a transaction: the app shares this connection, and someone may be starting a workout at the same moment.
  */
-async function apply(db: SQLiteDatabase, rows: { t: string; r: Row }[]) {
+async function apply(db: SQLiteDatabase, rows: { t: string; r: Row }[], refill = false) {
   let changed = 0;
   for (const t of new Set(rows.map(x => x.t))) {
     if (!isTable(t)) continue; // from a newer version of the app
@@ -104,7 +107,7 @@ async function apply(db: SQLiteDatabase, rows: { t: string; r: Row }[]) {
     const done = await db.runAsync(
       `INSERT INTO ${t} (${pairs.map(([, c]) => c).join(',')}) SELECT ${pairs.map(([from]) => `json_extract(value, '$.${from}')`).join(',')} FROM json_each(?) WHERE true
        ON CONFLICT(${key}) DO UPDATE SET ${pairs.filter(([, c]) => c !== key).map(([, c]) => `${c} = excluded.${c}`).join(', ')}
-       WHERE excluded.updated_at > ${t}.updated_at`, json);
+       WHERE excluded.updated_at ${refill ? '>=' : '>'} ${t}.updated_at`, json);
     changed += done.changes;
     // Saving them put them in line to be sent: take them out, unless the phone changed one again since.
     await db.runAsync(
@@ -234,8 +237,9 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
 // Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
 const BLANK: Record<(typeof TABLES)[number], string> = {
   exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL",
+  machines: "name = '', note = NULL, plate_setup = NULL, unit = NULL",
   programs: "name = '', notes = NULL, source = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL, swaps = NULL',
-  sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL',
+  sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL, machine_id = NULL',
   session_sets: 'weight = NULL, reps = NULL', weighins: 'ts = 0, weight = 0',
 };
 

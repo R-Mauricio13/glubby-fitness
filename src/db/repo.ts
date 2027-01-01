@@ -25,7 +25,13 @@ export type Session = {
 /** `note`: the note for this exercise in this workout only ("last rep to failure"); the lasting one is `Exercise.note`. */
 export type SessionExercise = {
   id: string; session_id: string; exercise_id: string; position: number; scheme: string; program_exercise_id: string | null; note: string | null;
+  /** The machine used today; null = none (and every workout from before machines). */ machine_id: string | null;
 };
+/**
+ * One of the machines of an exercise ("Leg press" → "Cybex"). Its own lasting note and plate setup; the exercise's stay
+ * the ones without a machine. `unit`: reserved for a unit per machine, not used yet.
+ */
+export type Machine = { id: string; exercise_id: string; name: string; note: string | null; plate_setup: string | null; unit: string | null; position: number; deleted?: number };
 export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null };
 export type Weighin = { id: string; ts: number; weight: number };
 
@@ -67,6 +73,55 @@ export const plateSetupOf = (ex: Pick<Exercise, 'plate_setup' | 'equipment'>, un
   try { const v = JSON.parse(ex.plate_setup ?? ''); if (v && typeof v.base === 'number') return v; } catch {}
   return { base: ex.equipment === 'barbell' || ex.equipment === 'smith' ? barFor(unit) : 0, both: true };
 };
+
+/* ---------- machines ---------- */
+export const listMachines = (db: DB, exerciseId: string) =>
+  db.getAllAsync<Machine>('SELECT * FROM machines WHERE exercise_id = ? AND deleted = 0 ORDER BY position, name COLLATE NOCASE', exerciseId);
+/** A new machine for an exercise, or the one it already has with that name. Null for an empty name. */
+export async function addMachine(db: DB, exerciseId: string, name: string) {
+  const clean = name.trim().slice(0, 60);
+  if (!clean) return null;
+  const same = await db.getFirstAsync<{ id: string }>('SELECT id FROM machines WHERE exercise_id = ? AND deleted = 0 AND name = ? COLLATE NOCASE', exerciseId, clean);
+  if (same) return same.id;
+  const id = uid();
+  await db.runAsync(
+    `INSERT INTO machines (id,exercise_id,name,position,updated_at)
+     VALUES (?,?,?,(SELECT COALESCE(MAX(position), -1) + 1 FROM machines WHERE exercise_id = ? AND deleted = 0),?)`, id, exerciseId, clean, exerciseId, now());
+  return id;
+}
+export async function updateMachine(db: DB, id: string, patch: Partial<Pick<Machine, 'name' | 'note' | 'plate_setup'>>) {
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  if (!keys.length) return;
+  await db.runAsync(
+    `UPDATE machines SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+    ...keys.map(k => (patch[k] ?? null) as string | null), now(), id,
+  );
+}
+/** Past workouts keep it (in Progress under its name); a workout still open goes back to no machine. */
+export async function deleteMachine(db: DB, id: string) {
+  const t = now();
+  await db.runAsync('UPDATE machines SET deleted = 1, updated_at = ? WHERE id = ?', t, id);
+  await db.runAsync(
+    `UPDATE session_exercises SET machine_id = NULL, updated_at = ? WHERE machine_id = ? AND deleted = 0
+       AND session_id IN (SELECT id FROM sessions WHERE finished_at IS NULL)`, t, id);
+}
+export const setSessionMachine = (db: DB, seId: string, machineId: string | null) =>
+  db.runAsync('UPDATE session_exercises SET machine_id = ?, updated_at = ? WHERE id = ?', machineId, now(), seId);
+/**
+ * The machine to start with: the one used the last time in this program slot, else the last time this exercise was done
+ * anywhere. Null when that was none, or the machine was deleted since.
+ */
+async function defaultMachine(db: DB, exerciseId: string, peId: string | null) {
+  const r = await db.getFirstAsync<{ machine_id: string | null }>(
+    `SELECT CASE WHEN m.deleted = 0 THEN se.machine_id END AS machine_id
+     FROM session_exercises se JOIN sessions s ON s.id = se.session_id LEFT JOIN machines m ON m.id = se.machine_id
+     WHERE se.exercise_id = ? AND se.deleted = 0 AND s.deleted = 0 AND s.finished_at IS NOT NULL
+     ORDER BY CASE WHEN se.program_exercise_id = ? THEN 0 ELSE 1 END, s.finished_at DESC LIMIT 1`, exerciseId, peId);
+  return r?.machine_id ?? null;
+}
+/** The lasting note and plate setup in use: the machine's, or the exercise's without one. */
+export const setupOf = (ex: Exercise, machine: Machine | null) =>
+  machine ? { note: machine.note, plate_setup: machine.plate_setup, equipment: ex.equipment } : { note: ex.note, plate_setup: ex.plate_setup, equipment: ex.equipment };
 
 /* ---------- programs ---------- */
 export const listPrograms = (db: DB) =>
@@ -322,6 +377,7 @@ export async function closeSession(db: DB, id: string) {
 export async function startProgramSession(db: DB, program: Program, day: Day, week: number) {
   const id = uid(), t = now();
   const pes = await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', day.id);
+  const machines = await Promise.all(pes.map(pe => defaultMachine(db, pe.exercise_id, pe.id)));
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       'INSERT INTO sessions (id,program_id,day_id,block,week,name,started_at,share,updated_at) VALUES (?,?,?,?,?,?,?,1,?)',
@@ -329,8 +385,8 @@ export async function startProgramSession(db: DB, program: Program, day: Day, we
     );
     for (const [i, pe] of pes.entries())
       await db.runAsync(
-        'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,program_exercise_id,updated_at) VALUES (?,?,?,?,?,?,?)',
-        uid(), id, pe.exercise_id, i, pe.scheme, pe.id, t,
+        'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,program_exercise_id,machine_id,updated_at) VALUES (?,?,?,?,?,?,?,?)',
+        uid(), id, pe.exercise_id, i, pe.scheme, pe.id, machines[i], t,
       );
   });
   return id;
@@ -344,8 +400,8 @@ export async function addSessionExercise(db: DB, sessionId: string, exerciseId: 
   const r = await db.getFirstAsync<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM session_exercises WHERE session_id = ? AND deleted = 0', sessionId);
   const id = uid();
   await db.runAsync(
-    'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,updated_at) VALUES (?,?,?,?,?,?)',
-    id, sessionId, exerciseId, r?.n ?? 0, JSON.stringify(scheme), now(),
+    'INSERT INTO session_exercises (id,session_id,exercise_id,position,scheme,machine_id,updated_at) VALUES (?,?,?,?,?,?,?)',
+    id, sessionId, exerciseId, r?.n ?? 0, JSON.stringify(scheme), await defaultMachine(db, exerciseId, null), now(),
   );
   return id;
 }
@@ -354,8 +410,9 @@ export async function addSessionExercise(db: DB, sessionId: string, exerciseId: 
  * `addToList` puts the new one on the list. Logged sets and the note for today are cleared.
  */
 export async function swapSessionExercise(db: DB, se: SessionExercise, exerciseId: string, permanent: boolean, addToList = false) {
+  const machine = await defaultMachine(db, exerciseId, se.program_exercise_id);
   const t = now();
-  await db.runAsync('UPDATE session_exercises SET exercise_id = ?, note = NULL, updated_at = ? WHERE id = ?', exerciseId, t, se.id);
+  await db.runAsync('UPDATE session_exercises SET exercise_id = ?, machine_id = ?, note = NULL, updated_at = ? WHERE id = ?', exerciseId, machine, t, se.id);
   await db.runAsync('UPDATE session_sets SET deleted = 1, updated_at = ? WHERE session_exercise_id = ?', t, se.id);
   const pe = se.program_exercise_id ? await getProgramExercise(db, se.program_exercise_id) : null;
   if (!pe) return;
@@ -388,7 +445,7 @@ export async function upsertSet(db: DB, seId: string, index: number, kind: strin
 }
 
 /** `cue`: the exercise's own cue, or else the program's cue for this slot (not carried over to a swapped-in exercise). */
-export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; scheme: Scheme; sets: SetRow[]; cue: string | null }[] };
+export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; machine: Machine | null; scheme: Scheme; sets: SetRow[]; cue: string | null }[] };
 export async function getSessionFull(db: DB, id: string): Promise<FullSession | null> {
   const session = await db.getFirstAsync<Session>('SELECT * FROM sessions WHERE id = ?', id);
   if (!session) return null;
@@ -396,9 +453,11 @@ export async function getSessionFull(db: DB, id: string): Promise<FullSession | 
     `SELECT se.*, pe.cue AS program_cue FROM session_exercises se
      LEFT JOIN program_exercises pe ON pe.id = se.program_exercise_id AND pe.exercise_id = se.exercise_id
      WHERE se.session_id = ? AND se.deleted = 0 ORDER BY se.position`, id);
-  // Three queries for the whole workout rather than two per exercise: this runs again after every swap.
+  // Four queries for the whole workout rather than three per exercise: this runs again after every swap.
   const exs = new Map((await db.getAllAsync<Exercise>(
     'SELECT * FROM exercises WHERE id IN (SELECT exercise_id FROM session_exercises WHERE session_id = ? AND deleted = 0)', id)).map(e => [e.id, e]));
+  const machines = new Map((await db.getAllAsync<Machine>(
+    'SELECT * FROM machines WHERE id IN (SELECT machine_id FROM session_exercises WHERE session_id = ? AND deleted = 0)', id)).map(m => [m.id, m]));
   const sets = await db.getAllAsync<SetRow>(
     `SELECT ss.* FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id
      WHERE se.session_id = ? AND se.deleted = 0 AND ss.deleted = 0 ORDER BY ss.set_index`, id);
@@ -406,7 +465,8 @@ export async function getSessionFull(db: DB, id: string): Promise<FullSession | 
   for (const { program_cue, ...se } of ses) {
     const ex = exs.get(se.exercise_id);
     if (!ex) continue;
-    items.push({ se, ex, scheme: parseScheme(se.scheme), sets: sets.filter(x => x.session_exercise_id === se.id), cue: ex.cue ?? program_cue });
+    const machine = (se.machine_id && machines.get(se.machine_id)) || null;
+    items.push({ se, ex, machine, scheme: parseScheme(se.scheme), sets: sets.filter(x => x.session_exercise_id === se.id), cue: ex.cue ?? program_cue });
   }
   return { session, items };
 }
@@ -436,18 +496,18 @@ export const offFeed = async (db: DB, ids: string[]) => new Set((await db.getAll
  * One finished workout in full, for its own page: every exercise with its logged sets and note, and the best set the last
  * time before it (like a post's "since last time", but from every workout on this phone).
  */
-export type Breakdown = FullSession & { last: Map<string, { weight: number | null; reps: number; t: number }> };
+export type Breakdown = FullSession & { /** By `liftKey`. */ last: Map<string, { weight: number | null; reps: number; t: number }> };
 export async function getBreakdown(db: DB, id: string): Promise<Breakdown | null> {
   const full = await getSessionFull(db, id);
   if (!full || full.session.deleted) return null;
-  const rows = await db.getAllAsync<{ exercise_id: string; weight: number | null; reps: number; t: number }>(
-    `WITH prev AS (SELECT se.exercise_id, ss.weight, ss.reps, s.finished_at AS t,
-         ROW_NUMBER() OVER (PARTITION BY se.exercise_id ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) * (1 + ss.reps / 30.0) DESC, ss.reps DESC) AS k
+  const rows = await db.getAllAsync<{ exercise_id: string; machine_id: string | null; weight: number | null; reps: number; t: number }>(
+    `WITH prev AS (SELECT se.exercise_id, se.machine_id, ss.weight, ss.reps, s.finished_at AS t,
+         ROW_NUMBER() OVER (PARTITION BY se.exercise_id, se.machine_id ORDER BY s.finished_at DESC, COALESCE(ss.weight, 0) * (1 + ss.reps / 30.0) DESC, ss.reps DESC) AS k
        FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
        WHERE s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0 AND s.finished_at IS NOT NULL AND s.finished_at < ? AND s.id != ?
          AND se.exercise_id IN (SELECT exercise_id FROM session_exercises WHERE session_id = ? AND deleted = 0))
-     SELECT exercise_id, weight, reps, t FROM prev WHERE k = 1`, full.session.finished_at ?? full.session.started_at, id, id);
-  return { ...full, last: new Map(rows.map(({ exercise_id, ...r }) => [exercise_id, r])) };
+     SELECT exercise_id, machine_id, weight, reps, t FROM prev WHERE k = 1`, full.session.finished_at ?? full.session.started_at, id, id);
+  return { ...full, last: new Map(rows.map(({ exercise_id, machine_id, ...r }) => [liftKey(exercise_id, machine_id), r])) };
 }
 
 export const listFinishedSessions = (db: DB, limit = 100) =>
@@ -462,10 +522,11 @@ export type ExportRow = {
 export const exportRows = (db: DB, of: 'quick' | { programId: string; block: number }) =>
   db.getAllAsync<ExportRow>(
     `SELECT s.id AS session_id, s.day_id, s.week, s.name AS session_name, s.finished_at,
-       se.id AS se_id, se.scheme, e.name AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps
+       se.id AS se_id, se.scheme, e.name || COALESCE(' · ' || NULLIF(m.name, ''), '') AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps
      FROM sessions s
      LEFT JOIN session_exercises se ON se.session_id = s.id AND se.deleted = 0
      LEFT JOIN exercises e ON e.id = se.exercise_id
+     LEFT JOIN machines m ON m.id = se.machine_id
      LEFT JOIN program_exercises pe ON pe.id = se.program_exercise_id AND pe.exercise_id = se.exercise_id
      LEFT JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0
      WHERE s.finished_at IS NOT NULL AND s.deleted = 0 AND ${of === 'quick' ? 's.program_id IS NULL' : 's.program_id = ? AND s.block = ?'}
@@ -473,24 +534,30 @@ export const exportRows = (db: DB, of: 'quick' | { programId: string; block: num
 
 /* ---------- history ---------- */
 export type LoggedSet = SetRow & { finished_at: number; session_id: string; note: string | null };
-/** Sets and the note for today from the most recent finished session that included this exercise. */
-export async function lastTimeFor(db: DB, exerciseId: string, excludeSession?: string) {
+/**
+ * A lift is an exercise on one machine, or without one: history, last time, bests and Progress are per lift. Workouts
+ * from before machines are the exercise without one.
+ */
+export const liftKey = (exerciseId: string, machineId: string | null | undefined) => (machineId ? `${exerciseId}|${machineId}` : exerciseId);
+
+/** Sets and the note for today from the most recent finished session that included this exercise, on this machine. */
+export async function lastTimeFor(db: DB, exerciseId: string, machineId: string | null, excludeSession?: string) {
   const s = await db.getFirstAsync<{ id: string; seid: string; note: string | null }>(
     `SELECT s.id, se.id AS seid, se.note FROM sessions s JOIN session_exercises se ON se.session_id = s.id
-     WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
-     ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, excludeSession ?? '');
+     WHERE se.exercise_id = ? AND se.machine_id IS ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
+     ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, machineId, excludeSession ?? '');
   if (!s) return { sets: [] as SetRow[], note: null };
   const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
   return { sets, note: s.note };
 }
 
-/** Best set (by estimated 1RM) per finished session, oldest first. */
-export async function bestSetSeries(db: DB, exerciseId: string) {
+/** Best set (by estimated 1RM) per finished session, oldest first, on one machine (null: without one). */
+export async function bestSetSeries(db: DB, exerciseId: string, machineId: string | null) {
   const rows = await db.getAllAsync<LoggedSet>(
     `SELECT ss.*, s.finished_at, s.id AS session_id, se.note FROM session_sets ss
      JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
-     WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
-       AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId);
+     WHERE se.exercise_id = ? AND se.machine_id IS ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
+       AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId, machineId);
   const by = new Map<string, LoggedSet>();
   for (const r of rows) {
     const b = by.get(r.session_id);
@@ -499,6 +566,22 @@ export async function bestSetSeries(db: DB, exerciseId: string) {
   return [...by.values()].map(r => ({ t: r.finished_at, w: r.weight!, r: r.reps!, e: e1rm(r.weight!, r.reps!), note: r.note }));
 }
 
+/**
+ * Every lift with history: one row per exercise and machine, latest first. `machine` is its name (null: without one), kept
+ * for a machine deleted since; `m_note` and `m_plates` are that machine's note and plate setup.
+ */
+export type Lift = Exercise & { machine_id: string | null; machine: string | null; m_note: string | null; m_plates: string | null; n: number; last: number };
+export const liftsWithHistory = (db: DB) =>
+  db.getAllAsync<Lift>(
+    `SELECT e.*, se.machine_id, m.name AS machine, m.note AS m_note, m.plate_setup AS m_plates, COUNT(DISTINCT s.id) AS n, MAX(s.finished_at) AS last
+     FROM exercises e
+     JOIN session_exercises se ON se.exercise_id = e.id AND se.deleted = 0
+     JOIN sessions s ON s.id = se.session_id AND s.finished_at IS NOT NULL AND s.deleted = 0
+     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0
+     LEFT JOIN machines m ON m.id = se.machine_id
+     GROUP BY e.id, se.machine_id ORDER BY last DESC`);
+
+/** Exercises with history, every machine together (for pins on a profile). */
 export const exercisesWithHistory = (db: DB) =>
   db.getAllAsync<Exercise & { n: number; last: number }>(
     `SELECT e.*, COUNT(DISTINCT s.id) AS n, MAX(s.finished_at) AS last FROM exercises e

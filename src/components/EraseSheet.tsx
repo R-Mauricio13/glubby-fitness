@@ -22,7 +22,7 @@ export function EraseSheet({ open, onClose, onDone, onExport }: { open: boolean;
 
   return (
     <Sheet open={open} onClose={close} title="Erase all data">
-      <Txt>{`Removes every program, workout, weigh-in, custom exercise, exercise note and plate setup ${signedIn ? 'from your account and all your phones' : 'from this phone'}.`}</Txt>
+      <Txt>{`Removes every program, workout, weigh-in, custom exercise, machine, exercise note and plate setup ${signedIn ? 'from your account and all your phones' : 'from this phone'}.`}</Txt>
       <Txt k="mute">{`${signedIn ? 'You stay signed in and keep your username, units and theme.' : 'You keep your units and theme.'} This can’t be undone, so export a backup first if you might want it back.`}</Txt>
       <Btn title="Export a backup" disabled={busy} onPress={onExport} />
       {busy ? <Btn kind="danger" title="Erasing…" disabled onPress={() => {}} /> : <ConfirmBtn title="Erase everything" confirm="Tap again to erase, for good" onPress={erase} />}

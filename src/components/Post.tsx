@@ -69,8 +69,8 @@ export function PostCard({ me, post: p, link, full, onChange }: {
 }) {
   const mine = p.user_id === me;
   // Your own lifts are in Progress, a friend's on their profile.
-  const openLift = (lift: string) => (mine ? router.navigate({ pathname: '/progress', params: { lift, at: String(Date.now()) } })
-    : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift } }));
+  const openLift = (lift: string, machine?: string | null) => (mine ? router.navigate({ pathname: '/progress', params: { lift, machine: machine ?? '', at: String(Date.now()) } })
+    : router.push({ pathname: '/person/[id]', params: { id: p.user_id, handle: p.handle, lift, machine: machine ?? '' } }));
   const { db, bump, theme: t } = useApp();
   const newer = useData(async d => (mine ? ownPhoto(d, p.id) : null), [mine, p.id]);
   const photo = newer ?? p.photo ?? null;
@@ -207,14 +207,14 @@ function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
 
 /** Every set, and last time's best next to it. Also a workout's own page (`session/[id]`), with your notes. */
 export function EverySet({ exercises, unit, onLift }: {
-  exercises: (PostExercise & { note?: string | null })[]; unit: Unit; onLift: (id: string) => void;
+  exercises: (PostExercise & { note?: string | null })[]; unit: Unit; onLift: (id: string, machine?: string | null) => void;
 }) {
   const { theme: t } = useApp();
   return (
     <View>
       <Txt k="mute" style={{ paddingBottom: 10 }}>Tap an exercise to see its progress.</Txt>
       <Rows top>{exercises.map((e, i) => (
-        <Pressable key={i} onPress={() => onLift(e.id)} accessibilityRole="button"
+        <Pressable key={i} onPress={() => onLift(e.id, e.machine_id)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
           <Row>
             <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>

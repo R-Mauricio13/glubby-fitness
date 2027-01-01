@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, updateExercise, upsertSet, type Exercise, type SetRow } from '@/db/repo';
+import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, setupOf, updateExercise, updateMachine, upsertSet, type Exercise, type Machine, type SetRow } from '@/db/repo';
 import { useApp, useData, useTheme } from '@/lib/store';
 import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, withoutSet, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
 import { fw, roundTo, stepOf } from '@/lib/util';
 import { IconClose, IconNote, IconSwap } from './icons';
+import { MachinePicker } from './MachinePicker';
 import { PlateCalc } from './PlateCalc';
 import { PlateLine } from './Plates';
 import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
@@ -13,9 +14,13 @@ const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 
 type Vals = Record<number, { w: string; r: string }>;
 
-/** One exercise in a workout: lasting note, warm-ups, each working set as weight × reps, then the note for today. */
-export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged }: {
-  seId: string; sessionId: string; ex: Exercise; cue: string | null; scheme: Scheme; sets: SetRow[];
+/**
+ * One exercise in a workout: machine, lasting note, warm-ups, each working set as weight × reps, then the note for today.
+ * Last time, the lasting note and the plate setup are the machine's (the exercise's own without one). The page is
+ * mounted again when the machine changes.
+ */
+export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged, onMachine }: {
+  seId: string; sessionId: string; ex: Exercise; machine: Machine | null; cue: string | null; scheme: Scheme; sets: SetRow[];
   /** The note for this exercise in this workout, as saved. */
   note: string | null;
   onSwap: () => void; onRemove: () => void;
@@ -23,20 +28,23 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
   onScheme: (s: Scheme) => void;
   /** How many sets have reps, so the workout's progress bar can update without reloading everything. */
   onLogged: (seId: string, n: number) => void;
+  onMachine: (id: string | null) => void;
 }) {
   const { db, unit, theme: t, bump } = useApp();
   const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
   const slots = slotsFor(scheme);
-  const lastTime = useData(d => lastTimeFor(d, ex.id, sessionId), [ex.id, sessionId]);
+  const machineId = machine?.id ?? null;
+  const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId), [ex.id, machineId, sessionId]);
+  const own = setupOf(ex, machine); // the lasting note and plate setup in use
   const last = lastTime?.sets;
   const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => [s.set_index, { w: s.weight == null ? '' : fw(s.weight), r: s.reps == null ? '' : String(s.reps) }])));
   const backEdited = useRef(sets.some(s => s.kind === 'back' && s.weight != null));
   const prefilled = useRef(false);
   const [noteOpen, setNoteOpen] = useState(false);
-  const [note, setNote] = useState(ex.note ?? '');
+  const [note, setNote] = useState(own.note ?? '');
   const [today, setToday] = useState(todayNote ?? '');
   // Kept here so plates redraw as you load the bar, without reloading the workout.
-  const [setup, setSetup] = useState<PlateSetup>(() => plateSetupOf(ex, unit));
+  const [setup, setSetup] = useState<PlateSetup>(() => plateSetupOf(own, unit));
   const [calc, setCalc] = useState<{ open: boolean; slot: SetSlot }>(() => ({ open: false, slot: slots[0] }));
   const step = stepOf(unit);
 
@@ -106,7 +114,8 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
   };
   const saveSetup = (s: PlateSetup) => {
     setSetup(s);
-    updateExercise(db, ex.id, { plate_setup: JSON.stringify(s) });
+    if (machine) updateMachine(db, machine.id, { plate_setup: JSON.stringify(s) });
+    else updateExercise(db, ex.id, { plate_setup: JSON.stringify(s) });
   };
   const closeCalc = () => setCalc(c => ({ ...c, open: false }));
   const applyPlates = (total: number) => {
@@ -145,24 +154,28 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
         {cue ? <Txt style={{ color: t.acc }}>• {cue}</Txt> : null}
         {lastTime?.note?.trim() ? <Txt k="small">Last time: {lastTime.note.trim()}</Txt> : null}
       </View>
+      <MachinePicker ex={ex} machineId={machineId} onPick={onMachine} />
 
       {noteOpen ? (
         <View style={{ gap: 8 }}>
-          <TextInput value={note} onChangeText={setNote} multiline autoFocus placeholder="Machine, seat, settings…" placeholderTextColor={t.dim}
+          <TextInput value={note} onChangeText={setNote} multiline autoFocus placeholder={machine ? 'Seat, settings…' : 'Machine, seat, settings…'} placeholderTextColor={t.dim}
+            accessibilityLabel={machine ? `Note for ${machine.name}` : `Note for ${ex.name}`}
             style={{ minHeight: 64, borderRadius: 12, borderWidth: 1, borderColor: t.acc, backgroundColor: t.well, color: t.ink, padding: 12, fontSize: 16 }} />
           <Row>
-            <Btn small title="Cancel" onPress={() => { setNote(ex.note ?? ''); setNoteOpen(false); }} style={{ flex: 1 }} />
+            <Btn small title="Cancel" onPress={() => { setNote(own.note ?? ''); setNoteOpen(false); }} style={{ flex: 1 }} />
             <Btn small kind="primary" title="Save note" style={{ flex: 1 }} onPress={async () => {
-              await updateExercise(db, ex.id, { note: note.trim() || null }); setNoteOpen(false); bump();
+              if (machine) await updateMachine(db, machine.id, { note: note.trim() || null });
+              else await updateExercise(db, ex.id, { note: note.trim() || null });
+              setNoteOpen(false); bump();
             }} />
           </Row>
         </View>
       ) : (
         <Pressable onPress={() => setNoteOpen(true)} accessibilityRole="button"
           style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12, borderWidth: 1,
-            borderStyle: ex.note ? 'solid' : 'dashed', borderColor: t.line, backgroundColor: ex.note ? t.s1 : 'transparent' }}>
-          <IconNote color={ex.note ? t.acc : t.mute} size={18} />
-          <Txt k={ex.note ? 'body' : 'mute'} style={{ flex: 1 }}>{ex.note || 'Add a note: machine, seat, setting…'}</Txt>
+            borderStyle: own.note ? 'solid' : 'dashed', borderColor: t.line, backgroundColor: own.note ? t.s1 : 'transparent' }}>
+          <IconNote color={own.note ? t.acc : t.mute} size={18} />
+          <Txt k={own.note ? 'body' : 'mute'} style={{ flex: 1 }}>{own.note || (machine ? `Add a note for ${machine.name}: seat, setting…` : 'Add a note: machine, seat, setting…')}</Txt>
         </Pressable>
       )}
 
@@ -225,7 +238,7 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
           </Card>
         );
       })}
-      <PlateCalc open={calc.open} onClose={closeCalc} exName={ex.name} setup={setup} onChange={saveSetup}
+      <PlateCalc open={calc.open} onClose={closeCalc} exName={machine ? `${ex.name} · ${machine.name}` : ex.name} setup={setup} onChange={saveSetup}
         target={calc.slot.kind === 'top' ? 'as top set' : calc.slot.kind === 'back' ? 'as backdown' : `for ${calc.slot.label.toLowerCase()}`}
         onUse={applyPlates}
         all={toFill.length > 1 ? { label: toFill.length === slots.length ? `Use for all ${slots.length} sets` : `Use for the ${toFill.length} sets left`, onUse: applyPlatesToAll } : undefined} />

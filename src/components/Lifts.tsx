@@ -41,22 +41,49 @@ export function LiftCard({ name, note, series, unit, onRow }: {
   );
 }
 
-/** Pick which lift to look at. `n` = workouts it was in. */
-export function LiftList({ lifts, sel, onSel }: { lifts: { id: string; name: string; n: number }[]; sel?: string; onSel: (id: string) => void }) {
+/** A lift in the list: an exercise, on one machine or without one (`machine` null). `key` tells them apart; `n` = workouts it was in. */
+export type LiftRow = { key: string; exercise: string; machine: string | null; n: number };
+
+/**
+ * Pick which lift to look at. An exercise's machines are grouped under it, each its own line; without machines it's one
+ * line as before. Latest first, by the first line of each exercise.
+ */
+export function LiftList({ lifts, sel, onSel }: { lifts: LiftRow[]; sel?: string; onSel: (key: string) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
-  const found = lifts.filter(e => e.name.toLowerCase().includes(q.toLowerCase()));
+  const groups = new Map<string, LiftRow[]>();
+  for (const l of lifts) groups.set(l.exercise, [...(groups.get(l.exercise) ?? []), l]);
+  const find = q.trim().toLowerCase();
+  const found = [...groups.entries()].map(([name, rows]) => {
+    const all = name.toLowerCase().includes(find);
+    return { name, rows: all ? rows : rows.filter(r => r.machine?.toLowerCase().includes(find)) };
+  }).filter(g => g.rows.length);
+  /** `n` null: the exercise's name above its machines, when it has no workouts without one (it opens the first machine). */
+  const line = (key: string, label: string, n: number | null, indent: boolean) => {
+    const on = n != null && key === sel;
+    return (
+      <Pressable key={n == null ? `${key}:name` : key} onPress={() => onSel(key)} accessibilityRole="button" aria-selected={on}
+        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: indent ? 10 : 14, paddingLeft: indent ? 16 : 0 }}>
+        <Txt k={indent && !on ? 'dim' : 'body'} style={on ? { color: t.acc, flex: 1 } : { flex: 1 }}>{label}</Txt>
+        {n == null ? null : <Txt k="mute" num>{n}×</Txt>}
+      </Pressable>
+    );
+  };
   return (
     <>
       <Field value={q} onChangeText={setQ} placeholder="Search exercises" />
       <Card style={{ paddingVertical: 2 }}>
         {found.length ? null : <Txt k="mute" style={{ paddingVertical: 14 }}>No matches.</Txt>}
-        <Rows>{found.map(e => (
-        <Pressable key={e.id} onPress={() => onSel(e.id)} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 14 }}>
-          <Txt style={{ color: e.id === sel ? t.acc : t.ink, flex: 1 }}>{e.name}</Txt>
-          <Txt k="mute" num>{e.n}×</Txt>
-        </Pressable>
-        ))}</Rows>
+        <Rows>{found.map(({ name, rows }) => {
+          const plain = rows.find(r => !r.machine), machines = rows.filter(r => r.machine);
+          if (!machines.length) return line(plain!.key, name, plain!.n, false);
+          return (
+            <View key={name} style={{ paddingBottom: 6 }}>
+              {line(plain?.key ?? machines[0].key, name, plain ? plain.n : null, false)}
+              {machines.map(m => line(m.key, m.machine!, m.n, true))}
+            </View>
+          );
+        })}</Rows>
       </Card>
     </>
   );
