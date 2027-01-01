@@ -47,7 +47,8 @@ export type PublicPin = { id: string; name: string | null; series: { t: number; 
  * (`mine`) the headline and pins come back while switched off too, for the settings, with `switches`.
  */
 export type PublicProfile = {
-  id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; mine: boolean;
+  /** `unit`: what its numbers are in, their lifting unit. `body_unit` (0013 on): their body-weight unit, for the web page. */
+  id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; body_unit?: Unit; mine: boolean;
   switches: PublicSwitches | null; headline: string | null; pins: PublicPin[] | null; weighins: Weighin[] | null;
   /** The current program, all a server before 0010 sends. */
   program: { name: string; days: { name: string; exercises: { id: string; name: string | null; scheme: string }[] }[] } | null;
