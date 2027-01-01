@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -16,7 +16,7 @@ function topOf(order: string[], heights: Record<string, number>, gap: number, id
   return Math.max(0, y - gap);
 }
 
-type Drag = { order: SharedValue<string[]>; heights: SharedValue<Record<string, number>>; held: SharedValue<string>; last: SharedValue<string>; at: SharedValue<number>; moved: SharedValue<boolean> };
+type Drag = { measure: (id: string, h: number) => void; order: SharedValue<string[]>; heights: SharedValue<Record<string, number>>; held: SharedValue<string>; last: SharedValue<string>; at: SharedValue<number>; moved: SharedValue<boolean> };
 
 /**
  * A short list reordered by dragging each row's handle. `render` places the handle it's given. Rows sit at positions
@@ -34,7 +34,12 @@ export function DragList({ ids, onReorder, render, nameOf, gap = 12 }: {
   const key = ids.join();
   useEffect(() => { order.set(key ? key.split(',') : []); }, [key, order]);
   const tall = useAnimatedStyle(() => ({ height: topOf(order.get(), heights.get(), gap) }));
-  const drag = { order, heights, held, last, at, moved };
+  // Rows measure themselves all at once. On a phone a shared value written from here reaches the UI thread later, so each row
+  // reading it would start from the same empty list and only the last row's height would stay (and no row would ever show).
+  // Keep every height here and send the whole list each time.
+  const sizes = useRef<Record<string, number>>({});
+  const measure = (id: string, h: number) => { sizes.current = { ...sizes.current, [id]: h }; heights.set(sizes.current); };
+  const drag = { measure, order, heights, held, last, at, moved };
   const fixed = useMemo(() => (key ? key.split(',').sort() : []), [key]); // rows never change places in the tree, only on screen
   return (
     <Animated.View style={tall}>
@@ -47,7 +52,7 @@ function DragRow({ id, ids, drag, gap, name, onReorder, render }: {
   id: string; ids: string[]; drag: Drag; gap: number; name: string; onReorder: (ids: string[]) => void; render: (id: string, handle: ReactNode) => ReactNode;
 }) {
   const t = useTheme();
-  const { order, heights, held, last, at, moved } = drag;
+  const { measure, order, heights, held, last, at, moved } = drag;
   const from = useSharedValue(0);
 
   const pan = usePanGesture({
@@ -111,7 +116,7 @@ function DragRow({ id, ids, drag, gap, name, onReorder, render }: {
   );
 
   return (
-    <Animated.View onLayout={e => { const h = e.nativeEvent.layout.height; heights.set(x => ({ ...x, [id]: h })); }}
+    <Animated.View onLayout={e => measure(id, e.nativeEvent.layout.height)}
       style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, place]}>
       {render(id, handle)}
     </Animated.View>
