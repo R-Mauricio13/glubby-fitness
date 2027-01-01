@@ -140,7 +140,7 @@ export function PostCard({ me, post: p, link, full, onChange }: {
               <Text style={[{ color: t.ink, fontSize: 15, fontWeight: '600' }, NUM]}>{p.kudos}</Text>
             </Pressable>
           ) : null}
-          <Pressable onPress={give} disabled={mine} accessibilityRole="button" accessibilityLabel="Kudos" accessibilityState={{ selected: p.kudos_by_me, disabled: mine }}
+          <Pressable onPress={give} disabled={mine} accessibilityRole="button" accessibilityLabel="Kudos" aria-selected={p.kudos_by_me} aria-disabled={mine}
             style={({ pressed }) => ({ minHeight: 40, minWidth: 40, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <IconHeart color={p.kudos_by_me ? t.acc : t.mute} fill={p.kudos_by_me} />
           </Pressable>

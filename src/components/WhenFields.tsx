@@ -52,7 +52,7 @@ export function DayPicker({ day, max, onChange }: { day: number; max: number; on
             if (!d) return <View key={i} style={{ flex: 1 }} />;
             const at = new Date(y, m, d).getTime(), on = at === day, off = at > last;
             return (
-              <Pressable key={i} disabled={off} onPress={() => onChange(at)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }}
+              <Pressable key={i} disabled={off} onPress={() => onChange(at)} accessibilityRole="button" aria-selected={on} aria-disabled={off}
                 accessibilityLabel={fmtDate(at, { weekday: 'long', month: 'long', day: 'numeric' })}
                 style={{ flex: 1, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
                   borderColor: at === last && !on ? t.acc : 'transparent', backgroundColor: on ? t.acc : 'transparent' }}>

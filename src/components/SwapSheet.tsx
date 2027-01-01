@@ -26,7 +26,7 @@ export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEd
       <Rows>{list.map(o => {
         const on = o.id === current?.id;
         return (
-          <Pressable key={o.id} onPress={() => (on ? onClose() : onPick(o))} accessibilityRole="radio" accessibilityState={{ checked: on }}
+          <Pressable key={o.id} onPress={() => (on ? onClose() : onPick(o))} accessibilityRole="radio" aria-checked={on}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? t.acc : t.line, alignItems: 'center', justifyContent: 'center' }}>
               {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.acc }} /> : null}

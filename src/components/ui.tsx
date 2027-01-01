@@ -116,7 +116,7 @@ export function Btn({ title, label, onPress, kind = 'plain', small, style, disab
 export function Chip({ title, on, onPress }: { title: string; on?: boolean; onPress: () => void }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}
+    <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!on}
       style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center', borderWidth: 1,
         borderColor: on ? t.acc : t.line, backgroundColor: on ? alpha(t.acc, 0.13) : t.s1 }}>
       <Text style={[{ color: on ? t.acc : t.mute, fontSize: 14, fontWeight: '500' }, NUM]}>{title}</Text>
@@ -149,7 +149,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   const x = useGlide(value ? 16 : 0);
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
-    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }}
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" aria-checked={value}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
       {label ? <Text style={{ color: value ? t.acc : t.mute, fontSize: 13 }}>{label}</Text> : null}
       <View style={{ width: 40, height: 24, borderRadius: 12, padding: 3, backgroundColor: value ? alpha(t.acc, 0.25) : t.line,
@@ -172,7 +172,7 @@ export function Seg<T extends string>({ options, value, onChange }: { options: {
           <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / options.length}%`, borderRadius: 9, backgroundColor: t.s2 }, pill]} />
         ) : null}
         {options.map(o => (
-          <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="button" accessibilityState={{ selected: o.v === value }}
+          <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="button" aria-selected={o.v === value}
             style={{ flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: o.v === value ? t.ink : t.mute, fontWeight: '500' }}>{o.label}</Text>
           </Pressable>

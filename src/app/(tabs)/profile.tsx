@@ -90,7 +90,7 @@ export default function Profile() {
       <Sheet open={theming} onClose={() => setTheming(false)} title="Color theme">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(THEMES).map(([id, th]) => (
-            <Pressable key={id} onPress={() => setTheme(id)} accessibilityRole="button" accessibilityState={{ selected: id === themeId }}
+            <Pressable key={id} onPress={() => setTheme(id)} accessibilityRole="button" aria-selected={id === themeId}
               style={{ flexBasis: '45%', flexGrow: 1, borderRadius: 14, borderWidth: 2, borderColor: id === themeId ? th.acc : th.line, backgroundColor: th.bg, padding: 10, gap: 8 }}>
               <View style={{ backgroundColor: th.s1, borderRadius: 8, borderWidth: 1, borderColor: th.line, padding: 8, gap: 5 }}>
                 <View style={{ height: 6, width: '60%', borderRadius: 3, backgroundColor: th.ink }} />
