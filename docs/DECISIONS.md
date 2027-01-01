@@ -229,3 +229,18 @@ Add new decisions at the bottom of the right section with the date; never silent
   at Followers; whoever already shared stays at Anyone.
 - **Any set can be removed during a workout**, not only added ones. It changes today, never the program.
 - **In browsers, sheets drag only by their top bar.** A gesture around scrolling content is a risk on Safari that can't be tested here.
+
+## 2027-01-01 · Discard, Train card, machines, warm-ups (grilling session)
+- **The ✕ in a workout asks** Keep it for later / Finish now / Discard workout (two taps), on every page. RJ couldn't discard before the last page.
+- **Train card:** › on every day, a filled ✓ circle + date on done days (dimmed), accent border + Start pill on the next one. RJ found the days didn't
+  look tappable and the ✓ was hard to see.
+- **Machines inside an exercise**, not separate exercises: the program slot stays the same, the user adds machines, and progress is per machine.
+  Default is the machine used last time for the slot. Each machine has its own lasting note and plate setup. Progress groups machines under the exercise,
+  each its own line; posts and friends see "Exercise · Machine". Any exercise can have machines (a barbell at two gyms). Not copied with a program:
+  they're the owner's gym. Needs a new synced table and a server migration.
+- **Warm-up rows: % of the top set or a typed weight, per row**, guidance only as now. RJ wants it to match how @glub set his up and will send a
+  screenshot (glub's programs aren't shared, and the old web app only had %), so this waits.
+- "Date doesn't update after finishing a program": the day-done-twice bug found by the E2E test (`programProgress` had no ORDER BY), fixed and published
+  the same day. RJ to check.
+- RJ sent @glub's screen: top set + 85% backdown, warm-ups 50% × 8 and 80% × 2–4 worked out from the top set, i.e. today's calculated warm-ups.
+  So "like glub" = keep the % rows as they are; typed-weight rows are the addition. Warm-ups no longer wait.
