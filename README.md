@@ -17,7 +17,7 @@ Good to know:
 - Always open it from the Home Screen icon. The icon and a Safari tab keep separate data and separate sign-ins.
 - Create an account (Profile → Create an account) so your workouts are backed up. Safari can clear a website's data if it isn't
   opened for about a week; the Home Screen app keeps its data, and an account keeps a copy either way.
-- Updates arrive on their own: close the app and open it again to get the newest version.
+- Updates arrive on their own: the app downloads a new version in the background and switches to it the next time you leave the app and come back.
 
 ## Develop
 ```sh
