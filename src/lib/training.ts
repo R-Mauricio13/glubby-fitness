@@ -1,7 +1,10 @@
 import { roundTo, stepOf, type Unit } from './util';
 
-/** A warm-up set: a % of the first working set's weight, for some reps ("8", "2–4"). */
-export type Warmup = { pct: number; reps: string };
+/**
+ * A warm-up set, for some reps ("8", "2–4"): a % of the first working set's weight, or a typed `weight` ("bar × 10, 135 × 5").
+ * A typed one keeps `pct: 0`, so an older app shows it as 0 instead of failing.
+ */
+export type Warmup = { pct: number; reps: string; weight?: number };
 
 /**
  * How an exercise's sets are laid out. Stored as JSON on program and session exercises.
@@ -34,7 +37,8 @@ export function cleanScheme(json: string): Scheme {
   const n = (v: unknown, lo: number, hi: number, or: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v as number)) : or);
   const text = (v: unknown) => String(v ?? '').slice(0, 40);
   const list = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max).filter(x => x && typeof x === 'object') as Record<string, unknown>[] : []);
-  const warmups = Array.isArray(s.warmups) ? { warmups: list(s.warmups, 10).map(w => ({ pct: n(w.pct, 1, 100, 50), reps: text(w.reps) })) } : {};
+  const warmups = Array.isArray(s.warmups) ? { warmups: list(s.warmups, 10).map(w => (Number.isFinite(w.weight) && (w.weight as number) > 0
+    ? { pct: 0, reps: text(w.reps), weight: n(w.weight, 0, 2000, 0) } : { pct: n(w.pct, 1, 100, 50), reps: text(w.reps) })) } : {};
   if (s.type === 'topback') return { type: 'topback', backPct: n(s.backPct, 1, 100, 85), ...warmups };
   if (s.type === 'custom') {
     const sets = list(s.sets, 20).map(x => ({ reps: text(x.reps), ...(x.label ? { label: text(x.label) } : {}) }));
@@ -87,9 +91,11 @@ export function schemeSummary(s: Scheme) {
   return w ? `${sets} · ${w} warm-up${w > 1 ? 's' : ''}` : sets;
 }
 
-/** Warm-up weights worked out from the first working set's weight. */
+export const isTyped = (w: Warmup) => (w.weight ?? 0) > 0;
+
+/** Every warm-up with its weight: typed ones as typed, % ones worked out from the first working set (null until it has a weight). */
 export const warmupSets = (s: Scheme, first: number, unit: Unit) =>
-  first > 0 ? warmupsOf(s).map(w => ({ ...w, weight: roundTo(first * w.pct / 100, stepOf(unit)) })) : [];
+  warmupsOf(s).map(w => ({ ...w, typed: isTyped(w), weight: isTyped(w) ? w.weight! : first > 0 ? roundTo(first * w.pct / 100, stepOf(unit)) : null }));
 
 /** Sets done (with reps) and total volume (weight × reps added up) for a workout's summary. */
 export function sessionTotals(items: { sets: { weight: number | null; reps: number | null }[] }[]) {

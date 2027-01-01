@@ -130,8 +130,9 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
 
   const first = +(vals[0]?.w || 0);
   const plates = !!ex.uses_plates;
-  const hasWarm = warmupSets(scheme, 1, unit).length > 0;
   const warm = warmupSets(scheme, first, unit);
+  const fromTop = warm.some(w => !w.typed), waiting = warm.some(w => w.weight == null);
+  const topName = scheme.type === 'topback' ? 'top set' : 'first set';
   const platesToggle = (
     <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
   );
@@ -173,22 +174,23 @@ export function ExercisePage({ seId, sessionId, ex, cue, scheme: saved, sets, no
         <Btn small kind="ghost" title="Remove from today" onPress={onRemove} />
       </Row>
 
-      {hasWarm ? (
+      {warm.length ? (
         <Card style={{ gap: 8 }}>
           <Row style={{ justifyContent: 'space-between', marginVertical: -8 }}>
-            <Txt k="label">Warm-up · from your {scheme.type === 'topback' ? 'top set' : 'first set'}</Txt>
+            <Txt k="label">{fromTop ? `Warm-up · from your ${topName}` : 'Warm-up'}</Txt>
             {platesToggle}
           </Row>
-          {warm.length ? warm.map((w, i) => (
+          {warm.map((w, i) => (
             <View key={i} style={{ gap: 2, borderTopWidth: i ? 1 : 0, borderColor: t.line, paddingTop: i ? 8 : 0 }}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Txt k="dim" num>W{i + 1} · {w.pct}%</Txt>
-                <Txt k="h3" num>{fw(w.weight)} {unit}</Txt>
+                <Txt k="dim" num>W{i + 1}{w.typed ? '' : ` · ${w.pct}%`}</Txt>
+                <Txt k={w.weight == null ? 'dim' : 'h3'} num>{w.weight == null ? '—' : `${fw(w.weight)} ${unit}`}</Txt>
                 <Txt k="mute" num>× {w.reps}</Txt>
               </Row>
-              {plates ? <PlateLine total={w.weight} setup={setup} /> : null}
+              {plates && w.weight != null ? <PlateLine total={w.weight} setup={setup} /> : null}
             </View>
-          )) : <Txt k="dim">Enter your {scheme.type === 'topback' ? 'top set' : 'first set'} weight below and your warm-ups fill in here.</Txt>}
+          ))}
+          {waiting ? <Txt k="dim">Enter your {topName} weight below and the % warm-ups fill in.</Txt> : null}
         </Card>
       ) : (
         <Row style={{ justifyContent: 'flex-end' }}>{platesToggle}</Row>

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { DEFAULT_SCHEME, SUGGESTED_WARMUPS, warmupsOf, type Scheme } from '@/lib/training';
+import { DEFAULT_SCHEME, isTyped, SUGGESTED_WARMUPS, warmupsOf, type Scheme } from '@/lib/training';
+import { useApp } from '@/lib/store';
 import { Btn, Field, Row, Seg, Sheet, Stepper, Txt } from './ui';
 
-type WarmRow = { pct: string; reps: string };
+/** One warm-up being edited: `pct` for a % of the top set, or `weight` for a typed weight. */
+type WarmRow = { typed: boolean; pct: string; weight: string; reps: string };
 
 /** Edit how an exercise's sets are laid out, and its warm-ups. */
 export function SchemeEditor({ open, onClose, initial, onSave, title }: {
@@ -17,14 +19,15 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
   const [reps, setReps] = useState(s0.type === 'straight' ? String(s0.repsLo) : '10');
   const [upTo, setUpTo] = useState(s0.type === 'straight' && s0.repsHi > s0.repsLo ? String(s0.repsHi) : '');
   const [custom, setCustom] = useState<string[]>(s0.type === 'custom' ? s0.sets.map(x => x.reps) : ['10', '10', '10']);
-  const [warm, setWarm] = useState<WarmRow[]>(warmupsOf(s0).map(w => ({ pct: String(w.pct), reps: w.reps })));
+  const { unit } = useApp();
+  const [warm, setWarm] = useState<WarmRow[]>(warmupsOf(s0).map(w => ({ typed: isTyped(w), pct: isTyped(w) ? '' : String(w.pct), weight: isTyped(w) ? String(w.weight) : '', reps: w.reps })));
+  const setRow = (i: number, v: Partial<WarmRow>) => setWarm(warm.map((x, j) => (j === i ? { ...x, ...v } : x)));
 
   const save = () => {
     const n = (v: string, d: number) => Math.max(1, Math.round(+v || d));
-    const warmups = warm
-      .map(w => ({ pct: Math.min(100, Math.max(1, Math.round(+w.pct || 0))), reps: w.reps.trim(), ok: +w.pct > 0 }))
-      .filter(w => w.ok)
-      .map(({ pct, reps: r }) => ({ pct, reps: r }));
+    const warmups = warm.flatMap(w => (w.typed
+      ? (+w.weight > 0 ? [{ pct: 0, reps: w.reps.trim(), weight: Math.min(2000, +w.weight) }] : [])
+      : (+w.pct > 0 ? [{ pct: Math.min(100, Math.max(1, Math.round(+w.pct))), reps: w.reps.trim() }] : [])));
     const lo = n(reps, 10);
     onSave(type === 'topback' ? { type, backPct: Math.min(100, n(backPct, 85)), warmups }
       : type === 'straight' ? { type, sets: n(sets, 3), repsLo: lo, repsHi: upTo.trim() ? Math.max(lo, n(upTo, lo)) : lo, warmups }
@@ -69,23 +72,27 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
         <Txt k="label">Warm-ups</Txt>
         <Txt k="mute">
           {warm.length
-            ? `Each is a % of your ${type === 'topback' ? 'top set' : 'first set'}, worked out in the workout.`
+            ? `Each is a weight you type, or a % of your ${type === 'topback' ? 'top set' : 'first set'} worked out in the workout.`
             : 'None. Add some if you warm up on this exercise.'}
         </Txt>
         {warm.map((w, i) => (
           <Row key={i}>
             <Txt k="label" style={{ width: 28 }}>W{i + 1}</Txt>
-            <Field value={w.pct} onChangeText={v => setWarm(warm.map((x, j) => (j === i ? { ...x, pct: v } : x)))} keyboardType="number-pad" placeholder="%" style={{ flex: 1 }} />
-            <Txt k="mute">% ×</Txt>
-            <Field value={w.reps} onChangeText={v => setWarm(warm.map((x, j) => (j === i ? { ...x, reps: v } : x)))} placeholder="reps" style={{ flex: 1 }} />
+            <Btn small kind="ghost" title={w.typed ? unit : '%'} label={w.typed ? `Typed weight in ${unit}. Switch to a percent` : 'Percent of the top set. Switch to a typed weight'}
+              onPress={() => setRow(i, { typed: !w.typed })} style={{ minWidth: 44 }} />
+            {w.typed
+              ? <Field value={w.weight} onChangeText={v => setRow(i, { weight: v })} keyboardType="decimal-pad" placeholder={unit} style={{ flex: 1 }} accessibilityLabel={`Warm-up ${i + 1} weight`} />
+              : <Field value={w.pct} onChangeText={v => setRow(i, { pct: v })} keyboardType="number-pad" placeholder="%" style={{ flex: 1 }} accessibilityLabel={`Warm-up ${i + 1} percent`} />}
+            <Txt k="mute">×</Txt>
+            <Field value={w.reps} onChangeText={v => setRow(i, { reps: v })} placeholder="reps" style={{ flex: 1 }} accessibilityLabel={`Warm-up ${i + 1} reps`} />
             <Btn small title="Remove" onPress={() => setWarm(warm.filter((_, j) => j !== i))} />
           </Row>
         ))}
         <Row>
           <Btn small title="+ Add warm-up" style={{ flex: 1 }}
-            onPress={() => setWarm([...warm, warm.length ? { pct: String(Math.min(95, +warm[warm.length - 1].pct + 20 || 60)), reps: '3' } : { pct: '50', reps: '8' }])} />
+            onPress={() => setWarm([...warm, { typed: false, pct: warm.length ? String(Math.min(95, +warm[warm.length - 1].pct + 20 || 60)) : '50', weight: '', reps: warm.length ? '3' : '8' }])} />
           {!warm.length ? (
-            <Btn small title="50% × 8, 80% × 2–4" style={{ flex: 1 }} onPress={() => setWarm(SUGGESTED_WARMUPS.map(w => ({ pct: String(w.pct), reps: w.reps })))} />
+            <Btn small title="50% × 8, 80% × 2–4" style={{ flex: 1 }} onPress={() => setWarm(SUGGESTED_WARMUPS.map(w => ({ typed: false, pct: String(w.pct), weight: '', reps: w.reps })))} />
           ) : null}
         </Row>
       </View>

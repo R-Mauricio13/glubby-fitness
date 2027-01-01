@@ -21,6 +21,7 @@ export const IconPlus = (p: P) => <S {...p}><Path d="M12 5v14M5 12h14" /></S>;
 export const IconDrag = (p: P) => <S {...p}><Path d="M5 9h14M5 15h14" /></S>;
 export const IconUp = (p: P) => <S {...p}><Path d="M6 15l6-6 6 6" /></S>;
 export const IconDown = (p: P) => <S {...p}><Path d="M6 9l6 6 6-6" /></S>;
+export const IconNext = (p: P) => <S {...p}><Path d="M9 6l6 6-6 6" /></S>;
 
 export const IconComment = (p: P) => <S {...p}><Path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z" /></S>;
 export const IconBell = (p: P) => <S {...p}><Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" /></S>;

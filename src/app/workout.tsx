@@ -41,6 +41,7 @@ export default function Workout() {
   const [editList, setEditList] = useState<{ se: SessionExercise; ex: Exercise } | null>(null);
   const [swapChoice, setSwapChoice] = useState<{ se: SessionExercise; ex: Exercise; fromList: boolean } | null>(null);
   const [addToList, setAddToList] = useState(true);
+  const [leaving, setLeaving] = useState(false); // the ✕ asks: keep for later, finish now or discard
   const [caption, setCaption] = useState('');
   const [share, setShare] = useState(true);
   const me = useMe();
@@ -79,6 +80,7 @@ export default function Workout() {
   const cur = items[idx]?.se.program_exercise_id ? { se: items[idx].se, ex: items[idx].ex } : null;
   const swapTarget = swapFor ?? editList ?? cur;
 
+  const discard = async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); };
   const finish = async () => {
     await finishSession(db, session.id, caption.trim(), share && !!me);
     stopRest(db);
@@ -88,7 +90,7 @@ export default function Workout() {
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <Row style={{ paddingLeft: 8, paddingRight: 18, paddingTop: 6 }}>
-        <Pressable onPress={() => { bump(); router.back(); }} accessibilityLabel="Close workout, progress is saved" style={{ padding: 10 }}>
+        <Pressable onPress={() => setLeaving(true)} accessibilityLabel="Close workout" style={{ padding: 10 }}>
           <IconClose color={t.mute} />
         </Pressable>
         <Txt k="h3" style={{ flex: 1 }} numberOfLines={1}>{session.name}{session.week ? ` · week ${session.week}` : ''}</Txt>
@@ -165,7 +167,7 @@ export default function Workout() {
               <PhotoField sessionId={session.id} photo={photo ?? null} onPicked={reload}
                 onRemove={async () => { await dropWaitingPhoto(db, session.id); reload(); }} />
             ) : null}
-            <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={async () => { await deleteSession(db, session.id); stopRest(db); bump(); router.back(); }} />
+            <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={discard} />
           </KeyboardScroll>
         </View>
       </ScrollView>
@@ -193,6 +195,12 @@ export default function Workout() {
         onEdit={() => { setEditList(swapFor); setSwapFor(null); }} />
       <SwapListSheet open={!!editList} peId={swapTarget?.se.program_exercise_id ?? null} name={swapTarget?.ex.name ?? ''}
         onClose={() => { setSwapFor(editList); setEditList(null); }} />
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title={session.name}>
+        <Btn kind="primary" title="Keep it for later" onPress={() => { setLeaving(false); bump(); router.back(); }} />
+        <Txt k="small">Everything you logged stays. Resume it from Train.</Txt>
+        <Btn title="Finish now" onPress={() => { setLeaving(false); go(reviewIdx); }} />
+        <ConfirmBtn title="Discard workout" confirm={logged.length ? 'Tap again to discard everything you logged' : 'Tap again to discard it'} onPress={() => { setLeaving(false); void discard(); }} />
+      </Sheet>
       <Sheet open={!!swapChoice} onClose={() => setSwapChoice(null)} title={`Swap to ${swapChoice?.ex.name ?? ''}`}>
         {swapChoice && !swapChoice.fromList ? (
           <Row style={{ justifyContent: 'space-between' }}>

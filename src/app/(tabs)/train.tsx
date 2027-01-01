@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { IconNext } from '@/components/icons';
 import { Btn, Card, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
   closeSession, createProgram, deleteSession, getOpenSession, listPrograms, loggedSets, programProgress, startProgramSession, startQuickSession, type Program,
@@ -11,7 +12,7 @@ import { useApp, useData } from '@/lib/store';
 import { fmtDate } from '@/lib/util';
 
 export default function Train() {
-  const { db, bump } = useApp();
+  const { db, bump, theme: t } = useApp();
   const data = useData(async d => {
     const programs = await listPrograms(d);
     const active = programs.find(p => p.active) ?? null;
@@ -73,13 +74,22 @@ export default function Train() {
               const isNext = prog.next?.id === day.id;
               const running = !!open && open.day_id === day.id && open.week === prog.week && open.block === active.block;
               return (
-                <Card key={day.id} style={{ backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', padding: 12 }}
-                  onPress={() => (running ? resume(open.id) : start(() => startProgramSession(db, active, day, prog.week)))}>
+                <Card key={day.id} onPress={() => (running ? resume(open.id) : start(() => startProgramSession(db, active, day, prog.week)))}
+                  style={[{ backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+                    done && !running && { opacity: 0.6 }, (isNext || running) && { borderColor: t.acc, borderWidth: 1.5 }]}>
+                  <View accessibilityLabel={done ? 'Done' : undefined} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+                    borderWidth: 1.5, borderColor: done ? t.acc : t.dim, backgroundColor: done ? t.acc : 'transparent' }}>
+                    {done ? <Txt style={{ color: t.on, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>✓</Txt> : null}
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Txt k="h3">{day.name}</Txt>
                     {day.weekday != null && active.schedule === 'weekdays' ? <Txt k="small">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.weekday]}</Txt> : null}
                   </View>
-                  <Txt k={done && !running ? 'mute' : 'label'}>{running ? 'In progress' : done ? `✓ ${fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0)}` : isNext ? 'Next' : 'Start'}</Txt>
+                  {running ? <Txt k="label">In progress</Txt>
+                    : done ? <Txt k="mute" num>{fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0)}</Txt>
+                    : isNext ? <View style={{ backgroundColor: t.acc, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}><Txt style={{ color: t.on, fontWeight: '700', fontSize: 14 }}>Start</Txt></View>
+                    : null}
+                  <IconNext size={20} color={t.mute} />
                 </Card>
               );
             })}
