@@ -22,6 +22,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/store.tsx` app context: settings, theme, `useData(fn, deps)` + `bump()` to refresh screens after writes.
 - `src/lib/reminders.ts` schedules workout/weigh-in reminders; `reminderPlan.ts` holds the rules (pure).
 - `src/lib/restTimer.ts` rest timer state + alerts (outside React), `src/components/RestBar.tsx` its bar.
+- `src/lib/units.ts` units per kind: each set and weigh-in keeps its unit, shown converted (`exerciseUnit`: machine → exercise → lifting setting).
+  Machines: `machines` table, `MachinePicker.tsx`; a lift is exercise + machine (`liftKey` in `repo.ts`).
 - `src/lib/training.ts` set schemes, warm-ups, plates. `src/lib/backup.ts` RJ Program import + JSON backup.
 - `src/lib/sync.ts` sync engine (phone side), `supabase/migrations/` server side, `auth.ts` sign-in. A new synced column needs a step in
   `schema.ts` and a new server migration.

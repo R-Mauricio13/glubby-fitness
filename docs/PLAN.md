@@ -46,14 +46,17 @@ Each item should be shippable on its own (an APK RJ can install and try).
   - [x] Phone database v6: `program_exercises.swaps`, `session_exercises.note`; RJ Program lists filled in
   - [x] RJ ran `0007_swaps_and_session_notes.sql` (really on 2026-12-21; the earlier "confirmed" was wrong)
   - [ ] RJ: try swapping and a note on his phone
-- [ ] RJ's list 2027-01-01 (design: PRD + DECISIONS 2027-01-01)
-  - [ ] ✕ in a workout asks: Keep it for later / Finish now / Discard workout
-  - [ ] Train card: › on days, filled ✓ + date, next day highlighted with Start
-  - [ ] Machines per exercise: new synced table + server `0012`, machine on each workout exercise, per-machine last time / Progress / note / plates,
+- [x] RJ's list 2027-01-01 (design: PRD + DECISIONS 2027-01-01), in APK 0.6.0; RJ ran `0012` and `0013`
+  - [x] ✕ in a workout asks: Keep it for later / Finish now / Discard workout; Train's In progress card has Discard too
+  - [x] Train card: › on days, filled ✓ + date, next day highlighted with Start
+  - [x] Machines per exercise: new synced table + server `0012`, machine on each workout exercise, per-machine last time / Progress / note / plates,
         "Exercise · Machine" on posts; not copied with programs
-  - [ ] Warm-up rows: % of top set or typed weight, mixed per row (the % kind stays as @glub uses it)
-  - [ ] Units: body-weight and lifting settings, per-exercise/machine override; unit stored per set and weigh-in, live conversion everywhere
+  - [x] Warm-up rows: % of top set or typed weight, mixed per row (the % kind stays as @glub uses it)
+  - [x] Units: body-weight and lifting settings, per-exercise/machine override; unit stored per set and weigh-in, live conversion everywhere
         (Home, Progress, workout, posts, friends, web page, Excel); plates and steps follow the exercise's unit
+  - [ ] Per-machine unit: `machines.unit` exists and `exerciseUnit` reads it, but nothing sets it yet
+  - [ ] Public-profile pins per machine? (now every machine of an exercise together) — ask RJ
+  - [ ] RJ: try machines and units on his phone (only tested in Edge)
   - [ ] RJ: check the day date updates after doing a day again (fixed in `programProgress`, published 2027-01-01)
 - [ ] Speed, round 2: RJ says faster but "still a bit clunky" (2026-12-10). Find out which screens, and compare with `--no-dev --minify`
 

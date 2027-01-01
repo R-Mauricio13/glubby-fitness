@@ -10,6 +10,22 @@ Database updates 0001–0010 are live on the real project; **0011 (programs for 
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
+### Latest session (2027-01-01, later): machines, units, APK 0.6.0
+- Built with subagents, merged in `.claude/worktrees/integrate` (branch `integrate`), pushed to `live` and `main` (APK 0.6.0):
+  - **Workout ✕** asks Keep / Finish now / Discard; Train's In progress card has **Discard workout**; Train days tappable with a filled ✓.
+  - **Warm-ups** per row: % of the top set or a typed weight.
+  - **Edit home on Android** showed no cards: `DragList` rows measured at once overwrote each other's heights (fixed, RJ confirmed in Expo Go).
+  - **Machines** (phone v9, server 0012): machines inside an exercise, chosen per workout (last used by default), own note/plates/last time/Progress line,
+    posts say "Leg press · Cybex". Not copied with programs. Public-profile pins still combine machines.
+  - **Units per kind** (phone v10, server 0013): body weight and lifting units, per-exercise lb/kg button on its workout page, every set/weigh-in keeps its
+    unit, converted everywhere. The server sends others' weights in the owner's lifting unit. 0013 replaces 0012's `sync_push` (always writes `unit`),
+    `lift_sets` and `feed` (keeps the machines). RJ ran 0012 and 0013 (checked live).
+- **Old APKs:** 0.5.0 keeps working: it doesn't send `machine_id` or `unit`, and the server keeps both (tested in PGlite). It shows a converted number
+  with its own label for sets typed in the other unit (expected).
+- **Gotcha:** building in a worktree whose `node_modules` is a junction reused Metro's cached routes from the main folder (old screens). Build with
+  `--clear`, and start it from PowerShell: Git Bash gives Metro a `c:\C:\…` path and the clean build fails.
+- **RJ must:** publish release `v0.6.0` (no dot after v) with the APK so the new-version card works; try machines and units on the phone.
+
 ### Side session (2027-01-01): send to a friend, saved workouts, own reminders — designed, not built
 - RJ asked for: his own reminders on Home, sending a program or a day to a friend (with notice on their account), copying one day from a profile,
   and saved workouts to start like presets. Grilled; decisions in PRD, DECISIONS 2027-01-01 (with build notes) and a PLAN section. **RJ said to park it:

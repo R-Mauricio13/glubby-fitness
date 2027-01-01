@@ -66,6 +66,10 @@ Open **SQL Editor**, paste all of `supabase/migrations/0012_machines.sql`, and p
 machines: until then the server drops machines and the machine on each workout when a phone sends them, and doesn't ask for them again.
 Then machines sync, posts say "Leg press · Cybex", and friends' lifts are per machine.
 
+## Update: units
+After 0012, paste all of `supabase/migrations/0013_units.sql` and press **Run** once, before anyone uses a version with units per kind (0.6.0).
+Every set and weigh-in gets its owner's unit; what others see stays in the owner's lifting unit, converted on their phone. RJ ran both on 2027-01-01.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`
