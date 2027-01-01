@@ -44,10 +44,21 @@ console.log(`Built site-build/ (${names.length} built-in exercises).`);
 if (!process.argv.includes('--no-app')) {
   const BASE = '/glubby-fitness/app';
   const appOut = join(out, 'app');
-  execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', appOut], {
+  // --clear: with a warm cache, Metro has left a newly added screen out of the build (session/[id], 2027-01-01).
+  execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear', '--output-dir', appOut], {
     cwd: root, stdio: 'inherit', shell: process.platform === 'win32',
     env: { ...process.env, GLUBBY_WEB_BASE: BASE, EXPO_OFFLINE: '1', CI: '1' },
   });
+  // Every screen in src/app must be in the build, or its links open "Unmatched Route".
+  const screens = [];
+  const walkApp = d => { for (const e of readdirSync(join(root, 'src/app', d), { withFileTypes: true })) e.isDirectory() ? walkApp(join(d, e.name)) : /\.tsx?$/.test(e.name) && screens.push(join(d, e.name).replaceAll('\\', '/')); };
+  walkApp('');
+  const js = join(appOut, '_expo/static/js/web');
+  const entry = readdirSync(js).find(f => /^entry-.*\.js$/.test(f));
+  if (!entry) throw new Error('No entry-*.js in the web build: has expo export changed?');
+  const routes = readFileSync(join(js, entry), 'utf8');
+  const missing = screens.filter(s => !routes.includes(`"./${s}"`));
+  if (missing.length) throw new Error(`Screens missing from the web build: ${missing.join(', ')}. Run it again.`);
   for (const f of readdirSync(join(root, 'site/app'))) if (f !== 'boot.js' && f !== 'sw.js') cpSync(join(root, 'site/app', f), join(appOut, f));
 
   // index.html: home-screen tags, and boot.js in place of the app's own script tags.
