@@ -7,7 +7,7 @@ import { recoverPhoto } from './postPhotos';
 import { watchReminders } from './reminders';
 import { loadRest } from './restTimer';
 import { watchSync } from './sync';
-import type { Unit } from './util';
+import { unitOr, type Unit } from './units';
 
 export type HomeCardId = 'weigh-trend' | 'quick-weigh' | 'next' | 'streak' | 'movers' | 'friends';
 export type HomeCard = { id: HomeCardId; on: boolean };
@@ -26,12 +26,14 @@ export const DEFAULT_HOME: HomeCard[] = [
 
 type Ctx = {
   db: SQLiteDatabase;
-  unit: Unit; setUnit: (u: Unit) => void;
+  /** Body weight and lifting units (an exercise can have its own lifting unit: `exerciseUnit` in units.ts). */
+  bodyUnit: Unit; setBodyUnit: (u: Unit) => void;
+  liftUnit: Unit; setLiftUnit: (u: Unit) => void;
   themeId: string; theme: Theme; setTheme: (id: string) => void;
   home: HomeCard[]; setHome: (h: HomeCard[]) => void;
   /** Call after a write: screens re-run their queries (hidden ones when they're shown again). */
   bump: () => void;
-  /** Read unit, theme and Home cards again, and refresh the screens: after a restore, a sync or signing out. */
+  /** Read units, theme and Home cards again, and refresh the screens: after a restore, a sync or signing out. */
   reload: () => Promise<void>;
 };
 const AppCtx = createContext<Ctx | null>(null);
@@ -39,12 +41,16 @@ const AppCtx = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [ready, setReady] = useState(false);
-  const [unit, setUnitS] = useState<Unit>('lb');
+  const [bodyUnit, setBodyS] = useState<Unit>('lb');
+  const [liftUnit, setLiftS] = useState<Unit>('lb');
   const [themeId, setThemeS] = useState('ice');
   const [home, setHomeS] = useState<HomeCard[]>(DEFAULT_HOME);
 
   const reload = useCallback(async () => {
-    setUnitS(await getSetting<Unit>(db, 'unit', 'lb'));
+    // 'unit' alone: from before units per kind, or only ever set by an older app.
+    const one = unitOr(await getSetting(db, 'unit', 'lb'), 'lb');
+    setBodyS(unitOr(await getSetting(db, 'body_unit', one), one));
+    setLiftS(unitOr(await getSetting(db, 'lift_unit', one), one));
     setThemeS(await getSetting(db, 'theme', 'ice'));
     const saved = await getSetting<HomeCard[]>(db, 'home', DEFAULT_HOME);
     // keep any card added in a later version
@@ -67,12 +73,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // The data version is NOT in this context: a write must not re-render every themed component.
   const value = useMemo<Ctx>(() => ({
-    db, unit, themeId, theme: themeOf(themeId), home, bump: bumpData,
-    setUnit: u => { setUnitS(u); setSetting(db, 'unit', u).then(bumpData); },
+    db, bodyUnit, liftUnit, themeId, theme: themeOf(themeId), home, bump: bumpData,
+    setBodyUnit: u => { setBodyS(u); setSetting(db, 'body_unit', u).then(bumpData); },
+    // 'unit' too: what an older app on another phone (0.5.0) reads, and the unit the server shows others your numbers in.
+    setLiftUnit: u => { setLiftS(u); Promise.all([setSetting(db, 'lift_unit', u), setSetting(db, 'unit', u)]).then(bumpData); },
     setTheme: id => { setThemeS(id); setSetting(db, 'theme', id).then(bumpData); },
     setHome: h => { setHomeS(h); setSetting(db, 'home', h).then(bumpData); },
     reload,
-  }), [db, unit, themeId, home, reload]);
+  }), [db, bodyUnit, liftUnit, themeId, home, reload]);
 
   if (!ready) return null;
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

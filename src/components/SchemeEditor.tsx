@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { DEFAULT_SCHEME, isTyped, SUGGESTED_WARMUPS, warmupsOf, type Scheme } from '@/lib/training';
-import { useApp } from '@/lib/store';
+import { liftIn, unitOr, type Unit } from '@/lib/units';
+import { fw } from '@/lib/util';
 import { Btn, Field, Row, Seg, Sheet, Stepper, Txt } from './ui';
 
-/** One warm-up being edited: `pct` for a % of the top set, or `weight` for a typed weight. */
-type WarmRow = { typed: boolean; pct: string; weight: string; reps: string };
+/**
+ * One warm-up being edited: `pct` for a % of the top set, or `weight` for a typed weight (in the exercise's unit). `raw`: the
+ * typed weight as saved, while `weight` shows it converted from the other unit; typing a new one drops it.
+ */
+type WarmRow = { typed: boolean; pct: string; weight: string; reps: string; raw?: { weight: number; unit: Unit } };
 
 /** Edit how an exercise's sets are laid out, and its warm-ups. */
-export function SchemeEditor({ open, onClose, initial, onSave, title }: {
-  open: boolean; onClose: () => void; initial?: Scheme; onSave: (s: Scheme) => void; title: string;
+export function SchemeEditor({ open, onClose, initial, unit, onSave, title }: {
+  open: boolean; onClose: () => void; initial?: Scheme; /** The exercise's. */ unit: Unit; onSave: (s: Scheme) => void; title: string;
 }) {
   // The parent remounts this editor (via `key`) for each exercise, so state starts from `initial`.
   const s0 = initial ?? DEFAULT_SCHEME;
@@ -19,14 +23,17 @@ export function SchemeEditor({ open, onClose, initial, onSave, title }: {
   const [reps, setReps] = useState(s0.type === 'straight' ? String(s0.repsLo) : '10');
   const [upTo, setUpTo] = useState(s0.type === 'straight' && s0.repsHi > s0.repsLo ? String(s0.repsHi) : '');
   const [custom, setCustom] = useState<string[]>(s0.type === 'custom' ? s0.sets.map(x => x.reps) : ['10', '10', '10']);
-  const { unit } = useApp();
-  const [warm, setWarm] = useState<WarmRow[]>(warmupsOf(s0).map(w => ({ typed: isTyped(w), pct: isTyped(w) ? '' : String(w.pct), weight: isTyped(w) ? String(w.weight) : '', reps: w.reps })));
-  const setRow = (i: number, v: Partial<WarmRow>) => setWarm(warm.map((x, j) => (j === i ? { ...x, ...v } : x)));
+  const [warm, setWarm] = useState<WarmRow[]>(() => warmupsOf(s0).map(w => {
+    if (!isTyped(w)) return { typed: false, pct: String(w.pct), weight: '', reps: w.reps };
+    const from = unitOr(w.unit, unit);
+    return { typed: true, pct: '', weight: fw(liftIn(w.weight!, from, unit)), reps: w.reps, ...(from !== unit ? { raw: { weight: w.weight!, unit: from } } : {}) };
+  }));
+  const setRow = (i: number, v: Partial<WarmRow>) => setWarm(warm.map((x, j) => (j !== i ? x : 'weight' in v ? { ...x, ...v, raw: undefined } : { ...x, ...v })));
 
   const save = () => {
     const n = (v: string, d: number) => Math.max(1, Math.round(+v || d));
     const warmups = warm.flatMap(w => (w.typed
-      ? (+w.weight > 0 ? [{ pct: 0, reps: w.reps.trim(), weight: Math.min(2000, +w.weight) }] : [])
+      ? (+w.weight > 0 ? [w.raw ? { pct: 0, reps: w.reps.trim(), ...w.raw } : { pct: 0, reps: w.reps.trim(), weight: Math.min(2000, +w.weight), unit }] : [])
       : (+w.pct > 0 ? [{ pct: Math.min(100, Math.max(1, Math.round(+w.pct))), reps: w.reps.trim() }] : [])));
     const lo = n(reps, 10);
     onSave(type === 'topback' ? { type, backPct: Math.min(100, n(backPct, 85)), warmups }

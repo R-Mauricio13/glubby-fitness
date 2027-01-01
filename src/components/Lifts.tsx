@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/lib/store';
-import { fmtDate, fw, type Unit } from '@/lib/util';
+import type { Unit } from '@/lib/units';
+import { fmtDate, fw } from '@/lib/util';
 import { Delta } from './HomeCards';
 import { LineChart } from './LineChart';
 import { Card, Field, Row, Rows, Txt } from './ui';
 
-/** The best set of one workout; `e` is its estimated 1RM, `note` that workout's note for the exercise (your own lifts only). */
+/**
+ * The best set of one workout, in the unit shown: `w` rounded for showing, `e` its estimated 1RM from the exact weight. `note`:
+ * that workout's note for the exercise (your own lifts only).
+ */
 export type LiftPoint = { t: number; w: number; r: number; e: number; note?: string | null };
 
 /** How one lift is going: chart, latest and best, and the last workouts. Used for your own lifts and for a friend's. */

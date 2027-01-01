@@ -1,11 +1,12 @@
 import { Text, View } from 'react-native';
 import { useApp } from '@/lib/store';
 import { platesFor, PLATES, type PlateSetup } from '@/lib/training';
+import type { Unit } from '@/lib/units';
 import { fw } from '@/lib/util';
 
-/** One bar sleeve with its plates, biggest first, plus the per-side text. */
-export function PlateLine({ total, setup }: { total: number; setup: PlateSetup }) {
-  const { theme: t, unit } = useApp();
+/** One bar sleeve with its plates, biggest first, plus the per-side text. `total` and `setup` are in `unit`, the exercise's. */
+export function PlateLine({ total, setup, unit }: { total: number; setup: PlateSetup; unit: Unit }) {
+  const { theme: t } = useApp();
   if (!(total > 0)) return null;
   const r = platesFor(total, setup, unit);
   const mx = PLATES[unit][0];

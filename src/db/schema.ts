@@ -145,6 +145,70 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 9;
   }
+  if (v < 10) {
+    // Units per kind. Every set and weigh-in remembers the unit it was typed in, and an exercise can have its own lifting
+    // unit (NULL or '' = the lifting setting). Rows from before count as typed in the one unit there was then, written
+    // down now so a later change of setting doesn't reinterpret them. Syncs (server migration 0013).
+    await db.withTransactionAsync(async () => {
+      const unit = await legacyUnit(db);
+      const had = await db.getFirstAsync<{ updated_at: number }>("SELECT updated_at FROM settings WHERE key = 'unit'");
+      await db.execAsync(`
+        ALTER TABLE session_sets ADD COLUMN unit TEXT;
+        ALTER TABLE weighins ADD COLUMN unit TEXT;
+        ALTER TABLE exercises ADD COLUMN unit TEXT;
+        DROP TRIGGER IF EXISTS sync_session_sets_update;
+        DROP TRIGGER IF EXISTS sync_weighins_update;
+        DROP TRIGGER IF EXISTS sync_settings_insert;
+        DROP TRIGGER IF EXISTS sync_settings_update;`);
+      // Not sent again: the server fills in the same unit for the rows it has (0013).
+      await db.runAsync('UPDATE session_sets SET unit = ? WHERE unit IS NULL', unit);
+      await db.runAsync('UPDATE weighins SET unit = ? WHERE unit IS NULL', unit);
+      await db.execAsync(`
+        ${queueTrigger('session_sets', 'UPDATE', 'id', 'NEW.updated_at > 0')}
+        ${queueTrigger('weighins', 'UPDATE', 'id', 'NEW.updated_at > 0')}
+        ${['INSERT', 'UPDATE'].map(ev => queueTrigger('settings', ev, 'key', `NEW.key IN (${SYNCED_SETTINGS.map(k => `'${k}'`).join(', ')})`)).join('\n')}`);
+      // The one setting becomes two. As old as the one it came from, so a choice made on another phone since still wins.
+      if (had)
+        for (const key of ['body_unit', 'lift_unit'])
+          await db.runAsync('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)', key, JSON.stringify(unit), had.updated_at);
+      // Bar and sled weights, and typed warm-ups, were in that unit too. These do sync (a few rows).
+      await db.runAsync(
+        "UPDATE exercises SET plate_setup = json_set(plate_setup, '$.unit', ?) WHERE json_valid(plate_setup) AND json_extract(plate_setup, '$.unit') IS NULL", unit);
+      for (const t of ['program_exercises', 'session_exercises']) {
+        const rows = await db.getAllAsync<{ id: string; scheme: string }>(`SELECT id, scheme FROM ${t} WHERE scheme LIKE '%"weight"%'`);
+        for (const r of rows) {
+          const s = withWarmupUnit(r.scheme, unit);
+          if (s !== r.scheme) await db.runAsync(`UPDATE ${t} SET scheme = ? WHERE id = ?`, s, r.id);
+        }
+      }
+      await db.execAsync('PRAGMA user_version = 10');
+    });
+    v = 10;
+  }
+}
+
+/** Settings that follow the account. 'unit' stays for older versions of the app: it is the lifting unit. */
+export const SYNCED_SETTINGS = ['unit', 'body_unit', 'lift_unit', 'theme', 'home'];
+
+/** The single unit from before units per kind: what rows without a unit of their own were typed in. */
+export async function legacyUnit(db: SQLiteDatabase): Promise<'lb' | 'kg'> {
+  const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'unit'");
+  try { return JSON.parse(r?.value ?? '') === 'kg' ? 'kg' : 'lb'; } catch { return 'lb'; }
+}
+
+/** A scheme's typed warm-ups marked with the unit they were typed in, when they don't say. */
+export function withWarmupUnit(json: string, unit: 'lb' | 'kg') {
+  try {
+    const s = JSON.parse(json);
+    if (!s || !Array.isArray(s.warmups)) return json;
+    let changed = false;
+    s.warmups = s.warmups.map((w: Record<string, unknown>) => {
+      if (!w || typeof w !== 'object' || !((w.weight as number) > 0) || w.unit) return w;
+      changed = true;
+      return { ...w, unit };
+    });
+    return changed ? JSON.stringify(s) : json;
+  } catch { return json; }
 }
 
 /**

@@ -7,7 +7,8 @@ import { EraseSheet } from '@/components/EraseSheet';
 import { ExcelSheet } from '@/components/ExcelSheet';
 import { ImportSheet, type PickedBackup } from '@/components/ImportSheet';
 import { RemindersCard } from '@/components/RemindersCard';
-import { Btn, Card, Row, Screen, Seg, Sheet, Toggle, Txt } from '@/components/ui';
+import { Btn, Card, Row, Screen, Sheet, Toggle, Txt } from '@/components/ui';
+import { UnitSettings } from '@/components/UnitSettings';
 import { describeBackup, exportBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
 import { shareFile, today } from '@/lib/shareFile';
@@ -18,7 +19,7 @@ import { THEMES } from '@/theme/themes';
 const web = Platform.OS === 'web';
 
 export default function Profile() {
-  const { db, bump, unit, setUnit, themeId, setTheme, theme: t } = useApp();
+  const { db, bump, themeId, setTheme, theme: t } = useApp();
   const [msg, setMsg] = useState('');
   const [theming, setTheming] = useState(false);
   const [excel, setExcel] = useState(false);
@@ -54,8 +55,8 @@ export default function Profile() {
 
       <Card>
         <Txt k="h3">Units</Txt>
-        <Seg value={unit} onChange={setUnit} options={[{ v: 'lb', label: 'lb' }, { v: 'kg', label: 'kg' }]} />
-        <Txt k="small">Plates and rounding follow your unit. Changing it doesn’t convert numbers already logged.</Txt>
+        <UnitSettings />
+        <Txt k="small">Everything you logged shows in these units, friends’ workouts too; switching back shows what you typed. An exercise can have its own unit: tap lb or kg on its page in a workout.</Txt>
       </Card>
       {web ? null : <RemindersCard />}
       <Card>

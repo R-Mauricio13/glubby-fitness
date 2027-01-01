@@ -11,7 +11,8 @@ import { useData } from './store';
 import { supabase } from './supabase';
 import { alone, linkedUser, syncNow } from './sync';
 import type { SharedProgram, Weighin } from '@/db/repo';
-import { fw, type Unit } from './util';
+import { convert, liftIn, unitOr, type Unit } from './units';
+import { fw } from './util';
 
 /**
  * Follows, the feed and kudos. Unlike workouts these live only on the server (supabase/migrations/0002): the functions
@@ -30,6 +31,7 @@ export type PostExercise = Best & { id: string; name: string | null; all?: [numb
 type Machined = { machine_id?: string | null; machine?: string | null };
 export type Post = {
   user_id: string; id: string; handle: string; avatar?: string | null; name: string; program: string | null; block: number | null; week: number | null;
+  /** Every weight in it is in `unit`, its owner's lifting unit (the server converts each set from the unit it was typed in). */
   finished_at: number; caption: string | null; unit: Unit; sets: number; volume: number;
   exercises: PostExercise[];
   kudos: number; kudos_by_me: boolean;
@@ -47,7 +49,8 @@ export type PublicPin = { id: string; name: string | null; series: { t: number; 
  * (`mine`) the headline and pins come back while switched off too, for the settings, with `switches`.
  */
 export type PublicProfile = {
-  id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; mine: boolean;
+  /** `unit`: what its numbers are in, their lifting unit. `body_unit` (0013 on): their body-weight unit, for the web page. */
+  id: string; handle: string; private: boolean; avatar: string | null; bio: string | null; unit: Unit; body_unit?: Unit; mine: boolean;
   switches: PublicSwitches | null; headline: string | null; pins: PublicPin[] | null; weighins: Weighin[] | null;
   /** The current program, all a server before 0010 sends. */
   program: { name: string; days: { name: string; exercises: { id: string; name: string | null; scheme: string }[] }[] } | null;
@@ -134,6 +137,19 @@ export function sinceLast({ weight, reps, last }: PostExercise, unit: Unit): { b
   const w = Math.round(((weight ?? 0) - (last.weight ?? 0)) * 100) / 100, r = Math.round((reps - last.reps) * 100) / 100;
   const by = (n: number, what: string) => ({ better: n > 0, text: `${n > 0 ? '+' : '−'}${fw(Math.abs(n))} ${what}` });
   return w ? by(w, unit) : r ? by(r, Math.abs(r) === 1 ? 'rep' : 'reps') : { better: false, text: 'Same' };
+}
+
+/** A post in the viewer's lifting unit: weights rounded for showing, volume exact. */
+export function postIn(p: Post, to: Unit): Post {
+  const from = unitOr(p.unit, 'lb');
+  if (from === to) return p;
+  const w = (x: number | null) => liftIn(x, from, to);
+  return {
+    ...p, unit: to, volume: convert(p.volume, from, to),
+    exercises: p.exercises.map(e => ({
+      ...e, weight: w(e.weight), all: e.all?.map(([x, r]) => [w(x), r] as [number | null, number]), last: e.last && { ...e.last, weight: w(e.last.weight) },
+    })),
+  };
 }
 
 /* ---------- putting a workout back on the feed ---------- */

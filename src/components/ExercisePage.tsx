@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, setupOf, updateExercise, updateMachine, upsertSet, type Exercise, type Machine, type SetRow } from '@/db/repo';
 import { useApp, useData, useTheme } from '@/lib/store';
 import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, withoutSet, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
+import { exerciseUnit, liftIn, unitOr, type Unit } from '@/lib/units';
 import { fw, roundTo, stepOf } from '@/lib/util';
 import { IconClose, IconNote, IconSwap } from './icons';
 import { MachinePicker } from './MachinePicker';
@@ -12,7 +13,17 @@ import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
 
 const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 
-type Vals = Record<number, { w: string; r: string }>;
+/**
+ * What's in each set's boxes, in the exercise's unit. `raw`: the weight as stored, while `w` still shows it converted from the
+ * other unit, so saving the reps doesn't round the weight; typing a weight drops it and saves what you typed, in this unit.
+ */
+type Val = { w: string; r: string; raw?: { w: number; u: Unit } };
+type Vals = Record<number, Val>;
+/** A stored weight (typed in `u`) in the boxes of a page in `unit`. */
+const valIn = (unit: Unit, w: number, u: string | null | undefined, r: string): Val => {
+  const from = unitOr(u, unit), s = fw(liftIn(w, from, unit));
+  return from === unit ? { w: s, r } : { w: s, r, raw: { w, u: from } };
+};
 
 /**
  * One exercise in a workout: machine, lasting note, warm-ups, each working set as weight × reps, then the note for today.
@@ -30,14 +41,20 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   onLogged: (seId: string, n: number) => void;
   onMachine: (id: string | null) => void;
 }) {
-  const { db, unit, theme: t, bump } = useApp();
+  const { db, liftUnit, theme: t, bump } = useApp();
+  // Everything on this page is in the exercise's unit. The workout remounts the page when it changes.
+  const unit = exerciseUnit(ex, liftUnit);
+
   const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
   const slots = slotsFor(scheme);
   const machineId = machine?.id ?? null;
   const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId), [ex.id, machineId, sessionId]);
   const own = setupOf(ex, machine); // the lasting note and plate setup in use
   const last = lastTime?.sets;
-  const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => [s.set_index, { w: s.weight == null ? '' : fw(s.weight), r: s.reps == null ? '' : String(s.reps) }])));
+  const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => {
+    const r = s.reps == null ? '' : String(s.reps);
+    return [s.set_index, s.weight == null ? { w: '', r } : valIn(unit, s.weight, s.unit, r)];
+  })));
   const backEdited = useRef(sets.some(s => s.kind === 'back' && s.weight != null));
   const prefilled = useRef(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -58,26 +75,27 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
       for (const s of all) {
         if (next[s.index]?.w) continue;
         const prev = last.find(x => x.set_index === s.index) ?? last.find(x => x.kind === s.kind);
-        if (prev?.weight != null) next[s.index] = { w: fw(prev.weight), r: next[s.index]?.r ?? '' };
+        if (prev?.weight != null) next[s.index] = valIn(unit, prev.weight, prev.unit, next[s.index]?.r ?? '');
       }
       if (scheme.type === 'topback' && next[0]?.w && !backEdited.current)
         next[1] = { w: fw(roundTo(+next[0].w * scheme.backPct / 100, step)), r: next[1]?.r ?? '' };
       return next;
     });
-  }, [last, scheme, step]);
+  }, [last, scheme, step, unit]);
 
-  const write = (index: number, kind: string, w: string, r: string) =>
-    upsertSet(db, seId, index, kind, w === '' ? null : +w, r === '' ? null : Math.round(+r));
+  const write = (index: number, kind: string, v: Val) =>
+    upsertSet(db, seId, index, kind, v.raw ? v.raw.w : v.w === '' ? null : +v.w, v.r === '' ? null : Math.round(+v.r), v.raw ? v.raw.u : unit);
 
   const change = (index: number, field: 'w' | 'r', value: string) => {
     const v = vals;
-    const cur = { w: v[index]?.w ?? '', r: v[index]?.r ?? '', [field]: value };
+    const was = v[index] ?? { w: '', r: '' };
+    const cur: Val = field === 'w' ? { w: value, r: was.r } : { ...was, r: value };
     const next: Vals = { ...v, [index]: cur };
-    write(index, slots[index].kind, cur.w, cur.r);
+    write(index, slots[index].kind, cur);
     if (scheme.type === 'topback' && index === 0 && field === 'w' && !backEdited.current) {
       const bw = value === '' ? '' : fw(roundTo(+value * scheme.backPct / 100, step));
       next[1] = { w: bw, r: v[1]?.r ?? '' };
-      if (v[1]?.r) write(1, 'back', bw, v[1].r);
+      if (v[1]?.r) write(1, 'back', next[1]);
     }
     if (scheme.type === 'topback' && index === 1 && field === 'w') backEdited.current = true;
     setVals(next);
@@ -87,8 +105,8 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   const layout = (s: Scheme) => { setScheme(s); onScheme(s); };
   /** One more set, starting at the weight of the one before it. */
   const addSet = () => {
-    const w = vals[slots.length - 1]?.w;
-    if (w) setVals({ ...vals, [slots.length]: { w, r: '' } });
+    const before = vals[slots.length - 1];
+    if (before?.w) setVals({ ...vals, [slots.length]: { ...before, r: '' } });
     layout({ ...scheme, extra: (scheme.extra ?? 0) + 1 });
   };
   const removeSet = async (index: number) => {
@@ -100,7 +118,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
     setVals(next);
     layout(less);
     onLogged(seId, countLogged(next));
-    for (let i = index; i < end; i++) await (next[i] ? write(i, slots[i].kind, next[i].w, next[i].r) : deleteSet(db, seId, i));
+    for (let i = index; i < end; i++) await (next[i] ? write(i, slots[i].kind, next[i]) : deleteSet(db, seId, i));
     await deleteSet(db, seId, end);
   };
 
@@ -130,7 +148,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
     const next = { ...vals };
     for (const s of toFill) {
       next[s.index] = { w, r: vals[s.index]?.r ?? '' };
-      write(s.index, s.kind, w, next[s.index].r);
+      write(s.index, s.kind, next[s.index]);
     }
     setVals(next);
     saveSetup(rememberLoad(setup));
@@ -143,7 +161,12 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   const fromTop = warm.some(w => !w.typed), waiting = warm.some(w => w.weight == null);
   const topName = scheme.type === 'topback' ? 'top set' : 'first set';
   const platesToggle = (
-    <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+    <Row gap={4}>
+      {/* Its own unit; the same as the lifting setting means it follows that again. */}
+      <Btn small kind="ghost" title={unit} label={`Weights in ${unit} for this exercise. Switch to ${unit === 'lb' ? 'kg' : 'lb'}`} style={{ minWidth: 44 }}
+        onPress={async () => { const to = unit === 'lb' ? 'kg' : 'lb'; await updateExercise(db, ex.id, { unit: to === liftUnit ? '' : to }); bump(); }} />
+      <Toggle label="Plates" value={plates} onChange={async v => { await updateExercise(db, ex.id, { uses_plates: v ? 1 : 0 }); bump(); }} />
+    </Row>
   );
 
   return (
@@ -200,7 +223,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
                 <Txt k={w.weight == null ? 'dim' : 'h3'} num>{w.weight == null ? '—' : `${fw(w.weight)} ${unit}`}</Txt>
                 <Txt k="mute" num>× {w.reps}</Txt>
               </Row>
-              {plates && w.weight != null ? <PlateLine total={w.weight} setup={setup} /> : null}
+              {plates && w.weight != null ? <PlateLine total={w.weight} setup={setup} unit={unit} /> : null}
             </View>
           ))}
           {waiting ? <Txt k="dim">Enter your {topName} weight below and the % warm-ups fill in.</Txt> : null}
@@ -212,12 +235,13 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
       {slots.map(s => {
         const prev = last?.find(x => x.set_index === s.index) ?? last?.find(x => x.kind === s.kind);
         const v = vals[s.index] ?? { w: '', r: '' };
+        const lastW = prev?.weight == null ? '—' : valIn(unit, prev.weight, prev.unit, '').w;
         return (
           <Card key={s.index} style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt k="label">{s.label}{s.target && scheme.type !== 'topback' ? ` · ${s.target}` : ''}</Txt>
               <Row gap={4}>
-                <Txt k="small" num>{prev ? `Last ${fw(prev.weight)} × ${prev.reps}` : 'No history yet'}</Txt>
+                <Txt k="small" num>{prev ? `Last ${lastW} × ${prev.reps}` : 'No history yet'}</Txt>
                 {withoutSet(scheme, s.index) ? <RemoveSet label={s.label} logged={+v.r > 0} onRemove={() => removeSet(s.index)} /> : null}
               </Row>
             </Row>
@@ -229,16 +253,16 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
             {plates ? (
               <Row style={{ justifyContent: 'space-between' }}>
                 <Pressable onPress={() => openCalc(s)} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Plates for ${s.label}`}>
-                  {+v.w > 0 ? <PlateLine total={+v.w} setup={setup} /> : <Txt k="small">No plates loaded</Txt>}
+                  {+v.w > 0 ? <PlateLine total={+v.w} setup={setup} unit={unit} /> : <Txt k="small">No plates loaded</Txt>}
                 </Pressable>
                 <Btn small title="Plates" onPress={() => openCalc(s)} />
               </Row>
             ) : null}
-            {prev ? <Txt k="small" num>Beat {fw(prev.weight)} × {prev.reps}: one more rep or a bit more weight</Txt> : null}
+            {prev ? <Txt k="small" num>Beat {lastW} × {prev.reps}: one more rep or a bit more weight</Txt> : null}
           </Card>
         );
       })}
-      <PlateCalc open={calc.open} onClose={closeCalc} exName={machine ? `${ex.name} · ${machine.name}` : ex.name} setup={setup} onChange={saveSetup}
+      <PlateCalc open={calc.open} onClose={closeCalc} exName={machine ? `${ex.name} · ${machine.name}` : ex.name} setup={setup} unit={unit} onChange={saveSetup}
         target={calc.slot.kind === 'top' ? 'as top set' : calc.slot.kind === 'back' ? 'as backdown' : `for ${calc.slot.label.toLowerCase()}`}
         onUse={applyPlates}
         all={toFill.length > 1 ? { label: toFill.length === slots.length ? `Use for all ${slots.length} sets` : `Use for the ${toFill.length} sets left`, onUse: applyPlatesToAll } : undefined} />

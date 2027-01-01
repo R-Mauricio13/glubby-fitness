@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { addSwap, parseSwaps, setSwaps, swapOptions, type Exercise, type SwapOption } from '@/db/repo';
 import { useApp, useData } from '@/lib/store';
+import { exerciseUnit, liftIn, type Unit } from '@/lib/units';
 import { fw } from '@/lib/util';
 import { ExercisePicker } from './ExercisePicker';
 import { Btn, Rows, Sheet, Txt } from './ui';
 
-const lastOf = (o: SwapOption) => (o.last_r ? `Last ${fw(o.last_w)} × ${o.last_r} · ${o.times} workout${o.times === 1 ? '' : 's'}` : 'Never done');
+/** Its best set last time, in the exercise's unit. */
+const lastOf = (o: SwapOption, lifting: Unit) => {
+  const u = exerciseUnit(o, lifting);
+  return o.last_r ? `Last ${fw(liftIn(o.last_w, o.last_u, u))} ${u} × ${o.last_r} · ${o.times} workout${o.times === 1 ? '' : 's'}` : 'Never done';
+};
 
 /**
  * Swap in a program workout: the slot's hand-picked list first, the full library one tap away. `current` is today's
@@ -16,7 +21,7 @@ export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEd
   open: boolean; onClose: () => void; peId: string | null; current: Exercise | null;
   onPick: (ex: Exercise) => void; onBrowse: () => void; onEdit: () => void;
 }) {
-  const { theme: t } = useApp();
+  const { liftUnit, theme: t } = useApp();
   const data = useData(d => (peId ? swapOptions(d, peId, current?.id) : Promise.resolve(null)), [peId, current?.id]);
   const list = data?.list ?? [];
   return (
@@ -33,7 +38,7 @@ export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEd
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt style={on ? { color: t.acc } : undefined}>{o.name}{on ? ' · today' : ''}</Txt>
-              <Txt k="small" num>{lastOf(o)}</Txt>
+              <Txt k="small" num>{lastOf(o, liftUnit)}</Txt>
             </View>
           </Pressable>
         );
@@ -46,7 +51,7 @@ export function SwapSheet({ open, onClose, peId, current, onPick, onBrowse, onEd
 
 /** Edit a program slot's swap list: remove picks, add from the library. The slot's own exercise always stays. */
 export function SwapListSheet({ open, onClose, peId, name }: { open: boolean; onClose: () => void; peId: string | null; name: string }) {
-  const { db, bump } = useApp();
+  const { db, bump, liftUnit } = useApp();
   const [adding, setAdding] = useState(false);
   const data = useData(d => (peId ? swapOptions(d, peId) : Promise.resolve(null)), [peId]);
   const pe = data?.pe;
@@ -63,7 +68,7 @@ export function SwapListSheet({ open, onClose, peId, name }: { open: boolean; on
           <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt>{o.name}</Txt>
-              <Txt k="small" num>{o.id === pe?.exercise_id ? 'In the program' : lastOf(o)}</Txt>
+              <Txt k="small" num>{o.id === pe?.exercise_id ? 'In the program' : lastOf(o, liftUnit)}</Txt>
             </View>
             {o.id === pe?.exercise_id ? null : <Btn small kind="ghost" title="Remove" onPress={() => remove(o.id)} />}
           </View>

@@ -13,7 +13,7 @@ export function ExcelSheet({ open, onClose }: { open: boolean; onClose: () => vo
 }
 
 function Body() {
-  const { db, unit } = useApp();
+  const { db, bodyUnit, liftUnit } = useApp();
   const programs = useData(listPrograms); // active first
   const [programId, setProgramId] = useState<string | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -26,7 +26,7 @@ function Body() {
   const run = async () => {
     setBusy(true); setMsg('');
     try {
-      const x = await exportExcel(db, program?.id ?? null, block, unit);
+      const x = await exportExcel(db, program?.id ?? null, block, { lift: liftUnit, body: bodyUnit });
       setMsg(x ? await shareFile(`${x.file}-${today()}.xlsx`, x.bytes, XLSX, 'Save your Excel file') : 'Nothing to export yet. Build a program or log a workout first.');
     } catch { setMsg('The Excel file couldn’t be made. Try again.'); }
     setBusy(false);

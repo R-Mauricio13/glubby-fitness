@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { getSetting, setSetting } from '@/db/repo';
-import { addMissingLibrary, fillRJSwaps, PLATE_EQUIPMENT } from '@/db/schema';
+import { addMissingLibrary, fillRJSwaps, legacyUnit, PLATE_EQUIPMENT, SYNCED_SETTINGS } from '@/db/schema';
 import { removePhotos } from './photos';
 import { photosWaiting, sendPhotos, tidyPhotos } from './postPhotos';
 import { stopRest } from './restTimer';
@@ -85,6 +85,7 @@ async function pull(db: SQLiteDatabase, link: Link) {
   }
 }
 
+const UNIT_TABLES = new Set<string>(['session_sets', 'weighins']);
 const columns = new Map<string, Set<string>>();
 async function columnsOf(db: SQLiteDatabase, t: Table) {
   let c = columns.get(t);
@@ -103,9 +104,11 @@ async function apply(db: SQLiteDatabase, rows: { t: string; r: Row }[], refill =
     const mine = rows.filter(x => x.t === t).map(x => x.r), json = JSON.stringify(mine);
     const key = t === 'settings' ? 'key' : 'id';
     const known = await columnsOf(db, t);
-    const pairs = Object.keys(mine[0]).map(c => [c, c === 'id' ? key : c]).filter(([, c]) => known.has(c));
+    const pairs = Object.keys(mine[0]).map(c => [`json_extract(value, '$.${c}')`, c === 'id' ? key : c]).filter(([, c]) => known.has(c) && !(c === 'unit' && UNIT_TABLES.has(t)));
+    // A set or weigh-in from an older app (or a server before 0013) doesn't say its unit: it was typed in the one unit there was.
+    if (UNIT_TABLES.has(t) && known.has('unit')) pairs.push([`COALESCE(json_extract(value, '$.unit'), '${await legacyUnit(db)}')`, 'unit']);
     const done = await db.runAsync(
-      `INSERT INTO ${t} (${pairs.map(([, c]) => c).join(',')}) SELECT ${pairs.map(([from]) => `json_extract(value, '$.${from}')`).join(',')} FROM json_each(?) WHERE true
+      `INSERT INTO ${t} (${pairs.map(([, c]) => c).join(',')}) SELECT ${pairs.map(([from]) => from).join(',')} FROM json_each(?) WHERE true
        ON CONFLICT(${key}) DO UPDATE SET ${pairs.filter(([, c]) => c !== key).map(([, c]) => `${c} = excluded.${c}`).join(', ')}
        WHERE excluded.updated_at ${refill ? '>=' : '>'} ${t}.updated_at`, json);
     changed += done.changes;
@@ -216,7 +219,7 @@ export const joinAccount = (db: SQLiteDatabase, userId: string, how: 'combine' |
       await db.runAsync('DELETE FROM sync_queue');
       // Built-in exercises nobody touched (updated_at = 0) are on every phone already.
       for (const t of TABLES) await db.runAsync(`INSERT INTO sync_queue (tbl, id, at) SELECT '${t}', id, updated_at FROM ${t} WHERE updated_at > 0`);
-      await db.runAsync("INSERT INTO sync_queue (tbl, id, at) SELECT 'settings', key, updated_at FROM settings WHERE key IN ('unit', 'theme', 'home')");
+      await db.runAsync("INSERT INTO sync_queue (tbl, id, at) SELECT 'settings', key, updated_at FROM settings WHERE key IN (SELECT value FROM json_each(?))", JSON.stringify(SYNCED_SETTINGS));
     });
   await setSetting(db, 'sync', { userId, cursor: 0 } satisfies Link);
   return run(db);
@@ -227,7 +230,7 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
   stopRest(db);
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) await db.runAsync(`DELETE FROM ${t}`);
-    if (!keepSettings) await db.runAsync("DELETE FROM settings WHERE key IN ('unit', 'theme', 'home', 'sync', 'handle')");
+    if (!keepSettings) await db.runAsync('DELETE FROM settings WHERE key IN (SELECT value FROM json_each(?))', JSON.stringify([...SYNCED_SETTINGS, 'sync', 'handle']));
     await addMissingLibrary(db);
     await db.runAsync('DELETE FROM photo_queue');
     await db.runAsync('DELETE FROM sync_queue');
@@ -236,7 +239,7 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
 
 // Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
 const BLANK: Record<(typeof TABLES)[number], string> = {
-  exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL",
+  exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = NULL",
   machines: "name = '', note = NULL, plate_setup = NULL, unit = NULL",
   programs: "name = '', notes = NULL, source = NULL, active = 0", program_days: "name = ''", program_exercises: 'cue = NULL, swaps = NULL',
   sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL, machine_id = NULL',
@@ -256,7 +259,7 @@ export const eraseData = (db: SQLiteDatabase) => alone(async () => {
     for (const t of TABLES)
       await db.runAsync(`UPDATE ${t} SET ${BLANK[t]}, deleted = 1, updated_at = MAX(updated_at + 1, ?)${t === 'exercises' ? ' WHERE is_custom = 1' : ''}`, now);
     await db.runAsync(
-      `UPDATE exercises SET cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, uses_plates = (equipment IN (${plates})),
+      `UPDATE exercises SET cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = '', uses_plates = (equipment IN (${plates})),
          updated_at = MAX(updated_at + 1, ?) WHERE is_custom = 0 AND updated_at > 0`, now);
     await addMissingLibrary(db);
   });

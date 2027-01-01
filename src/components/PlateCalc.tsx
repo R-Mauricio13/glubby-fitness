@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useApp } from '@/lib/store';
 import { barFor, PLATES, stackTotal, type PlateSetup } from '@/lib/training';
+import type { Unit } from '@/lib/units';
 import { fw, parseNum } from '@/lib/util';
 import { Btn, Chip, NUM, Row, Seg, Sheet, Txt } from './ui';
 
 type Props = {
-  exName: string; setup: PlateSetup;
+  /** `setup` and every weight here are in `unit`, the exercise's. */
+  exName: string; setup: PlateSetup; unit: Unit;
   /** Saved as you go, so the exercise keeps its bar, sides and plates. */
   onChange: (s: PlateSetup) => void;
   /** Where the weight goes, e.g. "as top set" or "for set 2". */
@@ -20,14 +22,14 @@ export function PlateCalc({ open, onClose, ...rest }: Props & { open: boolean; o
   return <Sheet open={open} onClose={onClose} title="Plate calculator"><Body {...rest} /></Sheet>;
 }
 
-function Body({ exName, setup, onChange, target, onUse, all }: Props) {
-  const { theme: t, unit } = useApp();
+function Body({ exName, setup, unit, onChange, target, onUse, all }: Props) {
+  const { theme: t } = useApp();
   const plates = PLATES[unit];
   const stack = setup.stack ?? [];
   const bar = barFor(unit);
   const [other, setOther] = useState(setup.base && setup.base !== bar ? fw(setup.base) : '');
   const total = stackTotal(setup);
-  const load = (next: number[]) => onChange({ ...setup, stack: next });
+  const load = (next: number[]) => onChange({ ...setup, stack: next, unit });
   // Biggest plate nearest the collar; keep each plate's place in the stack so Undo still takes off the last one added.
   const onBar = stack.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
   const sum = stack.length
@@ -86,15 +88,15 @@ function Body({ exName, setup, onChange, target, onUse, all }: Props) {
       </Row>
 
       <Txt k="label">Plates count</Txt>
-      <Seg value={setup.both ? '2' : '1'} onChange={v => onChange({ ...setup, both: v === '2' })}
+      <Seg value={setup.both ? '2' : '1'} onChange={v => onChange({ ...setup, both: v === '2', unit })}
         options={[{ v: '2', label: 'Both sides ×2' }, { v: '1', label: 'One side' }]} />
       <Txt k="label">Bar / sled</Txt>
       <Row>
         {[0, bar].map(v => (
-          <Chip key={v} title={v ? fw(v) : 'None'} on={setup.base === v} onPress={() => { setOther(''); onChange({ ...setup, base: v }); }} />
+          <Chip key={v} title={v ? fw(v) : 'None'} on={setup.base === v} onPress={() => { setOther(''); onChange({ ...setup, base: v, unit }); }} />
         ))}
         <TextInput value={other} placeholder="Other" placeholderTextColor={t.dim} keyboardType="decimal-pad" accessibilityLabel="Bar or sled weight"
-          onChangeText={s => { setOther(s); onChange({ ...setup, base: Math.max(0, parseNum(s) ?? 0) }); }}
+          onChangeText={s => { setOther(s); onChange({ ...setup, base: Math.max(0, parseNum(s) ?? 0), unit }); }}
           style={[{ flex: 1, minWidth: 0, height: 40, borderRadius: 10, borderWidth: 1, borderColor: other ? t.acc : t.line, backgroundColor: t.well,
             color: t.ink, textAlign: 'center', fontSize: 16, padding: 0 }, NUM]} />
       </Row>

@@ -8,6 +8,7 @@ import {
 import { openWorkout } from '@/lib/openWorkout';
 import { useMe, useSocial, type FeedPage } from '@/lib/social';
 import { useApp, useData } from '@/lib/store';
+import { convert, exerciseUnit, weighinsIn } from '@/lib/units';
 import { ago, DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
 import { LineChart } from './LineChart';
 import { openPost } from './Post';
@@ -15,7 +16,7 @@ import { Btn, Card, Chip, Field, NUM, Row, Txt } from './ui';
 import { WeighSheet } from './WeighSheet';
 
 /* ---------- weigh-ins ---------- */
-export function withAvg(rows: Weighin[]) {
+export function withAvg<T extends Pick<Weighin, 'ts' | 'weight'>>(rows: T[]) {
   return rows.map(x => {
     const win = rows.filter(y => y.ts <= x.ts && y.ts > x.ts - 7 * DAY);
     return { ...x, avg: win.reduce((a, b) => a + b.weight, 0) / win.length };
@@ -39,13 +40,14 @@ export function Delta({ v, label, gain }: { v: number | null; label: string; gai
 }
 
 export function WeighTrendCard() {
-  const { unit } = useApp();
+  const { bodyUnit } = useApp();
   const rows = useData(listWeighins);
-  return rows ? <WeighTrend rows={rows} unit={unit} empty="Log your first weigh-in and your trend shows up here." /> : null;
+  const shown = useMemo(() => (rows ? weighinsIn(rows, bodyUnit) : undefined), [rows, bodyUnit]);
+  return shown ? <WeighTrend rows={shown} unit={bodyUnit} empty="Log your first weigh-in and your trend shows up here." /> : null;
 }
 
-/** Weight over time: yours, or a friend's who shares it. */
-export function WeighTrend({ rows, unit, empty }: { rows: Weighin[]; unit: string; empty: string }) {
+/** Weight over time: yours, or a friend's who shares it. `rows` are already in `unit`. */
+export function WeighTrend({ rows, unit, empty }: { rows: Pick<Weighin, 'id' | 'ts' | 'weight'>[]; unit: string; empty: string }) {
   const [range, setRange] = useState<keyof typeof RANGES>('1M');
   const now = useNow();
   const all = useMemo(() => withAvg(rows), [rows]);
@@ -85,17 +87,18 @@ export function WeighTrend({ rows, unit, empty }: { rows: Weighin[]; unit: strin
 }
 
 export function QuickWeighCard() {
-  const { db, bump, unit } = useApp();
+  const { db, bump, bodyUnit: unit } = useApp();
   const rows = useData(listWeighins);
   const [v, setV] = useState('');
   const [other, setOther] = useState(false);
   const now = useNow();
-  const last = rows?.[rows.length - 1];
+  const stored = rows?.[rows.length - 1];
+  const last = stored ? weighinsIn([stored], unit)[0] : undefined;
   const today = last && startOfDay(last.ts) === startOfDay(now);
   const log = async () => {
     const w = parseNum(v);
     if (!w || w <= 0) return;
-    await addWeighin(db, Date.now(), w);
+    await addWeighin(db, Date.now(), w, unit);
     setV(''); bump();
   };
   return (
@@ -218,25 +221,28 @@ export function StreakCard() {
 
 /* ---------- strength movers ---------- */
 export function MoversCard() {
-  const { unit } = useApp();
+  const { liftUnit } = useApp();
+  // Each in its exercise's unit. Which gained most is compared in kg.
   const data = useData(async d => {
     const exs = await liftsWithHistory(d); // each machine on its own
-    const out: { name: string; gain: number; now: number }[] = [];
+    const out: { name: string; gain: number; now: number; unit: string; kg: number }[] = [];
     for (const ex of exs) {
-      const s = await bestSetSeries(d, ex.id, ex.machine_id);
+      const unit = exerciseUnit(ex, liftUnit);
+      const s = await bestSetSeries(d, ex.id, ex.machine_id, unit);
       const recent = s.filter(x => x.t >= Date.now() - 30 * DAY);
       if (recent.length < 2) continue;
-      out.push({ name: ex.machine_id ? `${ex.name} · ${ex.machine || 'Machine'}` : ex.name, gain: recent[recent.length - 1].e - recent[0].e, now: recent[recent.length - 1].e });
+      const gain = recent[recent.length - 1].e - recent[0].e;
+      out.push({ name: ex.machine_id ? `${ex.name} · ${ex.machine || 'Machine'}` : ex.name, gain, now: recent[recent.length - 1].e, unit, kg: convert(gain, unit, 'kg') });
     }
-    return out.sort((a, b) => b.gain - a.gain).slice(0, 4);
-  });
+    return out.sort((a, b) => b.kg - a.kg).slice(0, 4);
+  }, [liftUnit]);
   return (
     <Card>
       <Txt k="h3">Strength movers · 30 days</Txt>
       {!data?.length ? <Txt k="mute">Log an exercise twice in a month to see it here.</Txt> : data.map(m => (
         <Row key={m.name} style={{ justifyContent: 'space-between' }}>
           <Txt style={{ flex: 1 }} numberOfLines={1}>{m.name}</Txt>
-          <Txt k="mute" num>{Math.round(m.now)} {unit} e1RM</Txt>
+          <Txt k="mute" num>{Math.round(m.now)} {m.unit} e1RM</Txt>
           <Delta gain v={Math.round(m.gain)} label="" />
         </Row>
       ))}
