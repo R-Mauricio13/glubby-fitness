@@ -6,7 +6,7 @@ import { cardioConfig, distFor, planText } from '@/lib/cardio';
 import { exerciseName, type PublicProfile } from '@/lib/social';
 import { useApp, useTheme } from '@/lib/store';
 import { cleanScheme, schemeSummary } from '@/lib/training';
-import { convert, liftIn, weighinsIn } from '@/lib/units';
+import { liftIn, weighinsIn } from '@/lib/units';
 import { e1rm, fw } from '@/lib/util';
 import { Delta, WeighTrend } from './HomeCards';
 import { IconDown, IconUp } from './icons';
@@ -24,7 +24,6 @@ export function Overview({ p, me, onReported }: { p: PublicProfile; /** Signed i
   const pins = (highlights ? p.pins ?? [] : []).filter(x => x.series.length);
   // The server sends their numbers in their lifting unit (`p.unit`); they show in yours.
   const weighins = p.mine && !on?.weighins ? null : p.weighins && weighinsIn(p.weighins, bodyUnit, p.unit);
-  const exact = (w: number) => convert(w, p.unit, liftUnit);
   // Before server migration 0010 there's only the current program, with too little in it to copy.
   const programs = p.mine && !on?.program ? [] : p.programs ?? (p.program ? [{ ...p.program, id: '', current: true }] : []);
   if (!(highlights && (p.headline || pins.length)) && !weighins?.length && !programs.length) return null;
@@ -37,14 +36,13 @@ export function Overview({ p, me, onReported }: { p: PublicProfile; /** Signed i
           {pins.length ? (
             <View style={{ marginBottom: -8 }}><Rows top={!!p.headline}>{pins.map(pin => {
               const best = pin.series.reduce((a, b) => (e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a));
-              const first = pin.series[0], e = (x: typeof best) => e1rm(exact(x.w), x.r);
+              const first = pin.series[0];
               return (
                 <View key={pin.id} style={{ gap: 6, paddingVertical: 12 }}>
                   <Txt k="label">★ {exerciseName(pin)}</Txt>
                   <Row style={{ flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 22, rowGap: 8 }}>
                     <View><Txt k="h2" num>{fw(liftIn(best.w, p.unit, liftUnit))}<Txt k="mute"> {liftUnit} × {best.r}</Txt></Txt><Txt k="small">Best set</Txt></View>
-                    <View><Txt k="h2" num>{Math.round(e(best))}<Txt k="mute"> {liftUnit}</Txt></Txt><Txt k="small">Est. 1RM</Txt></View>
-                    {pin.series.length > 1 ? <Delta gain v={Math.round(e(best) - e(first))} unit={liftUnit} label="since first" /> : null}
+                    {pin.series.length > 1 ? <Delta gain v={liftIn(best.w, p.unit, liftUnit) - liftIn(first.w, p.unit, liftUnit)} unit={liftUnit} label="since first" /> : null}
                   </Row>
                 </View>
               );

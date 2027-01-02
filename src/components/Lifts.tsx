@@ -24,18 +24,17 @@ export function LiftCard({ name, note, series, unit, onRow }: {
       {note ? <Txt k="dim">{note}</Txt> : null}
       {!last ? <Txt k="mute">No sets with a weight, so there’s no strength chart.</Txt> : (
         <>
-          <LineChart legend={[`Best set · ${unit}`, `Est. 1RM · ${unit}`]} unit={unit}
-            points={series.map(s => ({ t: s.t, v: s.w, v2: s.e, label: `${fw(s.w)} ${unit} × ${s.r} · e1RM ${Math.round(s.e)} ${unit}` }))} />
+          <LineChart legend={[`Best set · ${unit}`]} unit={unit}
+            points={series.map(s => ({ t: s.t, v: s.w, label: `${fw(s.w)} ${unit} × ${s.r}` }))} />
           <Row style={{ flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 22, rowGap: 10 }}>
             <View><Txt k="big" num>{fw(last.w)}<Txt k="mute"> {unit} × {last.r}</Txt></Txt><Txt k="small">Latest best set</Txt></View>
-            <View><Txt k="h2" num>{Math.round(Math.max(...series.map(s => s.e)))}<Txt k="mute"> {unit}</Txt></Txt><Txt k="small">Best est. 1RM</Txt></View>
-            {series.length > 1 ? <Delta gain v={Math.round(last.e - series[0].e)} unit={unit} label="e1RM since first" /> : null}
+            {series.length > 1 ? <Delta gain v={last.w - series[0].w} unit={unit} label="since first" /> : null}
           </Row>
           {onRow ? <Txt k="small">Tap a row to see its plates</Txt> : null}
           <View style={{ marginBottom: -8 }}><Rows top>{[...series].reverse().slice(0, 8).map(s => (
             <Pressable key={s.t} disabled={!onRow} onPress={() => onRow?.(s)} style={{ gap: 4, paddingVertical: 12 }}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Txt k="mute">{fmtDate(s.t)}</Txt><Txt num>{fw(s.w)} {unit} × {s.r}</Txt><Txt k="mute" num>e1RM {Math.round(s.e)}</Txt>
+                <Txt k="mute">{fmtDate(s.t)}</Txt><Txt num>{fw(s.w)} {unit} × {s.r}</Txt>
               </Row>
               {s.note?.trim() ? <Txt k="small">{s.note.trim()}</Txt> : null}
             </Pressable>

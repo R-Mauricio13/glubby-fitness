@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+
 import { useTheme } from '@/lib/store';
 import { fmtDate, fw } from '@/lib/util';
+
+// A browser draws chart text in its own default (a serif) unless told otherwise: the same font as the app's text (react-native-web's "System").
+// Phones already use their own sans font.
+const AXIS = Platform.OS === 'web' ? { fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' } : {};
 
 export type Pt = { t: number; v: number; v2?: number; label?: string };
 
@@ -50,11 +55,11 @@ export function LineChart({ points, height = 200, legend, unit }: { points: Pt[]
               <Line key={i} x1={pl} x2={w - pr} y1={Y(v)} y2={Y(v)} stroke={t.line} strokeWidth={1} />
             ))}
             {ticks.map((v, i) => (
-              <SvgText key={`l${i}`} x={pl - 8} y={Y(v) + 4} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{v.toFixed(dec)}</SvgText>
+              <SvgText {...AXIS} key={`l${i}`} x={pl - 8} y={Y(v) + 4} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{v.toFixed(dec)}</SvgText>
             ))}
-            {unit ? <SvgText x={pl - 8} y={12} fill={t.ink} fontSize={12} fontWeight="700" textAnchor="end">{unit}</SvgText> : null}
-            <SvgText x={pl} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500">{fmtDate(t0)}</SvgText>
-            {t1 > t0 ? <SvgText x={w - pr} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{fmtDate(t1)}</SvgText> : null}
+            {unit ? <SvgText {...AXIS} x={pl - 8} y={12} fill={t.ink} fontSize={12} fontWeight="700" textAnchor="end">{unit}</SvgText> : null}
+            <SvgText {...AXIS} x={pl} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500">{fmtDate(t0)}</SvgText>
+            {t1 > t0 ? <SvgText {...AXIS} x={w - pr} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{fmtDate(t1)}</SvgText> : null}
             {points.some(p => p.v2 != null) ? <Path d={path('v2')} fill="none" stroke={t.mute} strokeWidth={1.5} strokeDasharray="4 3" /> : null}
             <Path d={path('v')} fill="none" stroke={t.acc} strokeWidth={2} strokeLinejoin="round" />
             {points.map((p, i) => <Circle key={i} cx={X(p.t)} cy={Y(p.v)} r={4} fill={t.acc} stroke={t.s1} strokeWidth={2} />)}

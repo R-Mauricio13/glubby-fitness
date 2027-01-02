@@ -226,14 +226,14 @@ export function MoversCard() {
   // Each in its exercise's unit. Which gained most is compared in kg.
   const data = useData(async d => {
     const exs = await liftsWithHistory(d); // each machine on its own
-    const out: { name: string; gain: number; now: number; unit: string; kg: number }[] = [];
+    const out: { name: string; gain: number; now: number; reps: number; unit: string; kg: number }[] = [];
     for (const ex of exs) {
       const unit = exerciseUnit(ex, liftUnit);
       const s = await bestSetSeries(d, ex.id, ex.machine_id, unit);
       const recent = s.filter(x => x.t >= Date.now() - 30 * DAY);
       if (recent.length < 2) continue;
-      const gain = recent[recent.length - 1].e - recent[0].e;
-      out.push({ name: ex.machine_id ? `${ex.name} · ${ex.machine || 'Machine'}` : ex.name, gain, now: recent[recent.length - 1].e, unit, kg: convert(gain, unit, 'kg') });
+      const now = recent[recent.length - 1], gain = now.w - recent[0].w; // best-set weight
+      out.push({ name: ex.machine_id ? `${ex.name} · ${ex.machine || 'Machine'}` : ex.name, gain, now: now.w, reps: now.r, unit, kg: convert(gain, unit, 'kg') });
     }
     return out.sort((a, b) => b.kg - a.kg).slice(0, 4);
   }, [liftUnit]);
@@ -243,8 +243,8 @@ export function MoversCard() {
       {!data?.length ? <Txt k="mute">Log an exercise twice in a month to see it here.</Txt> : data.map(m => (
         <Row key={m.name} style={{ justifyContent: 'space-between' }}>
           <Txt style={{ flex: 1 }} numberOfLines={1}>{m.name}</Txt>
-          <Txt k="mute" num>e1RM {Math.round(m.now)} {m.unit}</Txt>
-          <Delta gain v={Math.round(m.gain)} unit={m.unit} label="" />
+          <Txt k="mute" num>{fw(m.now)} {m.unit} × {m.reps}</Txt>
+          <Delta gain v={m.gain} unit={m.unit} label="" />
         </Row>
       ))}
     </Card>

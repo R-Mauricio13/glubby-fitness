@@ -17,7 +17,7 @@ export const HOME_CARD_INFO: Record<HomeCardId, { name: string; desc: string }> 
   'quick-weigh': { name: 'Quick weigh-in', desc: "Log today's weight from Home" },
   next: { name: 'Next session', desc: 'Up next in your program, or resume a workout' },
   streak: { name: 'Consistency', desc: 'Calendar of the days you trained, and weeks in a row' },
-  movers: { name: 'Strength movers', desc: 'Biggest estimated 1RM gains in 30 days' },
+  movers: { name: 'Strength movers', desc: 'Biggest best-set gains in 30 days' },
   friends: { name: "Friends' activity", desc: 'Latest workouts from people you follow' },
 };
 export const DEFAULT_HOME: HomeCard[] = [
