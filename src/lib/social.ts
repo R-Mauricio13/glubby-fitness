@@ -11,6 +11,7 @@ import { useData } from './store';
 import { supabase } from './supabase';
 import { alone, linkedUser, syncNow } from './sync';
 import type { SharedProgram, Weighin } from '@/db/repo';
+import { cardioConfig, MAX_SEGMENTS, showCardio, type CardioShown, type Dist } from './cardio';
 import { convert, liftIn, unitOr, type Unit } from './units';
 import { fw } from './util';
 
@@ -26,7 +27,12 @@ export type Profile = Person & { bio?: string | null; followers: number; followi
 export type People = { me: Person; requests: Person[]; following: Person[]; followers: Person[]; blocked: Person[] };
 type Best = { weight: number | null; reps: number };
 /** The best set, and since 0004 every set ([weight, reps]) and the best set the last time they did this exercise. */
-export type PostExercise = Best & { id: string; name: string | null; all?: [number | null, number][]; last?: (Best & { t: number }) | null } & Machined;
+export type PostExercise = Best & { id: string; name: string | null; all?: [number | null, number][]; last?: (Best & { t: number }) | null; /** 0015 on: its place in the workout. */ pos?: number } & Machined;
+/**
+ * From 0015 on: a cardio exercise in a post. `fields`: its owner's field settings (null: the defaults); `segs`: each
+ * segment's numbers as the owner's phone stored them. Written on someone else's phone: `postCardio` checks them.
+ */
+export type PostCardio = { id: string; name: string | null; fields?: string | null; segs?: unknown; pos?: number } & Machined;
 /** From 0012 on: the machine it was done on (null: none, or a server before 0012). `last` is then that machine's. */
 type Machined = { machine_id?: string | null; machine?: string | null };
 export type Post = {
@@ -34,6 +40,7 @@ export type Post = {
   /** Every weight in it is in `unit`, its owner's lifting unit (the server converts each set from the unit it was typed in). */
   finished_at: number; caption: string | null; unit: Unit; sets: number; volume: number;
   exercises: PostExercise[];
+  /** From 0015 on. */ cardio?: PostCardio[];
   kudos: number; kudos_by_me: boolean;
   /** From 0005 on. */ comments?: number; comments_off?: boolean;
   /** From 0006 on; null without one. */ photo?: PostPhoto | null;
@@ -124,6 +131,15 @@ const LIBRARY = new Map(EXERCISE_LIBRARY.map(e => [libraryId(e.name), e.name]));
 /** The server only knows the names of exercises someone added or edited; the built-in ones are found by id. "Leg press · Cybex" with a machine. */
 export const exerciseName = (e: { id: string; name: string | null } & Machined) =>
   `${e.name ?? LIBRARY.get(e.id) ?? 'Exercise'}${e.machine ? ` · ${e.machine}` : ''}`;
+
+/** A post's cardio exercises, totalled in `du`; ones without numbers drop out. */
+export const postCardio = (list: PostCardio[] | undefined, du: Dist): CardioShown[] => (Array.isArray(list) ? list.slice(0, 60) : []).flatMap(c => {
+  const name = exerciseName(c);
+  const rows = (Array.isArray(c.segs) ? c.segs.slice(0, MAX_SEGMENTS) : []).map(x => ({ data: typeof x === 'string' ? x : null }));
+  const shown = showCardio({ id: String(c.id), machine_id: c.machine_id ?? null, name, pos: typeof c.pos === 'number' ? c.pos : undefined },
+    cardioConfig({ name: c.name ?? LIBRARY.get(c.id) ?? '', cardio: typeof c.fields === 'string' ? c.fields : null }), rows, du);
+  return shown ? [shown] : [];
+});
 
 /** Someone's lifts (`lifts`): each exercise, and from 0012 on how often it was done on each machine (`id` null: without one). */
 export type FriendLift = { id: string; name: string | null; n: number; machines?: { id: string | null; name: string | null; n: number }[] };

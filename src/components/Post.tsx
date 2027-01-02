@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { deleteWorkout, offFeed, stopSharing } from '@/db/repo';
+import { distFor, fmtDuration, type CardioShown } from '@/lib/cardio';
 import { photoUrl } from '@/lib/photos';
 import { ownPhoto, removePostPhoto } from '@/lib/postPhotos';
-import { exerciseName, postIn, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
+import { exerciseName, postCardio, postIn, sinceLast, social, socialKey, socialMessage, useSocial, type FeedPage, type Person, type Post, type PostExercise } from '@/lib/social';
 import { saveCache } from '@/lib/socialCache';
 import { useApp, useData } from '@/lib/store';
 import { alone, syncNow } from '@/lib/sync';
@@ -79,6 +80,10 @@ export function PostCard({ me, post, link, full, onChange }: {
   const [sheet, setSheet] = useState<'kudos' | 'mine' | 'report' | null>(null);
   const [now] = useState(() => Date.now());
   const where = [p.program, p.block != null && p.week != null ? `block ${p.block}, week ${p.week}` : null].filter(Boolean).join(' · ');
+  const cardio = postCardio(p.cardio, distFor(liftUnit)); // in the viewer's distance unit
+  const rows = inOrder(p.exercises, cardio);
+  const cardioTime = cardio.reduce((a, c) => a + c.time, 0);
+  const openCardio = mine ? (id: string) => router.navigate({ pathname: '/progress', params: { cardio: id, at: String(Date.now()) } }) : undefined;
 
   const give = async () => {
     const on = !p.kudos_by_me;
@@ -110,25 +115,33 @@ export function PostCard({ me, post, link, full, onChange }: {
         {p.caption ? <Txt>{p.caption}</Txt> : null}
         {photo ? <PhotoImage photo={photo} full={full} label={`Photo from @${p.handle}`} /> : null}
         {photo && 'data' in photo ? <Txt k="small">Your photo is uploaded when there’s a connection.</Txt> : null}
-        {p.exercises.length && !full ? (
+        {rows.length && !full ? (
           <View style={{ gap: 6 }}>
-            {p.exercises.slice(0, SHOWN).map((e, i) => (
+            {rows.slice(0, SHOWN).map((r, i) => (r.kind === 'cardio' ? (
+              <View key={i} style={{ gap: 2 }}>
+                <Txt style={{ fontSize: 15 }} numberOfLines={1}>{r.c.name}</Txt>
+                <Txt k="mute" num numberOfLines={1}>{r.c.line}</Txt>
+              </View>
+            ) : (
               <Row key={i} gap={10}>
-                <Txt style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{exerciseName(e)}</Txt>
-                <Txt k="mute" num>{setText(e.weight, e.reps)}</Txt>
-                <View style={{ width: 68, alignItems: 'flex-end' }}><Change e={e} unit={p.unit} /></View>
+                <Txt style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{exerciseName(r.e)}</Txt>
+                <Txt k="mute" num>{setText(r.e.weight, r.e.reps)}</Txt>
+                <View style={{ width: 68, alignItems: 'flex-end' }}><Change e={r.e} unit={p.unit} /></View>
               </Row>
-            ))}
+            )))}
             <Text style={{ color: t.acc, fontSize: 14, fontWeight: '500', paddingTop: 4 }}>
-              {p.exercises.length > SHOWN ? `+ ${p.exercises.length - SHOWN} more · see every set` : 'See every set'}
+              {rows.length > SHOWN ? `+ ${rows.length - SHOWN} more · see every set` : 'See every set'}
             </Text>
           </View>
         ) : null}
       </Pressable>
-      {full ? <EverySet exercises={p.exercises} unit={p.unit} onLift={openLift} /> : null}
+      {full ? <EverySet exercises={p.exercises} cardio={cardio} unit={p.unit} onLift={openLift} onCardio={openCardio} /> : null}
       {/* The heart's tap area is bigger than the heart: pull it out so the heart lines up with the card's edges. */}
       <Row style={{ justifyContent: 'space-between', marginTop: full ? -12 : -4, marginBottom: -8, marginRight: -8 }}>
-        <Txt k="small" num>{p.sets} {p.sets === 1 ? 'set' : 'sets'}{p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}</Txt>
+        <Txt k="small" num>{[
+          p.sets || !cardio.length ? `${p.sets} ${p.sets === 1 ? 'set' : 'sets'}${p.volume ? ` · ${Math.round(p.volume).toLocaleString()} ${p.unit}` : ''}` : '',
+          cardioTime ? `${fmtDuration(cardioTime)} cardio` : '',
+        ].filter(Boolean).join(' · ')}</Txt>
         <Row gap={2}>
           {p.comments == null || p.comments_off || full ? null : (
             <Pressable onPress={() => openPost(p, me)} accessibilityRole="button" accessibilityLabel={`${p.comments} ${p.comments === 1 ? 'comment' : 'comments'}`}
@@ -193,6 +206,14 @@ export function PostCard({ me, post, link, full, onChange }: {
   );
 }
 
+/** Lifts and cardio together, in workout order (0015 on; before it, lifts in order, then cardio). */
+type Shown = { kind: 'lift'; e: PostExercise & { note?: string | null; unit?: Unit } } | { kind: 'cardio'; c: CardioShown };
+function inOrder(lifts: (PostExercise & { note?: string | null; unit?: Unit })[], cardio: CardioShown[]): Shown[] {
+  const all: Shown[] = [...lifts.map(e => ({ kind: 'lift' as const, e })), ...cardio.map(c => ({ kind: 'cardio' as const, c }))];
+  const pos = (x: Shown) => (x.kind === 'lift' ? x.e.pos : x.c.pos);
+  return all.every(x => pos(x) != null) ? all.map((x, i) => ({ x, i })).sort((a, b) => pos(a.x)! - pos(b.x)! || a.i - b.i).map(({ x }) => x) : all;
+}
+
 const setText = (weight: number | null, reps: number) => (weight == null ? `${fw(reps)} reps` : `${fw(weight)} × ${fw(reps)}`);
 
 /** Better than last time in green, anything else in grey. */
@@ -211,27 +232,46 @@ function Change({ e, unit }: { e: PostExercise; unit: Unit }) {
  * Every set, and last time's best next to it. Also a workout's own page (`session/[id]`), with your notes. Weights are in
  * `unit`, or the exercise's own.
  */
-export function EverySet({ exercises, unit, onLift }: {
-  exercises: (PostExercise & { note?: string | null; unit?: Unit })[]; unit?: Unit; onLift: (id: string, machine?: string | null) => void;
+export function EverySet({ exercises, cardio = [], unit, onLift, onCardio }: {
+  exercises: (PostExercise & { note?: string | null; unit?: Unit })[]; /** Cardio exercises, with their totals. */ cardio?: CardioShown[];
+  unit?: Unit; onLift: (id: string, machine?: string | null) => void; /** Opens a cardio exercise's chart; without it they don't open. */ onCardio?: (id: string) => void;
 }) {
   const { theme: t } = useApp();
   return (
     <View>
       <Txt k="mute" style={{ paddingBottom: 10 }}>Tap an exercise to see its progress.</Txt>
-      <Rows top>{exercises.map((e, i) => (
-        <Pressable key={i} onPress={() => onLift(e.id, e.machine_id)} accessibilityRole="button"
+      <Rows top>{inOrder(exercises, cardio).map((r, i) => (r.kind === 'cardio' ? <CardioRow key={i} c={r.c} onPress={onCardio} /> : (
+        <Pressable key={i} onPress={() => onLift(r.e.id, r.e.machine_id)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
           <Row>
-            <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(e)}</Txt>
-            <Change e={e} unit={e.unit ?? unit ?? 'lb'} />
+            <Txt style={{ flex: 1, fontWeight: '600' }}>{exerciseName(r.e)}</Txt>
+            <Change e={r.e} unit={r.e.unit ?? unit ?? 'lb'} />
             <Text style={{ color: t.mute, fontSize: 18 }}>›</Text>
           </Row>
-          <Txt num>{e.reps ? (e.all ?? [[e.weight, e.reps] as const]).map(([w, r]) => setText(w, r)).join('   ') : 'Skipped'}</Txt>
-          {e.note?.trim() ? <Txt k="small">{e.note.trim()}</Txt> : null}
-          {e.last ? <Txt k="small" num>Best set last time: {setText(e.last.weight, e.last.reps)}, {fmtDate(e.last.t)}</Txt> : null}
+          <Txt num>{r.e.reps ? (r.e.all ?? [[r.e.weight, r.e.reps] as const]).map(([w, n]) => setText(w, n)).join('   ') : 'Skipped'}</Txt>
+          {r.e.note?.trim() ? <Txt k="small">{r.e.note.trim()}</Txt> : null}
+          {r.e.last ? <Txt k="small" num>Best set last time: {setText(r.e.last.weight, r.e.last.reps)}, {fmtDate(r.e.last.t)}</Txt> : null}
         </Pressable>
-      ))}</Rows>
+      )))}</Rows>
     </View>
+  );
+}
+
+/** A cardio exercise in a workout's list: its totals, then each segment when there are several. */
+function CardioRow({ c, onPress }: { c: CardioShown; onPress?: (id: string) => void }) {
+  const { theme: t } = useApp();
+  return (
+    <Pressable disabled={!onPress} onPress={() => onPress?.(c.id)} accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => ({ gap: 4, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
+      <Row>
+        <Txt style={{ flex: 1, fontWeight: '600' }}>{c.name}</Txt>
+        {onPress ? <Text style={{ color: t.mute, fontSize: 18 }}>›</Text> : null}
+      </Row>
+      {c.totals.some(x => x.sum) ? <Txt num>{c.totals.filter(x => x.sum).map(x => x.text).join('   ')}</Txt> : null}
+      {c.totals.some(x => !x.sum) ? <Txt k="small" num>{c.totals.filter(x => !x.sum).map(x => `${x.label} ${x.text}`).join(' · ')}</Txt> : null}
+      {c.segs.map((s, i) => <Txt key={i} k="small" num>{i + 1}. {s}</Txt>)}
+      {c.note?.trim() ? <Txt k="small">{c.note.trim()}</Txt> : null}
+    </Pressable>
   );
 }
 

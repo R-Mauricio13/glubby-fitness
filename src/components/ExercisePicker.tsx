@@ -77,7 +77,7 @@ export function ExercisePicker({ open, onClose, onPick, title = 'Choose an exerc
         <Pressable key={item.id} onPress={() => pick(item)} accessibilityRole="button"
           style={({ pressed }) => ({ gap: 2, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
           <Txt>{item.name}</Txt>
-          <Txt k="small">{item.muscle} · {item.equipment}{item.is_custom ? ' · custom' : ''}</Txt>
+          <Txt k="small">{item.muscle === 'cardio' ? 'cardio' : `${item.muscle} · ${item.equipment}`}{item.is_custom ? ' · custom' : ''}</Txt>
         </Pressable>
       ))}</Rows>
       {list.length > SHOWN ? <Txt k="mute">Showing {SHOWN} of {list.length}. Search or pick a muscle to see the rest.</Txt> : null}

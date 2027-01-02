@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
+import { CardioProgress } from '@/components/CardioProgress';
 import { withAvg } from '@/components/HomeCards';
 import { LiftCard, LiftList } from '@/components/Lifts';
 import { PlateLine } from '@/components/Plates';
@@ -13,15 +14,15 @@ import { fmtDate, fmtTime, fw } from '@/lib/util';
 
 export default function Progress() {
   const { db, bump, bodyUnit, liftUnit, theme: t } = useApp();
-  const [tab, setTab] = useState<'lifts' | 'weight'>('lifts');
+  const [tab, setTab] = useState<'lifts' | 'cardio' | 'weight'>('lifts');
   // One per exercise and machine: each machine is its own lift, listed under its exercise.
   const exs = useData(liftsWithHistory);
   const lifts = useMemo(() => (exs ?? []).map(e => ({ key: liftKey(e.id, e.machine_id), exercise: e.name, machine: e.machine_id ? e.machine || 'Machine' : null, n: e.n })), [exs]);
   const [sel, setSel] = useState<string | null>(null);
   // Opened from one of your posts: show that lift. `at` tells a second tap on the same lift from the first.
-  const { lift, machine, at } = useLocalSearchParams<{ lift?: string; machine?: string; at?: string }>();
+  const { lift, machine, cardio, at } = useLocalSearchParams<{ lift?: string; machine?: string; cardio?: string; at?: string }>();
   const [opened, setOpened] = useState<string>();
-  if (lift && at !== opened) { setOpened(at); setSel(liftKey(lift, machine)); setTab('lifts'); }
+  if ((lift || cardio) && at !== opened) { setOpened(at); if (cardio) setTab('cardio'); else { setSel(liftKey(lift!, machine)); setTab('lifts'); } }
   const ex = exs?.find(e => liftKey(e.id, e.machine_id) === sel) ?? exs?.[0];
   const name = ex ? `${ex.name}${ex.machine_id ? ` · ${ex.machine || 'Machine'}` : ''}` : '';
   const own = ex?.machine_id ? { note: ex.m_note, plate_setup: ex.m_plates, equipment: ex.equipment } : ex;
@@ -37,9 +38,9 @@ export default function Progress() {
   return (
     <Screen>
       <Txt k="h1">Progress</Txt>
-      <Seg value={tab} onChange={setTab} options={[{ v: 'lifts', label: 'Lifts' }, { v: 'weight', label: 'Body weight' }]} />
+      <Seg value={tab} onChange={setTab} options={[{ v: 'lifts', label: 'Lifts' }, { v: 'cardio', label: 'Cardio' }, { v: 'weight', label: 'Body weight' }]} />
 
-      {tab === 'lifts' ? (
+      {tab === 'cardio' ? <CardioProgress open={cardio ? `${at ?? ''}|${cardio}` : undefined} /> : tab === 'lifts' ? (
         !exs?.length ? <Card><Txt k="mute">Finish a workout and your lifts show up here.</Txt></Card> : (
           <>
             {ex && series ? <LiftCard name={name} note={own?.note} series={series} unit={unit} onRow={setPlatesFor} /> : null}

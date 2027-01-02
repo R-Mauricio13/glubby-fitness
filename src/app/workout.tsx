@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CardioPage } from '@/components/CardioPage';
 import { ExercisePage } from '@/components/ExercisePage';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconClose } from '@/components/icons';
@@ -13,6 +14,7 @@ import {
   addProgramWarmup, addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, setSessionMachine, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
+import { cardioConfig, distOf, isCardio, isDone, summarize } from '@/lib/cardio';
 import { dropWaitingPhoto, waitingPhoto } from '@/lib/postPhotos';
 import { stopRest } from '@/lib/restTimer';
 import { usePagerKeys } from '@/lib/sideWheel';
@@ -79,7 +81,7 @@ export default function Workout() {
     const j = Math.round(x / width);
     if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
   };
-  const isLogged = (it: (typeof items)[number]) => (loggedNow[`${it.se.id}:${it.ex.id}`] ?? it.sets.filter(s => (s.reps ?? 0) > 0).length) > 0;
+  const isLogged = (it: (typeof items)[number]) => (loggedNow[`${it.se.id}:${it.ex.id}`] ?? it.sets.filter(isDone).length) > 0;
   const logged = items.filter(isLogged);
   const reviewIdx = pages - 1;
   // The swap sheets load for the page you're on, before you tap Swap.
@@ -123,14 +125,21 @@ export default function Workout() {
           // A new machine starts the page again; a new unit converts it in place (ExercisePage).
           <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
-              <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+              {isCardio(it.ex) ? (
+                <CardioPage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+                  onMachine={async m => { await setSessionMachine(db, it.se.id, m); reload(); }}
+                  onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
+                  onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
+                  onScheme={s => { void updateSessionScheme(db, it.se.id, s); }}
+                  onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
+              ) : <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
                 slot={saved ? it.se.program_exercise_id : null}
                 onMachine={async m => { await setSessionMachine(db, it.se.id, m); reload(); }}
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
                 onScheme={s => { void updateSessionScheme(db, it.se.id, s); }}
                 onKeepWarmup={it.se.program_exercise_id ? async w => { await addProgramWarmup(db, it.se.program_exercise_id!, w); bump(); } : undefined}
-                onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
+                onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />}
             </KeyboardScroll>
           </View>
         ))}
@@ -155,11 +164,12 @@ export default function Workout() {
             <Card style={{ gap: 0, paddingVertical: 4 }}>
               {items.map((it, i) => {
                 const done = it.sets.filter(s => (s.reps ?? 0) > 0), u = exerciseUnit(it.ex, liftUnit);
+                const cfg = isCardio(it.ex) ? cardioConfig(it.ex) : null, cardio = cfg && summarize(it.sets, cfg, distOf(cfg, liftUnit));
                 return (
                   <Pressable key={it.se.id} onPress={() => go(i)} style={{ gap: 4, paddingVertical: 12, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
                     <Row gap={12} style={{ justifyContent: 'space-between' }}>
                       <Txt style={{ flex: 1 }} numberOfLines={1}>{it.ex.name}{it.machine ? ` · ${it.machine.name}` : ''}</Txt>
-                      <Txt k="mute" num>{done.length ? done.map(s => `${fw(liftIn(s.weight, unitOr(s.unit, u), u))}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
+                      <Txt k="mute" num>{cfg ? cardio?.line || 'skipped' : done.length ? done.map(s => `${fw(liftIn(s.weight, unitOr(s.unit, u), u))}×${s.reps}`).join(' · ') : 'skipped'}</Txt>
                     </Row>
                     {it.se.note?.trim() ? <Txt k="small">{it.se.note.trim()}</Txt> : null}
                   </Pressable>

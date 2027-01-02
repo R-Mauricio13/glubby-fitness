@@ -239,11 +239,11 @@ async function clearPhone(db: SQLiteDatabase, keepSettings = false) {
 
 // Erased rows stay as empty "deleted" markers, so the account's other phones drop theirs too.
 const BLANK: Record<(typeof TABLES)[number], string> = {
-  exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = NULL",
+  exercises: "name = '', cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = NULL, cardio = NULL",
   machines: "name = '', note = NULL, plate_setup = NULL, unit = NULL",
   programs: "name = '', notes = NULL, source = NULL, active = 0", program_days: "name = '', source = NULL", program_exercises: 'cue = NULL, swaps = NULL',
   sessions: "name = '', caption = NULL, started_at = 0, finished_at = NULL", session_exercises: 'position = 0, note = NULL, machine_id = NULL',
-  session_sets: 'weight = NULL, reps = NULL', weighins: 'ts = 0, weight = 0',
+  session_sets: 'weight = NULL, reps = NULL, data = NULL', weighins: 'ts = 0, weight = 0',
 };
 
 /**
@@ -259,7 +259,7 @@ export const eraseData = (db: SQLiteDatabase) => alone(async () => {
     for (const t of TABLES)
       await db.runAsync(`UPDATE ${t} SET ${BLANK[t]}, deleted = 1, updated_at = MAX(updated_at + 1, ?)${t === 'exercises' ? ' WHERE is_custom = 1' : ''}`, now);
     await db.runAsync(
-      `UPDATE exercises SET cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = '', uses_plates = (equipment IN (${plates})),
+      `UPDATE exercises SET cue = NULL, note = NULL, plate_setup = NULL, rest_seconds = NULL, unit = '', cardio = NULL, uses_plates = (equipment IN (${plates})),
          updated_at = MAX(updated_at + 1, ?) WHERE is_custom = 0 AND updated_at > 0`, now);
     await addMissingLibrary(db);
   });

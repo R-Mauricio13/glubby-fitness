@@ -1,3 +1,4 @@
+import { cleanPlan, type CardioPlan } from './cardio';
 import { convert, isUnit, liftIn, unitOr, type Unit } from './units';
 import { roundTo, stepOf } from './util';
 
@@ -13,7 +14,7 @@ export type Warmup = { pct: number; reps: string; weight?: number; unit?: Unit }
  * `warmups`: missing means "the old default" (50/80% for top + backdown, none otherwise), so older data keeps
  * what it had; new exercises always save it, usually as []. `extra`: sets added during one workout (session only).
  */
-export type Scheme = { warmups?: Warmup[]; extra?: number } & (
+export type Scheme = { warmups?: Warmup[]; extra?: number; /** A cardio exercise's target (lib/cardio.ts); `sets` = segments. */ cardio?: CardioPlan } & (
   | { type: 'topback'; backPct: number }
   | { type: 'straight'; sets: number; repsLo: number; repsHi: number }
   | { type: 'custom'; sets: { reps: string; label?: string }[] }
@@ -46,8 +47,8 @@ export function cleanScheme(json: string): Scheme {
     const sets = list(s.sets, 20).map(x => ({ reps: text(x.reps), ...(x.label ? { label: text(x.label) } : {}) }));
     return sets.length ? { type: 'custom', sets, ...warmups } : DEFAULT_SCHEME;
   }
-  const lo = Math.round(n(s.repsLo, 1, 100, 10));
-  return { type: 'straight', sets: Math.round(n(s.sets, 1, 20, 3)), repsLo: lo, repsHi: Math.round(n(s.repsHi, lo, 100, lo)), ...warmups };
+  const lo = Math.round(n(s.repsLo, 1, 100, 10)), plan = cleanPlan(s.cardio);
+  return { type: 'straight', sets: Math.round(n(s.sets, 1, 20, 3)), repsLo: lo, repsHi: Math.round(n(s.repsHi, lo, 100, lo)), ...warmups, ...(plan ? { cardio: plan } : {}) };
 }
 
 export type SetSlot = { index: number; kind: 'top' | 'back' | 'work'; label: string; target: string; extra?: boolean };

@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { addProgramExercise, moveProgramExercise, parseSwaps, removeProgramExercise, updateDay, updateProgramExercise, type FullProgram } from '@/db/repo';
+import { addProgramExercise, moveProgramExercise, parseSwaps, removeProgramExercise, updateDay, updateProgramExercise, type Exercise, type FullProgram } from '@/db/repo';
+import { isCardio } from '@/lib/cardio';
 import { useApp } from '@/lib/store';
 import { DEFAULT_SCHEME, schemeSummary, type Scheme } from '@/lib/training';
 import { exerciseUnit, type Unit } from '@/lib/units';
+import { CardioTargetEditor, cardioPlanText } from './CardioTarget';
 import { ExercisePicker } from './ExercisePicker';
 import { IconDown, IconUp } from './icons';
 import { SchemeEditor } from './SchemeEditor';
@@ -15,7 +17,7 @@ export const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 type DayFull = FullProgram['days'][number];
 type Open = {
   pick: (dayId: string) => void;
-  scheme: (s: { peId: string; name: string; initial: Scheme; unit: Unit }) => void;
+  scheme: (s: { peId: string; name: string; initial: Scheme; unit: Unit; cardio?: Exercise }) => void;
   swapList: (s: { peId: string; name: string }) => void;
   rename: (s: { dayId: string; name: string }) => void;
 };
@@ -27,7 +29,8 @@ type Open = {
 export function useDayEditor(what: string): { open: Open; sheets: ReactNode } {
   const { db, bump, liftUnit } = useApp();
   const [pickFor, setPickFor] = useState<string | null>(null); // day id
-  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme; unit: Unit } | null>(null);
+  // `cardio`: the exercise, when it's cardio: its target editor instead of sets and reps.
+  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme; unit: Unit; cardio?: Exercise } | null>(null);
   const [swapList, setSwapList] = useState<{ peId: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ dayId: string; name: string } | null>(null);
   const save = async (fn: () => Promise<unknown>) => { await fn(); bump(); };
@@ -35,9 +38,15 @@ export function useDayEditor(what: string): { open: Open; sheets: ReactNode } {
     <>
       <ExercisePicker open={!!pickFor} onClose={() => setPickFor(null)} onPick={ex => {
         const dayId = pickFor!; setPickFor(null);
-        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME, unit: exerciseUnit(ex, liftUnit) });
+        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME, unit: exerciseUnit(ex, liftUnit), cardio: isCardio(ex) ? ex : undefined });
       }} />
-      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme} onClose={() => setScheme(null)} initial={scheme?.initial} unit={scheme?.unit ?? liftUnit} title={scheme?.name ?? ''}
+      <CardioTargetEditor key={scheme?.cardio ? `c:${scheme.peId ?? `${scheme.dayId}:${scheme.exId}`}` : 'closed'} open={!!scheme?.cardio} onClose={() => setScheme(null)}
+        ex={scheme?.cardio ?? null} initial={scheme?.initial}
+        onSave={s => {
+          const cur = scheme!; setScheme(null);
+          void save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
+        }} />
+      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme && !scheme.cardio} onClose={() => setScheme(null)} initial={scheme?.initial} unit={scheme?.unit ?? liftUnit} title={scheme?.name ?? ''}
         onSave={s => {
           const cur = scheme!; setScheme(null);
           void save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
@@ -94,9 +103,9 @@ export function DayCard({ day, items, weekdays, open, actions, link }: DayFull &
               <Pressable onPress={() => save(() => moveProgramExercise(db, day.id, pe.id, 1))} style={{ padding: 2, opacity: i < items.length - 1 ? 1 : 0.3 }} accessibilityLabel={`Move ${ex.name} down`}><IconDown color={t.mute} size={18} /></Pressable>
             </View>
             <View style={{ flex: 1 }}>
-              <Pressable onPress={() => open.scheme({ peId: pe.id, name: ex.name, initial: s, unit: exerciseUnit(ex, liftUnit) })} accessibilityRole="button">
+              <Pressable onPress={() => open.scheme({ peId: pe.id, name: ex.name, initial: s, unit: exerciseUnit(ex, liftUnit), cardio: isCardio(ex) ? ex : undefined })} accessibilityRole="button">
                 <Txt>{ex.name}</Txt>
-                <Txt k="small">{schemeSummary(s)} · tap to change</Txt>
+                <Txt k="small">{isCardio(ex) ? cardioPlanText(s, ex, liftUnit) : schemeSummary(s)} · tap to change</Txt>
               </Pressable>
               <Pressable onPress={() => open.swapList({ peId: pe.id, name: ex.name })} accessibilityRole="button" hitSlop={6} style={{ paddingTop: 6, alignSelf: 'flex-start' }}>
                 <Txt k="small" style={{ color: t.acc }}>{picks ? `Swap list · ${picks}` : '+ Swap list'}</Txt>

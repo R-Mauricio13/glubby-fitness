@@ -74,6 +74,11 @@ Every set and weigh-in gets its owner's unit; what others see stays in the owner
 Paste all of `supabase/migrations/0014_saved_workouts.sql` and press **Run** once (one new column, nothing else changes). Saved workouts sync
 without it too; until it runs, the server drops where a copied one came from ("From @name"), which nothing sets yet.
 
+## Update: cardio
+After 0013, paste all of `supabase/migrations/0015_cardio.sql` and press **Run** once, **before** anyone signed in uses 0.7.0 (APK or web app).
+Until then the server drops cardio numbers and cardio field settings when a phone sends them (the phone keeps its own), and posts show no cardio.
+It doesn't need 0014; either can go first. Older apps (0.6.0) keep working: they see cardio as empty sets and leave its numbers alone when they edit.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`
