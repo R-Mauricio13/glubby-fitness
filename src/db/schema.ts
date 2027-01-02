@@ -185,10 +185,22 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 10;
   }
+  // v11 and v12: other 0.7.0 work. This step only needs the settings table, so it works whether or not they ran first.
+  if (v < 13) {
+    // Make your own theme (0.7.0): 'theme_custom' syncs like 'theme'. Settings rows take any name on the server.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        DROP TRIGGER IF EXISTS sync_settings_insert;
+        DROP TRIGGER IF EXISTS sync_settings_update;
+        ${['INSERT', 'UPDATE'].map(ev => queueTrigger('settings', ev, 'key', `NEW.key IN (${SYNCED_SETTINGS.map(k => `'${k}'`).join(', ')})`)).join('\n')}
+        PRAGMA user_version = 13;`);
+    });
+    v = 13;
+  }
 }
 
 /** Settings that follow the account. 'unit' stays for older versions of the app: it is the lifting unit. */
-export const SYNCED_SETTINGS = ['unit', 'body_unit', 'lift_unit', 'theme', 'home'];
+export const SYNCED_SETTINGS = ['unit', 'body_unit', 'lift_unit', 'theme', 'theme_custom', 'home'];
 
 /** The single unit from before units per kind: what rows without a unit of their own were typed in. */
 export async function legacyUnit(db: SQLiteDatabase): Promise<'lb' | 'kg'> {

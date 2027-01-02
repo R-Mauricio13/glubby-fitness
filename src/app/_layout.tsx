@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -11,6 +11,7 @@ import { APP_MAX_WIDTH } from '@/components/ui';
 import { migrate } from '@/db/schema';
 import { useSideWheel } from '@/lib/sideWheel';
 import { AppProvider, useTheme } from '@/lib/store';
+import { loadFonts } from '@/theme/fonts';
 import { themeOf } from '@/theme/themes';
 
 // A screen opened from a link (a profile link, a password email) gets the tabs under it, so its back arrow leads into the app.
@@ -18,6 +19,18 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 // Web: ask the browser not to clear the database when storage runs low (Safari may still, for a tab left unused).
 if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
+void loadFonts();
+
+/** Web: the page behind the app, the browser's bar, and (for the next start, before the app is in) the colour to open with. */
+function useWebPageColor(bg: string) {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.style.background = bg;
+    document.body.style.background = bg;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+    try { localStorage.setItem('glubby-bg', bg); } catch { /* private mode: just this time */ }
+  }, [bg]);
+}
 
 function Nav() {
   const t = useTheme();
@@ -25,11 +38,12 @@ function Nav() {
   const wide = APP_MAX_WIDTH !== undefined && width > APP_MAX_WIDTH;
   const column = useRef<ComponentRef<typeof View>>(null);
   useSideWheel(column);
+  useWebPageColor(t.bg);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <View ref={column} style={[{ flex: 1, width: '100%', maxWidth: APP_MAX_WIDTH, alignSelf: 'center' },
         wide && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.line }]}>
-        <StatusBar style="light" />
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Stack screenOptions={{
           headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false,
           contentStyle: { backgroundColor: t.bg }, headerTitleStyle: { fontWeight: '600' },
