@@ -285,3 +285,13 @@ Add new decisions at the bottom of the right section with the date; never silent
   Custom themes: accent, background shade, up/down, live preview, contrast guard.
 - **Font:** Saira Semi Condensed for headings, labels and numbers (RJ: no common AI fonts; this one reads like a sports-watch display and suits cardio numbers).
 - **Fixes:** lb/kg flicker on an exercise's unit button in a workout; sideways scrolling on PC (workout pages, chip rows); chart units easier to tell apart.
+
+## 2027-01-01 · Saved workouts, as built (0.7.0)
+- Data as the earlier build notes said: `program_days` under `program_id = 'saved'` with no programs row, plus `program_days.source` (v11, `0014`).
+  Server functions needed no change: sync reads the table's columns, and profiles, copying and `program_doc` only read days through a program.
+- Train: a card per saved workout (first exercises, count, last done) with **Start** (Resume when it's the one in progress); tapping the card opens
+  its editor (`saved/[id]`), which has Add to a program and Delete. Start stays on Train, where the "a workout is in progress" question lives.
+- Program days get **Save as a workout** (opens the copy, so it can be renamed). Copies keep sets, cues and swap lists; a weekday stays with its program.
+- A started one is like a quick workout (exercises can be added) but its slots keep their swap lists; "permanent" swaps change the saved workout.
+  Last time (and the weights it fills in) comes from that saved workout first, then the exercise anywhere.
+- v11 pulls from the start once, like v9, so a phone that was on 0.6.0 gets `source` on rows it fetched before.

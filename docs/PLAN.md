@@ -137,7 +137,7 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] Fixes: lb/kg flicker (exercise unit button), PC sideways scroll (workout pages, chip rows), units on charts
 - [ ] Active program hero card on Train
 - [ ] Warm-ups added in a workout (today only / keep in the program)
-- [ ] Saved workouts (presets) on Train: phone v11 + server 0014
+- [x] Saved workouts (presets) on Train: phone v11 + server 0014 (list, + New workout, Start, edit screen `saved/[id]`, Add to a program, Delete, Save as a workout on program days)
 - [ ] Cardio: segments, fields, targets, totals on posts, Progress chart, Excel: phone v12 + server 0015
 - [ ] Themes: 6 dark + 6 light presets, Make your own with preview; Saira Semi Condensed font
 - [ ] RJ runs 0014 + 0015, then web app + APK 0.7.0 from the same commit

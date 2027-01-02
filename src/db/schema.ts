@@ -185,6 +185,19 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 10;
   }
+  if (v < 11) {
+    // Saved workouts: days under the fixed program id 'saved' (SAVED in repo.ts), with no programs row, so older apps
+    // never list them. `source` says where one came from ("@username", for a copied day). Syncs (server migration 0014).
+    // The cursor goes back to the start, as in v9: an older version skipped `source` on rows it fetched.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE program_days ADD COLUMN source TEXT;
+        CREATE INDEX IF NOT EXISTS idx_days_program ON program_days(program_id);
+        UPDATE settings SET value = json_set(value, '$.cursor', 0) WHERE key = 'sync' AND json_valid(value);
+        PRAGMA user_version = 11;`);
+    });
+    v = 11;
+  }
 }
 
 /** Settings that follow the account. 'unit' stays for older versions of the app: it is the lifting unit. */

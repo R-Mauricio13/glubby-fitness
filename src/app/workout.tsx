@@ -74,6 +74,7 @@ export default function Workout() {
   const { session, items } = data;
   const totals = sessionTotals(items, liftUnit);
   const quick = !session.program_id;
+  const saved = quick && !!session.day_id; // started from a saved workout
   const swiped = (x: number) => {
     const j = Math.round(x / width);
     if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
@@ -123,6 +124,7 @@ export default function Workout() {
           <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
               <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
+                slot={saved ? it.se.program_exercise_id : null}
                 onMachine={async m => { await setSessionMachine(db, it.se.id, m); reload(); }}
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
@@ -221,7 +223,7 @@ export default function Workout() {
           await swapSessionExercise(db, c.se, c.ex.id, false, add);
           if (add) bump(); else reload(); // the program changed too
         }} />
-        <Btn title="Make it permanent in the program" onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, true); bump(); }} />
+        <Btn title={saved ? 'Make it permanent in the saved workout' : 'Make it permanent in the program'} onPress={async () => { const c = swapChoice!; setSwapChoice(null); await swapSessionExercise(db, c.se, c.ex.id, true); bump(); }} />
       </Sheet>
     </SafeAreaView>
   );

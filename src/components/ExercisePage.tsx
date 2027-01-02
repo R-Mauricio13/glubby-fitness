@@ -30,8 +30,10 @@ const valIn = (unit: Unit, w: number, u: string | null | undefined, r: string): 
  * Last time, the lasting note and the plate setup are the machine's (the exercise's own without one). The page is
  * mounted again when the machine changes.
  */
-export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged, onMachine, onKeepWarmup }: {
+export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, slot = null, onSwap, onRemove, onScheme, onLogged, onMachine, onKeepWarmup }: {
   seId: string; sessionId: string; ex: Exercise; machine: Machine | null; cue: string | null; scheme: Scheme; sets: SetRow[];
+  /** In a saved workout: its slot, so last time (and the weights it prefills) come from that saved workout first. */
+  slot?: string | null;
   /** The note for this exercise in this workout, as saved. */
   note: string | null;
   onSwap: () => void; onRemove: () => void;
@@ -50,7 +52,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
   const slots = slotsFor(scheme);
   const machineId = machine?.id ?? null;
-  const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId), [ex.id, machineId, sessionId]);
+  const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId, slot), [ex.id, machineId, sessionId, slot]);
   const own = setupOf(ex, machine); // the lasting note and plate setup in use
   const last = lastTime?.sets;
   const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => {
@@ -252,7 +254,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
         </Row>
       )}
       <AddWarmup open={addingWarm} onClose={() => setAddingWarm(false)} unit={unit} top={first} topName={topName}
-        inProgram={!!onKeepWarmup} onAdd={addWarmup} />
+        inProgram={!!onKeepWarmup} keepIn={slot ? 'the saved workout' : 'the program'} onAdd={addWarmup} />
 
       {slots.map(s => {
         const prev = last?.find(x => x.set_index === s.index) ?? last?.find(x => x.kind === s.kind);
@@ -319,9 +321,9 @@ function RemoveSet({ label, logged, onRemove }: { label: string; logged: boolean
  * "+ Add a warm-up" in a workout: a % of the top (first) set or a typed weight, plus reps. In a program workout it then
  * asks whether it's for today only or stays in the program; a quick workout has only today.
  */
-function AddWarmup({ open, onClose, unit, top, topName, inProgram, onAdd }: {
+function AddWarmup({ open, onClose, unit, top, topName, inProgram, keepIn, onAdd }: {
   open: boolean; onClose: () => void; unit: Unit; /** The top set's weight so far, for the preview. */ top: number; topName: string;
-  inProgram: boolean; onAdd: (w: Warmup, keep: boolean) => void;
+  inProgram: boolean; keepIn: string; onAdd: (w: Warmup, keep: boolean) => void;
 }) {
   const [kind, setKind] = useState<'pct' | 'typed'>('pct');
   const [pct, setPct] = useState('60');
@@ -348,7 +350,7 @@ function AddWarmup({ open, onClose, unit, top, topName, inProgram, onAdd }: {
       {inProgram ? (
         <>
           <Btn kind="primary" title="Today only" disabled={!ok} onPress={() => add(false)} />
-          <Btn title="Keep it in the program" disabled={!ok} onPress={() => add(true)} />
+          <Btn title={`Keep it in ${keepIn}`} disabled={!ok} onPress={() => add(true)} />
           <Txt k="small">Keeping it adds it to this exercise’s warm-ups in the program, for every workout of this day from now on.</Txt>
         </>
       ) : <Btn kind="primary" title="Add for today" disabled={!ok} onPress={() => add(false)} />}
