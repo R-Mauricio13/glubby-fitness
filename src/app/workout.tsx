@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardioPage } from '@/components/CardioPage';
 import { ExercisePage } from '@/components/ExercisePage';
@@ -37,6 +38,10 @@ export default function Workout() {
   // Sets with reps per exercise (keyed by slot + exercise, so a swap starts fresh) as you type, so the progress bar is live without a reload.
   const [loggedNow, setLoggedNow] = useState<Record<string, number>>({});
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Where the pager is, in pages, as it moves: the bar on top follows the finger instead of waiting for the swipe to end.
+  const scrollX = useSharedValue(0);
+  const onPagerScroll = useAnimatedScrollHandler({ onScroll: e => { scrollX.set(e.contentOffset.x); } });
+  const [barW, setBarW] = useState(0);
   const [idx, setIdx] = useState(0);
   const [foot, setFoot] = useState(0); // height of everything under the pages
   const [picking, setPicking] = useState<'add' | SessionExercise | null>(null);
@@ -71,6 +76,9 @@ export default function Workout() {
     if (j === pages - 1) reload(); // the review page lists what was logged
   };
   usePagerKeys(pager, dots, !!data, by => go(idx + by));
+  // The dots row: 18 padding each side, 3 between slots.
+  const slot = pages ? (barW - 36 - 3 * (pages - 1)) / pages : 0;
+  const here = useAnimatedStyle(() => ({ width: slot, transform: [{ translateX: 18 + (scrollX.get() / (width || 1)) * (slot + 3) }] }));
 
   if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
   const { session, items } = data;
@@ -104,23 +112,25 @@ export default function Workout() {
         <Txt k="h3" style={{ flex: 1 }} numberOfLines={1}>{session.name}{session.week ? ` · week ${session.week}` : ''}</Txt>
         <Txt k="mute" num>{idx < items.length ? `${idx + 1}/${items.length}` : idx === reviewIdx ? 'Review' : 'Add'}</Txt>
       </Row>
-      <View ref={dots} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 18, paddingTop: 4 }}>
+      <View ref={dots} onLayout={e => setBarW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 18, paddingTop: 4 }}>
         {Array.from({ length: pages }, (_, i) => (
-          <Pressable key={i} onPress={() => go(i)} style={{ flex: 1, height: 20, justifyContent: 'center' }} accessibilityLabel={`Go to page ${i + 1}`}>
-            <View style={{ height: i === idx ? 6 : 4, borderRadius: 3,
-              backgroundColor: i === idx ? t.acc : i < items.length && isLogged(items[i]) ? t.acc + '88' : t.line }} />
+          <Pressable key={i} onPress={() => go(i)} style={{ flex: 1, height: 20, justifyContent: 'center' }} accessibilityLabel={`Go to page ${i + 1}`}
+            aria-current={i === idx ? 'page' : undefined}>
+            <View style={{ height: 4, borderRadius: 3, backgroundColor: i < items.length && isLogged(items[i]) ? t.acc + '88' : t.line }} />
           </Pressable>
         ))}
+        {barW ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 11, height: 6, borderRadius: 3, backgroundColor: t.acc }, here]} /> : null}
       </View>
 
-      <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      <Animated.ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         onMomentumScrollEnd={e => swiped(e.nativeEvent.contentOffset.x)}
         // Browsers don't say when a swipe has ended.
         scrollEventThrottle={16} onScroll={Platform.OS === 'web' ? e => {
           const x = e.nativeEvent.contentOffset.x;
+          scrollX.set(x);
           clearTimeout(settle.current);
           settle.current = setTimeout(() => swiped(x), 150);
-        } : undefined} style={{ flex: 1 }}>
+        } : onPagerScroll} style={{ flex: 1 }}>
         {items.map(it => (
           // A new machine starts the page again; a new unit converts it in place (ExercisePage).
           <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}`} style={page}>
@@ -190,7 +200,7 @@ export default function Workout() {
             <ConfirmBtn title="Discard workout" confirm="Tap again to discard everything" onPress={discard} />
           </KeyboardScroll>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View onLayout={e => setFoot(e.nativeEvent.layout.height + ins.bottom)}>
         <RestBar ex={items[idx]?.ex ?? null} />
