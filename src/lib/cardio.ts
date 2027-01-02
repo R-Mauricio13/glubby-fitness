@@ -247,6 +247,12 @@ export function targetText(plan: CardioPlan | null | undefined, c: CardioConfig,
   return segmentLine(segmentIn({ du: plan.du ?? du, v: plan.target }, du), c, du);
 }
 
+/** A cardio slot's plan in a program or the Excel export: "3 segments · Target 20:00 · 2 mi", or "No target". */
+export function planText(s: { sets?: unknown; cardio?: CardioPlan }, c: CardioConfig, du: Dist) {
+  const n = segmentCount({ ...s, extra: 0 }), target = targetText(s.cardio, c, du);
+  return [n > 1 ? `${n} segments` : '', target ? `Target ${target}` : 'No target'].filter(Boolean).join(' · ');
+}
+
 /** How many segments a workout shows: the plan's, plus any added today. An exercise added without a plan starts with one. */
 export const segmentCount = (s: { sets?: unknown; extra?: number; cardio?: unknown }) =>
   (s.cardio && typeof s.sets === 'number' ? Math.max(1, Math.min(MAX_SEGMENTS, s.sets)) : 1) + (s.extra ?? 0);
@@ -260,4 +266,19 @@ export function summarize(rows: { data?: string | null }[], c: CardioConfig, du:
   if (!segs.length) return null;
   const totals = cardioTotals(segs, du, fieldsOf(c));
   return { segs, totals, line: cardioLine(totals, c, du) };
+}
+
+/** A cardio exercise as a post or a workout's page shows it: the one line, every total, and each segment when there are several. */
+export type CardioShown = {
+  id: string; machine_id?: string | null; name: string; /** Its place in the workout. */ pos?: number; note?: string | null;
+  line: string; totals: { label: string; text: string }[]; segs: string[]; time: number;
+};
+export function showCardio(base: Pick<CardioShown, 'id' | 'machine_id' | 'name' | 'pos' | 'note'>, c: CardioConfig, rows: { data?: string | null }[], du: Dist): CardioShown | null {
+  const s = summarize(rows, c, du);
+  if (!s) return null;
+  return {
+    ...base, line: s.line, time: s.totals.time ?? 0,
+    totals: orderedTotals(s.totals, c).map(({ def, value }) => ({ label: def.sum ? def.label : `Avg ${def.label.toLowerCase()}`, text: fmtField(def, value, du) })),
+    segs: s.segs.length > 1 ? s.segs.map(g => segmentLine(segmentIn(g, du), c, du)) : [],
+  };
 }

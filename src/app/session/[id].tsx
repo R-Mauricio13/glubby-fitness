@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { EverySet, openPost } from '@/components/Post';
 import { Btn, Card, ConfirmBtn, Screen, Txt } from '@/components/ui';
 import { deleteWorkout, getBreakdown, liftKey, stopSharing, type Breakdown } from '@/db/repo';
+import { cardioConfig, distOf, fmtDuration, isCardio, showCardio, type CardioShown } from '@/lib/cardio';
 import { putOnFeed, useMe, type PostExercise } from '@/lib/social';
 import { useApp, useData } from '@/lib/store';
 import { syncNow } from '@/lib/sync';
@@ -22,6 +23,7 @@ export default function SessionScreen() {
   if (!data || deleted) return <Screen><Txt k="mute">This workout was deleted.</Txt></Screen>;
   const { session: s, items } = data;
   const totals = sessionTotals(items, liftUnit);
+  const cardio = cardioOf(data, liftUnit), cardioTime = cardio.reduce((a, c) => a + c.time, 0);
   const when = s.finished_at ?? s.started_at;
 
   return (
@@ -32,13 +34,14 @@ export default function SessionScreen() {
       </View>
       {s.caption ? <Txt>{s.caption}</Txt> : null}
       <Card style={{ flexDirection: 'row' }}>
-        {[['Volume', `${Math.round(totals.volume).toLocaleString()} ${liftUnit}`], ['Sets', String(totals.sets)]].map(([label, value]) => (
+        {[['Volume', `${Math.round(totals.volume).toLocaleString()} ${liftUnit}`], ['Sets', String(totals.sets)], ...(cardioTime ? [['Cardio', fmtDuration(cardioTime)]] : [])].map(([label, value]) => (
           <View key={label} style={{ flex: 1, gap: 2 }}><Txt k="small">{label}</Txt><Txt k="h3" num>{value}</Txt></View>
         ))}
       </Card>
       {items.length ? (
-        <EverySet exercises={exercisesOf(data, liftUnit)}
-          onLift={(lift, machine) => router.navigate({ pathname: '/progress', params: { lift, machine: machine ?? '', at: String(Date.now()) } })} />
+        <EverySet exercises={exercisesOf(data, liftUnit)} cardio={cardio}
+          onLift={(lift, machine) => router.navigate({ pathname: '/progress', params: { lift, machine: machine ?? '', at: String(Date.now()) } })}
+          onCardio={id => router.navigate({ pathname: '/progress', params: { cardio: id, at: String(Date.now()) } })} />
       ) : <Txt k="mute">No exercises in this workout.</Txt>}
       {me ? <FeedPart me={me} data={data} /> : null}
       <View style={{ gap: 8, marginTop: 8 }}>
@@ -100,7 +103,7 @@ function FeedPart({ me, data }: { me: string; data: Breakdown }) {
 
 /** The same shape as a post's exercises, so the list looks the same as in the feed. Each in its exercise's unit. */
 function exercisesOf({ items, last }: Breakdown, liftUnit: Unit): (PostExercise & { note: string | null; unit: Unit })[] {
-  return items.map(({ ex, se, machine, sets }) => {
+  return items.filter(it => !isCardio(it.ex)).map(({ ex, se, machine, sets }) => {
     const unit = exerciseUnit(ex, liftUnit), shown = (w: number | null, u: string | null) => liftIn(w, unitOr(u, unit), unit);
     // Best by the exact weight; shown rounded.
     const done = sets.filter(x => (x.reps ?? 0) > 0).map(x => ({ w: shown(x.weight, x.unit), exact: convert(x.weight ?? 0, unitOr(x.unit, unit), unit), r: x.reps! }));
@@ -108,9 +111,15 @@ function exercisesOf({ items, last }: Breakdown, liftUnit: Unit): (PostExercise 
     const prev = best ? last.get(liftKey(ex.id, se.machine_id)) ?? null : null;
     return {
       id: ex.id, name: ex.name, machine_id: se.machine_id, machine: machine?.name ?? null,
-      weight: best?.w ?? null, reps: best?.r ?? 0, all: done.map(x => [x.w, x.r] as [number | null, number]), note: se.note, unit,
+      weight: best?.w ?? null, reps: best?.r ?? 0, all: done.map(x => [x.w, x.r] as [number | null, number]), note: se.note, unit, pos: se.position,
       last: prev && { ...prev, weight: shown(prev.weight, prev.unit) },
     };
   });
 }
+/** Its cardio exercises with their totals, each in its own distance unit. */
+const cardioOf = ({ items }: Breakdown, liftUnit: Unit): CardioShown[] => items.filter(it => isCardio(it.ex)).flatMap(({ ex, se, machine, sets }) => {
+  const cfg = cardioConfig(ex);
+  const shown = showCardio({ id: ex.id, machine_id: se.machine_id, name: `${ex.name}${machine ? ` · ${machine.name}` : ''}`, pos: se.position, note: se.note }, cfg, sets, distOf(cfg, liftUnit));
+  return shown ? [shown] : [];
+});
 const score = (x: { exact: number; r: number }) => x.exact * (1 + x.r / 30);

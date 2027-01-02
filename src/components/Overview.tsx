@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { copyProgram, UnknownExercise, type SharedProgram } from '@/db/repo';
+import { cardioConfig, distFor, planText } from '@/lib/cardio';
 import { exerciseName, type PublicProfile } from '@/lib/social';
 import { useApp, useTheme } from '@/lib/store';
 import { cleanScheme, schemeSummary } from '@/lib/training';
@@ -100,7 +101,7 @@ function Programs({ p, programs, me, onReported }: { p: PublicProfile; programs:
 }
 
 function ProgramDays({ p, program, me, onReported }: { p: PublicProfile; program: Shown; me?: string; onReported?: () => void }) {
-  const { db, bump, theme: t } = useApp();
+  const { db, bump, liftUnit, theme: t } = useApp();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [reporting, setReporting] = useState(false);
@@ -124,7 +125,7 @@ function ProgramDays({ p, program, me, onReported }: { p: PublicProfile; program
           {d.exercises.map((x, j) => (
             <Row key={j} gap={12} style={{ justifyContent: 'space-between' }}>
               <Txt style={{ flex: 1 }}>{exerciseName(x)}</Txt>
-              <Txt k="small" num style={{ flexShrink: 1, textAlign: 'right' }}>{schemeSummary(cleanScheme(x.scheme))}</Txt>
+              <Txt k="small" num style={{ flexShrink: 1, textAlign: 'right' }}>{(sc => (sc.cardio ? planText(sc, cardioConfig({ name: exerciseName(x) }), distFor(liftUnit)) : schemeSummary(sc)))(cleanScheme(x.scheme))}</Txt>
             </Row>
           ))}
         </View>

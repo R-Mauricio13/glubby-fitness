@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { CardioTargetEditor, cardioPlanText } from '@/components/CardioTarget';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { IconDown, IconUp } from '@/components/icons';
 import { SchemeEditor } from '@/components/SchemeEditor';
@@ -8,8 +9,9 @@ import { SwapListSheet } from '@/components/SwapSheet';
 import { Btn, Card, Chip, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
   addDay, addProgramExercise, deleteDay, deleteProgram, duplicateProgram, getActiveProgram, getProgramFull, moveProgramExercise, parseSwaps, programProgress,
-  removeProgramExercise, setActiveProgram, updateDay, updateProgram, updateProgramExercise, type Program,
+  removeProgramExercise, setActiveProgram, updateDay, updateProgram, updateProgramExercise, type Exercise, type Program,
 } from '@/db/repo';
+import { isCardio } from '@/lib/cardio';
 import { useApp, useData } from '@/lib/store';
 import { DEFAULT_SCHEME, schemeSummary, type Scheme } from '@/lib/training';
 import { exerciseUnit, type Unit } from '@/lib/units';
@@ -24,7 +26,8 @@ export default function ProgramScreen() {
     return full ? { full, prog: await programProgress(d, full.program), active: await getActiveProgram(d) } : null;
   }, [id]);
   const [pickFor, setPickFor] = useState<string | null>(null); // day id
-  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme; unit: Unit } | null>(null);
+  // `cardio`: the exercise, when it's cardio: its target editor instead of sets and reps.
+  const [scheme, setScheme] = useState<{ peId?: string; dayId?: string; exId?: string; name: string; initial?: Scheme; unit: Unit; cardio?: Exercise } | null>(null);
   const [swapList, setSwapList] = useState<{ peId: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ dayId: string; name: string } | null>(null);
   const [settings, setSettings] = useState(false);
@@ -89,9 +92,9 @@ export default function ProgramScreen() {
                 <Pressable onPress={() => save(() => moveProgramExercise(db, day.id, pe.id, 1))} style={{ padding: 2, opacity: i < items.length - 1 ? 1 : 0.3 }} accessibilityLabel={`Move ${ex.name} down`}><IconDown color={t.mute} size={18} /></Pressable>
               </View>
               <View style={{ flex: 1 }}>
-                <Pressable onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s, unit: exerciseUnit(ex, liftUnit) })} accessibilityRole="button">
+                <Pressable onPress={() => setScheme({ peId: pe.id, name: ex.name, initial: s, unit: exerciseUnit(ex, liftUnit), cardio: isCardio(ex) ? ex : undefined })} accessibilityRole="button">
                   <Txt>{ex.name}</Txt>
-                  <Txt k="small">{schemeSummary(s)} · tap to change</Txt>
+                  <Txt k="small">{isCardio(ex) ? cardioPlanText(s, ex, liftUnit) : schemeSummary(s)} · tap to change</Txt>
                 </Pressable>
                 <Pressable onPress={() => setSwapList({ peId: pe.id, name: ex.name })} accessibilityRole="button" hitSlop={6} style={{ paddingTop: 6, alignSelf: 'flex-start' }}>
                   <Txt k="small" style={{ color: t.acc }}>{picks ? `Swap list · ${picks}` : '+ Swap list'}</Txt>
@@ -113,9 +116,15 @@ export default function ProgramScreen() {
 
       <ExercisePicker open={!!pickFor} onClose={() => setPickFor(null)} onPick={ex => {
         const dayId = pickFor!; setPickFor(null);
-        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME, unit: exerciseUnit(ex, liftUnit) });
+        setScheme({ dayId, exId: ex.id, name: ex.name, initial: DEFAULT_SCHEME, unit: exerciseUnit(ex, liftUnit), cardio: isCardio(ex) ? ex : undefined });
       }} />
-      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme} onClose={() => setScheme(null)} initial={scheme?.initial} unit={scheme?.unit ?? liftUnit} title={scheme?.name ?? ''}
+      <CardioTargetEditor key={scheme?.cardio ? `c:${scheme.peId ?? `${scheme.dayId}:${scheme.exId}`}` : 'closed'} open={!!scheme?.cardio} onClose={() => setScheme(null)}
+        ex={scheme?.cardio ?? null} initial={scheme?.initial}
+        onSave={s => {
+          const cur = scheme!; setScheme(null);
+          save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
+        }} />
+      <SchemeEditor key={scheme ? scheme.peId ?? `${scheme.dayId}:${scheme.exId}` : 'closed'} open={!!scheme && !scheme.cardio} onClose={() => setScheme(null)} initial={scheme?.initial} unit={scheme?.unit ?? liftUnit} title={scheme?.name ?? ''}
         onSave={s => {
           const cur = scheme!; setScheme(null);
           save(() => (cur.peId ? updateProgramExercise(db, cur.peId, s) : addProgramExercise(db, cur.dayId!, cur.exId!, s)));
