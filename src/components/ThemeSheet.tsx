@@ -122,7 +122,7 @@ function Preview({ th }: { th: Theme }) {
         <Row gap={14}>
           <Text style={[{ color: th.down, fontSize: 14 }, font('600')]}>+5 lb</Text>
           <Text style={[{ color: th.up, fontSize: 14 }, font('600')]}>−2 lb</Text>
-          <Text style={{ color: th.dim, fontSize: 13 }}>placeholder</Text>
+          <Text style={{ color: th.dim, fontSize: 13 }}>hint text</Text>
         </Row>
       </View>
       <View style={{ backgroundColor: th.acc, borderRadius: 12, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
