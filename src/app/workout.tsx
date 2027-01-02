@@ -15,6 +15,7 @@ import {
 } from '@/db/repo';
 import { dropWaitingPhoto, waitingPhoto } from '@/lib/postPhotos';
 import { stopRest } from '@/lib/restTimer';
+import { usePagerKeys } from '@/lib/sideWheel';
 import { useApp, useData } from '@/lib/store';
 import { useMe } from '@/lib/social';
 import { DEFAULT_SCHEME, sessionTotals } from '@/lib/training';
@@ -58,18 +59,21 @@ export default function Workout() {
   // In a browser each page sits in an extra box that doesn't hold it to the pager's height; without `flex` it couldn't scroll.
   const page = Platform.OS === 'web' ? { width, flex: 1 } : { width };
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
-  const { session, items } = data;
-  const totals = sessionTotals(items, liftUnit);
-  const quick = !session.program_id;
-  const pages = items.length + (quick ? 1 : 0) + 1; // exercises, [add page], review
+  const dots = useRef<ComponentRef<typeof View>>(null);
+  // A computer: arrow keys, a sideways wheel, or the wheel over the dots turn pages (touch swiping is the ScrollView's own).
+  const pages = data ? data.items.length + (data.session.program_id ? 0 : 1) + 1 : 0; // exercises, [add page], review
   const go = (i: number) => {
     const j = Math.max(0, Math.min(pages - 1, i));
     pager.current?.scrollTo({ x: j * width, animated: true });
     setIdx(j);
     if (j === pages - 1) reload(); // the review page lists what was logged
   };
+  usePagerKeys(pager, dots, !!data, by => go(idx + by));
+
+  if (!data) return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} />;
+  const { session, items } = data;
+  const totals = sessionTotals(items, liftUnit);
+  const quick = !session.program_id;
   const swiped = (x: number) => {
     const j = Math.round(x / width);
     if (j !== idx) { setIdx(j); if (j === pages - 1) reload(); }
@@ -97,14 +101,14 @@ export default function Workout() {
         <Txt k="h3" style={{ flex: 1 }} numberOfLines={1}>{session.name}{session.week ? ` · week ${session.week}` : ''}</Txt>
         <Txt k="mute" num>{idx < items.length ? `${idx + 1}/${items.length}` : idx === reviewIdx ? 'Review' : 'Add'}</Txt>
       </Row>
-      <Row gap={3} style={{ paddingHorizontal: 18, paddingTop: 4 }}>
+      <View ref={dots} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 18, paddingTop: 4 }}>
         {Array.from({ length: pages }, (_, i) => (
           <Pressable key={i} onPress={() => go(i)} style={{ flex: 1, height: 20, justifyContent: 'center' }} accessibilityLabel={`Go to page ${i + 1}`}>
             <View style={{ height: i === idx ? 6 : 4, borderRadius: 3,
               backgroundColor: i === idx ? t.acc : i < items.length && isLogged(items[i]) ? t.acc + '88' : t.line }} />
           </Pressable>
         ))}
-      </Row>
+      </View>
 
       <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         onMomentumScrollEnd={e => swiped(e.nativeEvent.contentOffset.x)}
@@ -115,8 +119,8 @@ export default function Workout() {
           settle.current = setTimeout(() => swiped(x), 150);
         } : undefined} style={{ flex: 1 }}>
         {items.map(it => (
-          // A new unit for the exercise shows its page again, converted.
-          <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}:${exerciseUnit(it.ex, liftUnit)}`} style={page}>
+          // A new machine starts the page again; a new unit converts it in place (ExercisePage).
+          <View key={`${it.se.id}:${it.ex.id}:${it.machine?.id ?? ''}`} style={page}>
             <KeyboardScroll below={foot} contentContainerStyle={{ padding: 18, paddingTop: 10, paddingBottom: 24 }}>
               <ExercisePage seId={it.se.id} sessionId={session.id} ex={it.ex} machine={it.machine} cue={it.cue} scheme={it.scheme} sets={it.sets} note={it.se.note}
                 onMachine={async m => { await setSessionMachine(db, it.se.id, m); reload(); }}

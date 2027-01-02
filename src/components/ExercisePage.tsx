@@ -42,7 +42,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   onMachine: (id: string | null) => void;
 }) {
   const { db, liftUnit, theme: t, bump } = useApp();
-  // Everything on this page is in the exercise's unit. The workout remounts the page when it changes.
+  // Everything on this page is in the exercise's unit. When it changes, the boxes convert in place (no remount, no flash).
   const unit = exerciseUnit(ex, liftUnit);
 
   const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
@@ -64,6 +64,14 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   const [setup, setSetup] = useState<PlateSetup>(() => plateSetupOf(own, unit));
   const [calc, setCalc] = useState<{ open: boolean; slot: SetSlot }>(() => ({ open: false, slot: slots[0] }));
   const step = stepOf(unit);
+  // A new unit (the lb/kg button, or the lifting setting): convert what's in the boxes. Stored sets keep the unit they were typed in.
+  const [shownIn, setShownIn] = useState(unit);
+  if (shownIn !== unit) {
+    setShownIn(unit);
+    setVals(v => Object.fromEntries(Object.entries(v).map(([i, x]) => [i,
+      x.raw ? valIn(unit, x.raw.w, x.raw.u, x.r) : x.w === '' ? x : valIn(unit, +x.w, shownIn, x.r)])));
+    setSetup(plateSetupOf(own, unit));
+  }
 
   // Start each weight from last time once history has loaded (once per page).
   useEffect(() => {
