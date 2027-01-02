@@ -28,6 +28,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/sync.ts` sync engine (phone side), `supabase/migrations/` server side, `auth.ts` sign-in. A new synced column needs a step in
   `schema.ts` and a new server migration.
 - `src/lib/social.ts` follows, feed, kudos (server functions in `supabase/migrations/0002…`, online only), `src/components/Post.tsx` post cards (`post/[id].tsx` shows one in full, with `Comments.tsx`); `activity.ts` the Feed dot; `review.tsx` reports, admin only. `src/lib/photos.ts` profile photos (Supabase Storage), `postPhotos.ts` + `components/PostPhoto.tsx` the photo on a post (upload queue, private bucket).
+- Saved workouts: `program_days` under `program_id = SAVED` ('saved', no programs row) in `repo.ts`; `SavedWorkouts.tsx` on Train,
+  `saved/[id].tsx` edits one with `DayEditor.tsx` (the builder's day card, shared). A started one is a session with no program and `day_id` = it.
 - Copying programs: `copyProgram` / `duplicateProgram` in `repo.ts`, shown by `Overview.tsx`, chosen in `PublicProfileCard.tsx` (server `0010`). Run anything that comes from
   another person's phone through limits before saving it (`cleanScheme`).
 - Browser differences: `src/lib/browserKeyboard.ts` (keyboard), no `onMomentumScrollEnd`, and pages of a `pagingEnabled` ScrollView need `flex: 1` or they can't scroll.

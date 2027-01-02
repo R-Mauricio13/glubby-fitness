@@ -63,10 +63,9 @@ export default function ProgramScreen() {
       </Card>
 
       {days.map(({ day, items }) => (
-        <DayCard key={day.id} day={day} items={items} weekdays={program.schedule === 'weekdays'} open={edit.open} actions={<>
-          <Btn small title="Save as a workout" onPress={() => saveAsWorkout(day.id)} />
-          <ConfirmBtn small title="Delete day" confirm="Tap to delete" onPress={() => save(() => deleteDay(db, day.id))} />
-        </>} />
+        <DayCard key={day.id} day={day} items={items} weekdays={program.schedule === 'weekdays'} open={edit.open}
+          link={{ title: 'Save as a workout', onPress: () => saveAsWorkout(day.id) }}
+          actions={<ConfirmBtn small title="Delete day" confirm="Tap to delete" onPress={() => save(() => deleteDay(db, day.id))} />} />
       ))}
 
       <Btn title="+ Add a day" onPress={() => save(() => addDay(db, program.id, `Day ${days.length + 1}`))} />

@@ -70,6 +70,10 @@ Then machines sync, posts say "Leg press · Cybex", and friends' lifts are per m
 After 0012, paste all of `supabase/migrations/0013_units.sql` and press **Run** once, before anyone uses a version with units per kind (0.6.0).
 Every set and weigh-in gets its owner's unit; what others see stays in the owner's lifting unit, converted on their phone. RJ ran both on 2027-01-01.
 
+## Update: saved workouts
+Paste all of `supabase/migrations/0014_saved_workouts.sql` and press **Run** once (one new column, nothing else changes). Saved workouts sync
+without it too; until it runs, the server drops where a copied one came from ("From @name"), which nothing sets yet.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`

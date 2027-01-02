@@ -57,9 +57,11 @@ export function useDayEditor(what: string): { open: Open; sheets: ReactNode } {
 
 /**
  * One day's exercises, as in the program builder: rename, weekday (`weekdays`), order, sets, swap list, remove, add.
- * Also a saved workout's. `actions` go beside "+ Add exercise" (Delete day, Save as a workout).
+ * Also a saved workout's. `actions` go beside "+ Add exercise" (Delete day); `link` under the count (Save as a workout).
  */
-export function DayCard({ day, items, weekdays, open, actions }: DayFull & { weekdays: boolean; open: Open; actions?: ReactNode }) {
+export function DayCard({ day, items, weekdays, open, actions, link }: DayFull & {
+  weekdays: boolean; open: Open; actions?: ReactNode; link?: { title: string; onPress: () => void };
+}) {
   const { db, bump, liftUnit, theme: t } = useApp();
   const save = async (fn: () => Promise<unknown>) => { await fn(); bump(); };
   return (
@@ -69,7 +71,14 @@ export function DayCard({ day, items, weekdays, open, actions }: DayFull & { wee
           <Txt k="h3">{day.name}</Txt>
           <Txt k="small">Tap to rename{weekdays ? ` · ${day.weekday != null ? WD[day.weekday] : 'no weekday'}` : ''}</Txt>
         </Pressable>
-        <Txt k="small">{items.length} {items.length === 1 ? 'exercise' : 'exercises'}</Txt>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Txt k="small">{items.length} {items.length === 1 ? 'exercise' : 'exercises'}</Txt>
+          {link ? (
+            <Pressable onPress={link.onPress} accessibilityRole="button" hitSlop={6}>
+              <Txt k="small" style={{ color: t.acc }}>{link.title}</Txt>
+            </Pressable>
+          ) : null}
+        </View>
       </Row>
       {weekdays ? (
         <Row gap={4} style={{ flexWrap: 'wrap' }}>
@@ -97,7 +106,7 @@ export function DayCard({ day, items, weekdays, open, actions }: DayFull & { wee
           </Row>
         );
       })}
-      <Row style={{ flexWrap: 'wrap' }}>
+      <Row>
         <Btn small title="+ Add exercise" onPress={() => open.pick(day.id)} style={{ flex: 1 }} />
         {actions}
       </Row>
