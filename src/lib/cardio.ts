@@ -207,8 +207,9 @@ export function cardioLine(totals: Record<string, number>, c: CardioConfig, du: 
     : def.sum || def.key === 'time' || def.key === 'dist' ? fmtField(def, value, du) : `${def.label.toLowerCase()} ${fmtField(def, value, du)}`)).join(' · ');
 }
 /** One segment's numbers as a line, time and distance first: "10:00 · 1 mi · 6 mph · 2%". */
+const lead = (k: string) => (k === 'time' ? 0 : k === 'dist' ? 1 : 2);
 export const segmentLine = (v: Record<string, number>, c: CardioConfig, du: Dist) => {
-  const parts = orderedTotals(v, c), lead = (k: string) => (k === 'time' ? 0 : k === 'dist' ? 1 : 2);
+  const parts = orderedTotals(v, c);
   return [...parts].sort((a, b) => lead(a.def.key) - lead(b.def.key)).map(({ def, value }) => fmtField(def, value, du)).join(' · ');
 };
 
@@ -271,14 +272,15 @@ export function summarize(rows: { data?: string | null }[], c: CardioConfig, du:
 /** A cardio exercise as a post or a workout's page shows it: the one line, every total, and each segment when there are several. */
 export type CardioShown = {
   id: string; machine_id?: string | null; name: string; /** Its place in the workout. */ pos?: number; note?: string | null;
-  line: string; totals: { label: string; text: string }[]; segs: string[]; time: number;
+  /** `sum`: a total that adds up (time, distance); the others are averages. */ line: string; totals: { label: string; text: string; sum: boolean }[]; segs: string[]; time: number;
 };
 export function showCardio(base: Pick<CardioShown, 'id' | 'machine_id' | 'name' | 'pos' | 'note'>, c: CardioConfig, rows: { data?: string | null }[], du: Dist): CardioShown | null {
   const s = summarize(rows, c, du);
   if (!s) return null;
   return {
     ...base, line: s.line, time: s.totals.time ?? 0,
-    totals: orderedTotals(s.totals, c).map(({ def, value }) => ({ label: def.sum ? def.label : `Avg ${def.label.toLowerCase()}`, text: fmtField(def, value, du) })),
+    totals: orderedTotals(s.totals, c).sort((a, b) => lead(a.def.key) - lead(b.def.key))
+      .map(({ def, value }) => ({ label: def.sum ? def.label : `Avg ${def.label.toLowerCase()}`, text: fmtField(def, value, du), sum: def.sum })),
     segs: s.segs.length > 1 ? s.segs.map(g => segmentLine(segmentIn(g, du), c, du)) : [],
   };
 }

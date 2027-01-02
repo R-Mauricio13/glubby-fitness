@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { cardioSegments, cardioWithHistory, type Exercise } from '@/db/repo';
 import {
-  cardioConfig, cardioLine, cardioTotals, distOf, fieldsOf, fmtField, orderedTotals, parseSegment, type CardioConfig, type Dist, type FieldDef, type Segment,
+  cardioConfig, cardioLine, cardioTotals, distOf, fieldsOf, fmtField, orderedTotals, parseSegment, unitText, type CardioConfig, type Dist, type FieldDef, type Segment,
 } from '@/lib/cardio';
 import { useApp, useData } from '@/lib/store';
 import { fmtDate } from '@/lib/util';
@@ -69,12 +69,12 @@ function CardioCard({ ex, du }: { ex: Exercise; du: Dist }) {
     <Card>
       <Txt k="h2">{ex.name}</Txt>
       {ex.note ? <Txt k="dim">{ex.note}</Txt> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      <Row gap={6} style={{ flexWrap: 'wrap' }}>
         {fields.map(f => <Chip key={f.key} title={f.label} on={f.key === field?.key} onPress={() => setPick(f.key)} />)}
-      </ScrollView>
+      </Row>
       {field && last ? (
         <>
-          <LineChart legend={[`${what}${field.kind === 'time' || field.kind === 'pace' ? ', minutes' : ''}`]}
+          <LineChart legend={[`${what}${field.kind === 'time' || field.kind === 'pace' ? ', minutes' : unitText(field, du) ? `, ${unitText(field, du)}` : ''}`]}
             points={pts.map(s => ({ t: s.t, v: chartValue(field, s.totals[field.key]), label: fmtField(field, s.totals[field.key], du) }))} />
           <Row style={{ flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 22, rowGap: 10 }}>
             <View><Txt k="big" num>{fmtField(field, last.totals[field.key], du)}</Txt><Txt k="small">Latest · {what.toLowerCase()}</Txt></View>

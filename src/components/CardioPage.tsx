@@ -183,7 +183,7 @@ function FieldBox({ def, du, draft, placeholder, seg, onChange }: {
   def: FieldDef; du: Dist; draft: Draft; placeholder: Draft; seg: number; onChange: (key: string, v: string) => void;
 }) {
   const t = useTheme();
-  const box = { flex: 1, minWidth: 0, height: 52, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink,
+  const box = { minWidth: 0, height: 52, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink,
     fontSize: 20, fontWeight: '700' as const, textAlign: 'center' as const, paddingHorizontal: 6 };
   const unit = unitText(def, du);
   return (
@@ -192,10 +192,10 @@ function FieldBox({ def, du, draft, placeholder, seg, onChange }: {
       {isClock(def) ? (
         <Row gap={4}>
           <TextInput value={draft[`${def.key}.m`] ?? ''} onChangeText={v => onChange(`${def.key}.m`, v)} keyboardType="number-pad" selectTextOnFocus
-            placeholder={placeholder[`${def.key}.m`] ?? 'min'} placeholderTextColor={t.dim} accessibilityLabel={`${def.label} minutes, segment ${seg}`} style={[box, NUM]} />
+            placeholder={placeholder[`${def.key}.m`] ?? 'min'} placeholderTextColor={t.dim} accessibilityLabel={`${def.label} minutes, segment ${seg}`} style={[box, { flex: 1 }, NUM]} />
           <Txt k="mute">:</Txt>
           <TextInput value={draft[`${def.key}.s`] ?? ''} onChangeText={v => onChange(`${def.key}.s`, v)} keyboardType="number-pad" selectTextOnFocus
-            placeholder={placeholder[`${def.key}.s`] ?? 'sec'} placeholderTextColor={t.dim} accessibilityLabel={`${def.label} seconds, segment ${seg}`} style={[box, NUM]} />
+            placeholder={placeholder[`${def.key}.s`] ?? 'sec'} placeholderTextColor={t.dim} accessibilityLabel={`${def.label} seconds, segment ${seg}`} style={[box, { flex: 1 }, NUM]} />
         </Row>
       ) : (
         <TextInput value={draft[def.key] ?? ''} onChangeText={v => onChange(def.key, v)} keyboardType="decimal-pad" selectTextOnFocus

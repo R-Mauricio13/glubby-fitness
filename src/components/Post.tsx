@@ -267,8 +267,8 @@ function CardioRow({ c, onPress }: { c: CardioShown; onPress?: (id: string) => v
         <Txt style={{ flex: 1, fontWeight: '600' }}>{c.name}</Txt>
         {onPress ? <Text style={{ color: t.mute, fontSize: 18 }}>›</Text> : null}
       </Row>
-      <Txt num>{c.totals.map(x => x.text).join('   ')}</Txt>
-      {c.totals.some(x => x.label.startsWith('Avg')) ? <Txt k="small" num>{c.totals.filter(x => x.label.startsWith('Avg')).map(x => `${x.label} ${x.text}`).join(' · ')}</Txt> : null}
+      {c.totals.some(x => x.sum) ? <Txt num>{c.totals.filter(x => x.sum).map(x => x.text).join('   ')}</Txt> : null}
+      {c.totals.some(x => !x.sum) ? <Txt k="small" num>{c.totals.filter(x => !x.sum).map(x => `${x.label} ${x.text}`).join(' · ')}</Txt> : null}
       {c.segs.map((s, i) => <Txt key={i} k="small" num>{i + 1}. {s}</Txt>)}
       {c.note?.trim() ? <Txt k="small">{c.note.trim()}</Txt> : null}
     </Pressable>

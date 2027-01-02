@@ -39,7 +39,7 @@ export function CardioTargetEditor({ open, onClose, ex, initial, onSave }: {
     return out;
   });
   const set = (k: string, v: string) => setBoxes(b => ({ ...b, [k]: v.replace(',', '.').replace(/[^\d.]/g, '') }));
-  const box = { flex: 1, minWidth: 0, height: 48, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, fontSize: 18, textAlign: 'center' as const };
+  const box = { minWidth: 0, height: 48, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well, color: t.ink, fontSize: 18, textAlign: 'center' as const };
 
   const save = () => {
     const target: Record<string, number> = {};
@@ -59,10 +59,10 @@ export function CardioTargetEditor({ open, onClose, ex, initial, onSave }: {
           {isClock(f) ? (
             <Row gap={6}>
               <TextInput value={boxes[`${f.key}.m`] ?? ''} onChangeText={v => set(`${f.key}.m`, v)} keyboardType="number-pad" placeholder="min" placeholderTextColor={t.dim}
-                accessibilityLabel={`Target ${f.label.toLowerCase()}, minutes`} style={[box, NUM]} />
+                accessibilityLabel={`Target ${f.label.toLowerCase()}, minutes`} style={[box, { flex: 1 }, NUM]} />
               <Txt k="mute">:</Txt>
               <TextInput value={boxes[`${f.key}.s`] ?? ''} onChangeText={v => set(`${f.key}.s`, v)} keyboardType="number-pad" placeholder="sec" placeholderTextColor={t.dim}
-                accessibilityLabel={`Target ${f.label.toLowerCase()}, seconds`} style={[box, NUM]} />
+                accessibilityLabel={`Target ${f.label.toLowerCase()}, seconds`} style={[box, { flex: 1 }, NUM]} />
             </Row>
           ) : (
             <TextInput value={boxes[f.key] ?? ''} onChangeText={v => set(f.key, v)} keyboardType="decimal-pad" placeholder="—" placeholderTextColor={t.dim}
