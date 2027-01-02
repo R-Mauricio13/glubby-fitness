@@ -33,6 +33,9 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - Browser differences: `src/lib/browserKeyboard.ts` (keyboard), no `onMomentumScrollEnd`, and pages of a `pagingEnabled` ScrollView need `flex: 1` or they can't scroll.
   Test scrolling with real touch events (CDP `Input.dispatchTouchEvent`): Playwright's own scrolling also works on pages a finger can't move.
 - For on/off states use `aria-checked`, `aria-expanded` and so on: the web build ignores `accessibilityState`.
+- Cardio: `src/lib/cardio.ts` (fields, segments, totals, pure), `CardioPage.tsx` (workout page), `CardioTarget.tsx` (program target),
+  `CardioProgress.tsx`. An exercise is cardio when `muscle = 'cardio'`; a segment is a set row with `data` (weight and reps empty).
+  Lifting numbers leave out rows with `data`.
 - `src/components/Lifts.tsx` (lift chart and list) and `WeighTrend` in `HomeCards.tsx` serve both your own data and a friend's: reuse them.
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
 - `src/components/TopBar.tsx` is the stack header on Android (back arrow + title); set titles through `options.title` as usual.

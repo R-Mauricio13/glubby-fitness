@@ -191,11 +191,14 @@ export const boxValue = (d: FieldDef, x: number) => (d.kind === 'dist' ? trim(x,
 /** Minutes and seconds for a time box. */
 export const minSec = (s: number) => ({ m: String(Math.floor(Math.round(s) / 60)), s: String(Math.round(s) % 60) });
 
-/** Totals in the order to show them: the exercise's fields first, then anything else that has a number. */
+/**
+ * Totals in the order to show them: the exercise's fields first, then any other field that has a number. Numbers of a
+ * field it no longer has (a deleted one of its own) stay stored but don't show: there's no name for them.
+ */
 export function orderedTotals(totals: Record<string, number>, c: CardioConfig) {
   const all = fieldsOf(c), by = new Map(all.map(x => [x.key, x]));
-  const keys = [...new Set([...c.on, ...all.map(x => x.key), ...Object.keys(totals)])].filter(k => totals[k] != null);
-  return keys.map(k => ({ def: by.get(k) ?? { key: k, label: k, kind: 'num' as const, unit: '', sum: false, max: CUSTOM_MAX }, value: totals[k] }));
+  const keys = [...new Set([...c.on, ...all.map(x => x.key)])].filter(k => totals[k] != null);
+  return keys.map(k => ({ def: by.get(k)!, value: totals[k] }));
 }
 
 /** One line for a post or a list: "30:00 · 1.8 mi · avg HR 148". Time and distance, then up to two more of its fields. */

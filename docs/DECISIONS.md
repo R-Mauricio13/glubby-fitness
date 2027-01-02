@@ -285,3 +285,20 @@ Add new decisions at the bottom of the right section with the date; never silent
   Custom themes: accent, background shade, up/down, live preview, contrast guard.
 - **Font:** Saira Semi Condensed for headings, labels and numbers (RJ: no common AI fonts; this one reads like a sports-watch display and suits cardio numbers).
 - **Fixes:** lb/kg flicker on an exercise's unit button in a workout; sideways scrolling on PC (workout pages, chip rows); chart units easier to tell apart.
+
+## 2027-01-01 · Cardio build (Claude, inside RJ's 0.7.0 decisions)
+- **Kind = muscle 'cardio'**, not a new column: every version and the server already carry `muscle`, so a cardio exercise stays a readable
+  exercise on 0.6.0 (shown as "cardio · machine") and in backups. Built-in cardio exercises start with the library's default fields.
+- **Segments are `session_sets` rows with `data`** (JSON `{du, v}`), weight and reps NULL, same fixed id. Everything lifting (volume, e1RM,
+  PRs, movers, plates, friends' lifts) already needs `reps > 0`, so older apps and servers count nothing; new queries also skip rows with `data`.
+  `unit` on a segment is lb for mi and kg for km, only to satisfy the column (0013 allows lb/kg).
+- **Fields on `exercises.cardio`** (JSON: fields on, own fields with name/unit/adds up or averages, own distance unit). Switching a field off
+  keeps numbers already logged. Distance follows the lifting unit (lb → mi) unless switched on the exercise's page; speed, pace and elevation follow it.
+- **Time as minutes + seconds boxes** (number pad on every phone, no colon needed). Pace and split too.
+- **Totals on the phone, not the server**: the feed sends each cardio exercise's raw segments (max 50) and fields; `lib/cardio.ts` checks every
+  number (key shapes, 0..max per field, 40 fields, 4000 chars) and totals in the viewer's unit. One implementation for posts, history, Progress, Excel.
+  Sums for time/distance/calories…, time-weighted averages for the rest, speed and pace from time ÷ distance when not typed.
+- **Targets** ride on the slot's scheme: `{type: 'straight', sets: segments, repsLo: 1, repsHi: 1, cardio: {target, du}}`; older apps show "1 × 1".
+- **Progress**: a Cardio tab beside Lifts; one chart per exercise (machines together), chips to pick the number; pace/split "Fastest" = lowest.
+- **Excel**: a Cardio tab, a row per segment, a column per field used (own fields by name), a total row; times in minutes, pace as 8:05.
+- Not done: a friend's cardio charts on their profile; copying a program doesn't bring the owner's own cardio fields (defaults are used).

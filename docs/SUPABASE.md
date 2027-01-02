@@ -70,6 +70,11 @@ Then machines sync, posts say "Leg press · Cybex", and friends' lifts are per m
 After 0012, paste all of `supabase/migrations/0013_units.sql` and press **Run** once, before anyone uses a version with units per kind (0.6.0).
 Every set and weigh-in gets its owner's unit; what others see stays in the owner's lifting unit, converted on their phone. RJ ran both on 2027-01-01.
 
+## Update: cardio
+After 0013, paste all of `supabase/migrations/0015_cardio.sql` and press **Run** once, **before** anyone signed in uses 0.7.0 (APK or web app).
+Until then the server drops cardio numbers and cardio field settings when a phone sends them (the phone keeps its own), and posts show no cardio.
+It doesn't need 0014; either can go first. Older apps (0.6.0) keep working: they see cardio as empty sets and leave its numbers alone when they edit.
+
 ## 4. Google sign-in
 1. In https://console.cloud.google.com create a project, then open **Google Auth Platform** and fill in the app name and your email. Audience: **External**.
 2. **Clients → Create client → Web application**. Under **Authorized redirect URIs** add `https://<your project>.supabase.co/auth/v1/callback`
