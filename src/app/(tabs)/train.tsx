@@ -1,18 +1,20 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { IconNext } from '@/components/icons';
-import { Btn, Card, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
+import { Btn, Card, ConfirmBtn, Field, Row, Rows, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
-  closeSession, createProgram, deleteSession, getOpenSession, listPrograms, loggedSets, programProgress, startProgramSession, startQuickSession, type Program,
+  closeSession, createProgram, deleteSession, getOpenSession, listPrograms, loggedSets, programProgress, startProgramSession, startQuickSession,
+  type Program, type Session,
 } from '@/db/repo';
 import { openWorkout } from '@/lib/openWorkout';
 import { stopRest } from '@/lib/restTimer';
 import { useApp, useData } from '@/lib/store';
 import { fmtDate } from '@/lib/util';
+import { alpha } from '@/theme/themes';
 
 export default function Train() {
-  const { db, bump, theme: t } = useApp();
+  const { db, bump } = useApp();
   const data = useData(async d => {
     const programs = await listPrograms(d);
     const active = programs.find(p => p.active) ?? null;
@@ -65,41 +67,7 @@ export default function Train() {
         </Card>
       ) : null}
 
-      {active && prog ? (
-        <Card>
-          <Txt k="label">Active program</Txt>
-          <Txt k="h2">{active.name}</Txt>
-          <Txt k="mute">Block {active.block} · week {prog.week} of {active.weeks}</Txt>
-          <View style={{ gap: 8 }}>
-            {prog.days.map(day => {
-              const done = prog.doneIn(prog.week).has(day.id);
-              const isNext = prog.next?.id === day.id;
-              const running = !!open && open.day_id === day.id && open.week === prog.week && open.block === active.block;
-              return (
-                <Card key={day.id} onPress={() => (running ? resume(open.id) : start(() => startProgramSession(db, active, day, prog.week)))}
-                  style={[{ backgroundColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-                    done && !running && { opacity: 0.6 }, (isNext || running) && { borderColor: t.acc, borderWidth: 1.5 }]}>
-                  <View accessibilityLabel={done ? 'Done' : undefined} style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-                    borderWidth: 1.5, borderColor: done ? t.acc : t.dim, backgroundColor: done ? t.acc : 'transparent' }}>
-                    {done ? <Txt style={{ color: t.on, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>✓</Txt> : null}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Txt k="h3">{day.name}</Txt>
-                    {day.weekday != null && active.schedule === 'weekdays' ? <Txt k="small">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.weekday]}</Txt> : null}
-                  </View>
-                  {running ? <Txt k="label">In progress</Txt>
-                    : done ? <Txt k="mute" num>{fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0)}</Txt>
-                    : isNext ? <View style={{ backgroundColor: t.acc, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}><Txt style={{ color: t.on, fontWeight: '700', fontSize: 14 }}>Start</Txt></View>
-                    : null}
-                  <IconNext size={20} color={t.mute} />
-                </Card>
-              );
-            })}
-            {!prog.days.length ? <Txt k="mute">No days yet. Open the program to add some.</Txt> : null}
-          </View>
-          <Btn title="Edit program" onPress={() => router.push({ pathname: '/program/[id]', params: { id: active.id } })} />
-        </Card>
-      ) : null}
+      {active && prog ? <ActiveProgram program={active} prog={prog} open={open} onStart={start} onResume={resume} /> : null}
 
       {active || open ? null : <Btn kind="primary" title="Start new workout" onPress={quick} />}
 
@@ -136,5 +104,75 @@ export default function Train() {
         <Btn kind="primary" title="Create and add days" onPress={create} />
       </Sheet>
     </Screen>
+  );
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * The active program as the hero of Train: accent-tinted, with an "Active" pill, block and week, a bar of this week's
+ * days, the next day's Start, and every day (done ones ticked with their date). Other programs stay plain below.
+ */
+function ActiveProgram({ program: p, prog, open, onStart, onResume }: {
+  program: Program; prog: Awaited<ReturnType<typeof programProgress>>; open: Session | null | undefined;
+  onStart: (begin: () => Promise<string>) => void; onResume: (id: string) => void;
+}) {
+  const { db, theme: t } = useApp();
+  const doneNow = prog.doneIn(prog.week);
+  const doneCount = prog.days.filter(d => doneNow.has(d.id)).length;
+  const runs = (dayId: string) => !!open && open.day_id === dayId && open.week === prog.week && open.block === p.block;
+  const tap = (day: (typeof prog.days)[number]) => (runs(day.id) ? onResume(open!.id) : onStart(() => startProgramSession(db, p, day, prog.week)));
+  const next = prog.next;
+  const edit = () => router.push({ pathname: '/program/[id]', params: { id: p.id } });
+  return (
+    <View style={{ borderRadius: 18, borderWidth: 1.5, borderColor: t.acc, backgroundColor: alpha(t.acc, 0.1), padding: 16, gap: 12 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ backgroundColor: t.acc, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+          <Txt style={{ color: t.on, fontSize: 12, lineHeight: 16, fontWeight: '700' }}>Active</Txt>
+        </View>
+        <Txt k="mute" num>Block {p.block} · week {prog.week} of {p.weeks}</Txt>
+      </Row>
+      <Txt k="h2">{p.name}</Txt>
+      {prog.days.length ? (
+        <View style={{ gap: 6 }}>
+          <Txt k="small" num>{prog.blockDone ? `Block ${p.block} done` : `${doneCount} of ${prog.days.length} days done this week`}</Txt>
+          <View accessibilityRole="progressbar" aria-valuemin={0} aria-valuemax={prog.days.length} aria-valuenow={doneCount}
+            style={{ height: 6, borderRadius: 3, backgroundColor: alpha(t.acc, 0.22), overflow: 'hidden' }}>
+            <View style={{ width: `${(100 * doneCount) / prog.days.length}%`, height: '100%', borderRadius: 3, backgroundColor: t.acc }} />
+          </View>
+        </View>
+      ) : null}
+      {prog.blockDone ? <Btn kind="primary" title="Review and start the next block" onPress={edit} />
+        : next ? <Btn kind="primary" title={runs(next.id) ? `Resume ${next.name}` : `Start ${next.name}`} onPress={() => tap(next)} /> : null}
+
+      {prog.days.length ? (
+        <View style={{ marginVertical: -4 }}>
+          <Rows>{prog.days.map(day => {
+            const done = doneNow.has(day.id), isNext = next?.id === day.id, running = runs(day.id);
+            const when = done ? fmtDate(prog.sessions.find(s => s.day_id === day.id && s.week === prog.week)?.finished_at ?? 0) : null;
+            return (
+              <Pressable key={day.id} onPress={() => tap(day)} accessibilityRole="button"
+                accessibilityLabel={`${day.name}${done ? ', done' : isNext ? ', up next' : ''}${running ? ', in progress' : ''}`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+                  borderWidth: 1.5, borderColor: done || isNext || running ? t.acc : t.dim, backgroundColor: done ? t.acc : 'transparent' }}>
+                  {done ? <Txt style={{ color: t.on, fontSize: 14, lineHeight: 18, fontWeight: '700' }}>✓</Txt> : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Txt k="h3" style={done && !running ? { color: t.mute } : undefined}>{day.name}</Txt>
+                  {day.weekday != null && p.schedule === 'weekdays' ? <Txt k="small">{WEEKDAYS[day.weekday]}</Txt> : null}
+                </View>
+                {running ? <Txt k="label" style={{ color: t.acc }}>In progress</Txt>
+                  : when ? <Txt k="mute" num>{when}</Txt>
+                  : isNext ? <Txt k="label" style={{ color: t.acc }}>Up next</Txt>
+                  : null}
+                <IconNext size={20} color={t.mute} />
+              </Pressable>
+            );
+          })}</Rows>
+        </View>
+      ) : <Txt k="mute">No days yet. Open the program to add some.</Txt>}
+      <Btn small kind="ghost" title="Edit program" onPress={edit} style={{ alignSelf: 'flex-start', marginLeft: -14, borderWidth: 0 }} />
+    </View>
   );
 }
