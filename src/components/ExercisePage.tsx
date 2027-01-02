@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { deleteSet, lastTimeFor, plateSetupOf, setSessionNote, setupOf, updateExercise, updateMachine, upsertSet, type Exercise, type Machine, type SetRow } from '@/db/repo';
 import { useApp, useData, useTheme } from '@/lib/store';
-import { PLATES, platesFor, rememberLoad, slotsFor, warmupSets, withoutSet, type PlateSetup, type Scheme, type SetSlot } from '@/lib/training';
+import { PLATES, platesFor, rememberLoad, slotsFor, warmupsOf, warmupSets, withoutSet, type PlateSetup, type Scheme, type SetSlot, type Warmup } from '@/lib/training';
 import { exerciseUnit, liftIn, unitOr, type Unit } from '@/lib/units';
-import { fw, roundTo, stepOf } from '@/lib/util';
+import { fw, parseNum, roundTo, stepOf } from '@/lib/util';
 import { IconClose, IconNote, IconSwap } from './icons';
 import { MachinePicker } from './MachinePicker';
 import { PlateCalc } from './PlateCalc';
 import { PlateLine } from './Plates';
-import { Btn, Card, NUM, Row, Stepper, Toggle, Txt } from './ui';
+import { Btn, Card, Field, NUM, Row, Seg, Sheet, Stepper, Toggle, Txt } from './ui';
 
 const countLogged = (v: Vals) => Object.values(v).filter(x => +x.r > 0).length;
 
@@ -30,7 +30,7 @@ const valIn = (unit: Unit, w: number, u: string | null | undefined, r: string): 
  * Last time, the lasting note and the plate setup are the machine's (the exercise's own without one). The page is
  * mounted again when the machine changes.
  */
-export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged, onMachine }: {
+export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged, onMachine, onKeepWarmup }: {
   seId: string; sessionId: string; ex: Exercise; machine: Machine | null; cue: string | null; scheme: Scheme; sets: SetRow[];
   /** The note for this exercise in this workout, as saved. */
   note: string | null;
@@ -40,6 +40,8 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   /** How many sets have reps, so the workout's progress bar can update without reloading everything. */
   onLogged: (seId: string, n: number) => void;
   onMachine: (id: string | null) => void;
+  /** In a program workout: also add a warm-up added here to the program. Missing in a quick workout (today only). */
+  onKeepWarmup?: (w: Warmup) => void;
 }) {
   const { db, liftUnit, theme: t, bump } = useApp();
   // Everything on this page is in the exercise's unit. When it changes, the boxes convert in place (no remount, no flash).
@@ -111,6 +113,12 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   };
 
   const layout = (s: Scheme) => { setScheme(s); onScheme(s); };
+  const [addingWarm, setAddingWarm] = useState(false);
+  const addWarmup = (w: Warmup, keep: boolean) => {
+    setAddingWarm(false);
+    layout({ ...scheme, warmups: [...warmupsOf(scheme), w] });
+    if (keep) onKeepWarmup?.(w);
+  };
   /** One more set, starting at the weight of the one before it. */
   const addSet = () => {
     const before = vals[slots.length - 1];
@@ -235,10 +243,16 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
             </View>
           ))}
           {waiting ? <Txt k="dim">Enter your {topName} weight below and the % warm-ups fill in.</Txt> : null}
+          <Btn small kind="ghost" title="+ Add a warm-up" onPress={() => setAddingWarm(true)} style={{ alignSelf: 'flex-start', marginLeft: -14, marginBottom: -8, borderWidth: 0 }} />
         </Card>
       ) : (
-        <Row style={{ justifyContent: 'flex-end' }}>{platesToggle}</Row>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Btn small kind="ghost" title="+ Add a warm-up" onPress={() => setAddingWarm(true)} style={{ marginLeft: -14, borderWidth: 0 }} />
+          {platesToggle}
+        </Row>
       )}
+      <AddWarmup open={addingWarm} onClose={() => setAddingWarm(false)} unit={unit} top={first} topName={topName}
+        inProgram={!!onKeepWarmup} onAdd={addWarmup} />
 
       {slots.map(s => {
         const prev = last?.find(x => x.set_index === s.index) ?? last?.find(x => x.kind === s.kind);
@@ -298,5 +312,46 @@ function RemoveSet({ label, logged, onRemove }: { label: string; logged: boolean
       style={({ pressed }) => ({ width: 40, height: 40, marginVertical: -8, marginRight: -10, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
       <IconClose color={t.mute} size={18} />
     </Pressable>
+  );
+}
+
+/**
+ * "+ Add a warm-up" in a workout: a % of the top (first) set or a typed weight, plus reps. In a program workout it then
+ * asks whether it's for today only or stays in the program; a quick workout has only today.
+ */
+function AddWarmup({ open, onClose, unit, top, topName, inProgram, onAdd }: {
+  open: boolean; onClose: () => void; unit: Unit; /** The top set's weight so far, for the preview. */ top: number; topName: string;
+  inProgram: boolean; onAdd: (w: Warmup, keep: boolean) => void;
+}) {
+  const [kind, setKind] = useState<'pct' | 'typed'>('pct');
+  const [pct, setPct] = useState('60');
+  const [weight, setWeight] = useState('');
+  const [reps, setReps] = useState('5');
+  const p = Math.round(parseNum(pct) ?? 0), w = parseNum(weight) ?? 0;
+  const ok = (kind === 'pct' ? p >= 1 && p <= 100 : w > 0 && w <= 2000) && !!reps.trim();
+  const warmup = (): Warmup => (kind === 'pct' ? { pct: p, reps: reps.trim().slice(0, 40) } : { pct: 0, reps: reps.trim().slice(0, 40), weight: w, unit });
+  const preview = kind === 'pct' && ok
+    ? top > 0 ? `${p}% of your ${topName}: ${fw(roundTo(top * p / 100, stepOf(unit)))} ${unit} × ${reps.trim()}` : `Works out once your ${topName} has a weight.`
+    : null;
+  const add = (keep: boolean) => { if (!ok) return; onAdd(warmup(), keep); setWeight(''); };
+  return (
+    <Sheet open={open} onClose={onClose} title="Add a warm-up">
+      <Seg value={kind} onChange={setKind} options={[{ v: 'pct', label: `% of ${topName}` }, { v: 'typed', label: `Weight in ${unit}` }]} />
+      <Row>
+        {kind === 'pct'
+          ? <Field value={pct} onChangeText={setPct} keyboardType="number-pad" placeholder="%" style={{ flex: 1 }} accessibilityLabel="Warm-up percent" />
+          : <Field value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={unit} style={{ flex: 1 }} accessibilityLabel={`Warm-up weight in ${unit}`} />}
+        <Txt k="mute">×</Txt>
+        <Field value={reps} onChangeText={setReps} placeholder="reps" style={{ flex: 1 }} accessibilityLabel="Warm-up reps" />
+      </Row>
+      {preview ? <Txt k="small" num>{preview}</Txt> : null}
+      {inProgram ? (
+        <>
+          <Btn kind="primary" title="Today only" disabled={!ok} onPress={() => add(false)} />
+          <Btn title="Keep it in the program" disabled={!ok} onPress={() => add(true)} />
+          <Txt k="small">Keeping it adds it to this exercise’s warm-ups in the program, for every workout of this day from now on.</Txt>
+        </>
+      ) : <Btn kind="primary" title="Add for today" disabled={!ok} onPress={() => add(false)} />}
+    </Sheet>
   );
 }

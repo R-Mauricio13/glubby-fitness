@@ -10,7 +10,7 @@ import { RestBar } from '@/components/RestBar';
 import { SwapListSheet, SwapSheet } from '@/components/SwapSheet';
 import { Btn, Card, ConfirmBtn, KeyboardScroll, Row, Sheet, Toggle, Txt, useAppWidth } from '@/components/ui';
 import {
-  addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, setSessionMachine, swapSessionExercise,
+  addProgramWarmup, addSessionExercise, deleteSession, finishSession, getSessionFull, removeSessionExercise, setSessionMachine, swapSessionExercise,
   updateSessionScheme, type Exercise, type SessionExercise,
 } from '@/db/repo';
 import { dropWaitingPhoto, waitingPhoto } from '@/lib/postPhotos';
@@ -127,6 +127,7 @@ export default function Workout() {
                 onSwap={() => (it.se.program_exercise_id ? setSwapFor({ se: it.se, ex: it.ex }) : setPicking(it.se))}
                 onRemove={async () => { await removeSessionExercise(db, it.se.id); reload(); }}
                 onScheme={s => { void updateSessionScheme(db, it.se.id, s); }}
+                onKeepWarmup={it.se.program_exercise_id ? async w => { await addProgramWarmup(db, it.se.program_exercise_id!, w); bump(); } : undefined}
                 onLogged={(_, n) => setLoggedNow(m => ({ ...m, [`${it.se.id}:${it.ex.id}`]: n }))} />
             </KeyboardScroll>
           </View>

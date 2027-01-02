@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { EQUIPMENT, MUSCLES } from '@/data/exercises';
-import { barFor, cleanScheme, parseScheme, slotsFor, type PlateSetup, type Scheme } from '@/lib/training';
+import { barFor, cleanScheme, parseScheme, slotsFor, warmupsOf, type PlateSetup, type Scheme, type Warmup } from '@/lib/training';
 import { convert, kgSql, liftIn, unitOr, type Unit } from '@/lib/units';
 import { e1rm, uid } from '@/lib/util';
 
@@ -231,6 +231,13 @@ export async function swapOptions(db: DB, peId: string, first?: string): Promise
 
 export const updateProgramExercise = (db: DB, id: string, scheme: Scheme) =>
   db.runAsync('UPDATE program_exercises SET scheme = ?, updated_at = ? WHERE id = ?', JSON.stringify(scheme), now(), id);
+/** A warm-up added in a workout and kept: it goes on the end of the program slot's warm-ups. */
+export async function addProgramWarmup(db: DB, peId: string, w: Warmup) {
+  const pe = await db.getFirstAsync<{ scheme: string }>('SELECT scheme FROM program_exercises WHERE id = ? AND deleted = 0', peId);
+  if (!pe) return;
+  const s = parseScheme(pe.scheme);
+  await updateProgramExercise(db, peId, { ...s, warmups: [...warmupsOf(s), w] });
+}
 export const removeProgramExercise = (db: DB, id: string) =>
   db.runAsync('UPDATE program_exercises SET deleted = 1, updated_at = ? WHERE id = ?', now(), id);
 export async function moveProgramExercise(db: DB, dayId: string, id: string, dir: -1 | 1) {
