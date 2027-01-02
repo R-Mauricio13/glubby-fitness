@@ -12,7 +12,7 @@ import { convert, exerciseUnit, weighinsIn } from '@/lib/units';
 import { ago, DAY, fmtDate, fmtTime, fw, parseNum, startOfDay } from '@/lib/util';
 import { LineChart } from './LineChart';
 import { openPost } from './Post';
-import { Btn, Card, Chip, Field, NUM, Row, Txt, useDisplay } from './ui';
+import { Btn, Card, Chip, Field, NUM, Row, Txt } from './ui';
 import { WeighSheet } from './WeighSheet';
 
 /* ---------- weigh-ins ---------- */
@@ -29,12 +29,11 @@ const useNow = () => useState(() => Date.now())[0];
 /** A change since some earlier point. `gain`: going up is good (a lift), so it's the green one. `unit`: after the number. */
 export function Delta({ v, label, gain, unit }: { v: number | null; label: string; gain?: boolean; unit?: string }) {
   const { theme: t } = useApp();
-  const font = useDisplay();
   if (v == null) return null;
   const r = Math.round(v * 10) / 10;
   return (
     <View>
-      <Text style={[{ fontSize: 22, color: !r ? t.ink : r > 0 === !!gain ? t.down : t.up }, font('700'), NUM]}>{r > 0 ? '+' : ''}{fw(r)}{unit ? <Text style={[{ fontSize: 14 }, font('600')]}> {unit}</Text> : null}</Text>
+      <Text style={[{ fontSize: 22, fontWeight: '700', color: !r ? t.ink : r > 0 === !!gain ? t.down : t.up }, NUM]}>{r > 0 ? '+' : ''}{fw(r)}{unit ? <Text style={{ fontSize: 14, fontWeight: '600' }}> {unit}</Text> : null}</Text>
       {label ? <Txt k="small">{label}</Txt> : null}
     </View>
   );

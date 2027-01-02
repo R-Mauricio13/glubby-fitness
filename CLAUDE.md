@@ -58,8 +58,8 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
   (`expo export --no-minify`, look for `$[n]` cache checks).
 - Sets use the fixed id `${sessionExerciseId}:${setIndex}` (upsert).
 - Colours come from the theme (`useTheme()`); no hard-coded colours in screens. 12 themes (6 dark, 6 light) in `src/theme/themes.ts`, contrast
-  and `#rrggbb` checks in `theme/color.ts`, Make your own in `ThemeSheet.tsx` (setting `theme_custom`). Headings, labels and numbers use
-  Saira Semi Condensed (`theme/fonts.ts`, through `Txt`/`useDisplay` in `ui.tsx`); it has no tabular digits, so not for ticking numbers.
+  and `#rrggbb` checks in `theme/color.ts`, Make your own in `ThemeSheet.tsx` (setting `theme_custom`). Text uses the phone's own font (RJ tried
+  Saira Semi Condensed in 0.7.0 and dropped it in 0.7.3).
 - Lists with lines: `Rows` in `ui.tsx`, each row with its own vertical padding (a border inside a `gap` container looks lopsided).
 - Text boxes: only inside `Screen`, `KeyboardScroll` or `Sheet` (`ui.tsx`), which keep them above the keyboard. A plain `ScrollView` leaves them behind it.
 - Units per user (lb/kg); plates and rounding follow the unit.

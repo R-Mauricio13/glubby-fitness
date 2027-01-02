@@ -4,7 +4,7 @@ import { useApp } from '@/lib/store';
 import { barFor, PLATES, stackTotal, type PlateSetup } from '@/lib/training';
 import type { Unit } from '@/lib/units';
 import { fw, parseNum } from '@/lib/util';
-import { Btn, Chip, NUM, Row, Seg, Sheet, Txt, useDisplay } from './ui';
+import { Btn, Chip, NUM, Row, Seg, Sheet, Txt } from './ui';
 import { wheelSideways } from '@/lib/sideWheel';
 
 type Props = {
@@ -25,7 +25,6 @@ export function PlateCalc({ open, onClose, ...rest }: Props & { open: boolean; o
 
 function Body({ exName, setup, unit, onChange, target, onUse, all }: Props) {
   const { theme: t } = useApp();
-  const font = useDisplay();
   const plates = PLATES[unit];
   const stack = setup.stack ?? [];
   const bar = barFor(unit);
@@ -43,7 +42,7 @@ function Body({ exName, setup, unit, onChange, target, onUse, all }: Props) {
       <Txt k="mute">{exName}</Txt>
       <View>
         <Row style={{ justifyContent: 'center', alignItems: 'baseline' }}>
-          <Text style={[{ color: t.acc, fontSize: 56 }, font('700'), NUM]}>{fw(total)}</Text>
+          <Text style={[{ color: t.acc, fontSize: 52, fontWeight: '700' }, NUM]}>{fw(total)}</Text>
           <Txt k="mute">{unit}</Txt>
         </Row>
         <Txt k="mute" num style={{ textAlign: 'center' }}>{sum}</Txt>

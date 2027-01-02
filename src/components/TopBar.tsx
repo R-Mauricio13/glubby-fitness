@@ -21,7 +21,7 @@ export function TopBar({ back, options }: NativeStackHeaderProps) {
             <IconBack color={t.ink} />
           </Pressable>
         ) : null}
-        <Txt k="h3" numberOfLines={1} style={{ flex: 1, fontSize: 21 }}>{options.title ?? ''}</Txt>
+        <Txt numberOfLines={1} style={{ flex: 1, fontSize: 20, fontWeight: '600' }}>{options.title ?? ''}</Txt>
       </View>
     </View>
   );

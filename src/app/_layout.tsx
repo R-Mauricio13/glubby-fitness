@@ -11,7 +11,6 @@ import { APP_MAX_WIDTH } from '@/components/ui';
 import { migrate } from '@/db/schema';
 import { useSideWheel } from '@/lib/sideWheel';
 import { AppProvider, useTheme } from '@/lib/store';
-import { loadFonts } from '@/theme/fonts';
 import { themeOf } from '@/theme/themes';
 
 // A screen opened from a link (a profile link, a password email) gets the tabs under it, so its back arrow leads into the app.
@@ -19,7 +18,6 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 // Web: ask the browser not to clear the database when storage runs low (Safari may still, for a tab left unused).
 if (Platform.OS === 'web') navigator.storage?.persist?.().catch(() => {});
-void loadFonts();
 
 /** Web: the page behind the app, the browser's bar, and (for the next start, before the app is in) the colour to open with. */
 function useWebPageColor(bg: string) {

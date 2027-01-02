@@ -2,7 +2,6 @@ import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useIsFocused } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
-import { fontsOrTimeout } from '@/theme/fonts';
 import { parseCustom, themeOf, type CustomTheme, type Theme } from '@/theme/themes';
 import { recoverPhoto } from './postPhotos';
 import { watchReminders } from './reminders';
@@ -69,8 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      // The heading font: wait a moment for it so the first screen doesn't change font, but never for long.
-      await Promise.all([reload(), fontsOrTimeout(1500)]);
+      await reload();
       await loadRest(db);
       void recoverPhoto(db).then(bumpData).catch(e => console.log('Photo:', e));
       setReady(true);

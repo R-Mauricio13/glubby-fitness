@@ -6,7 +6,7 @@ import { normHex } from '@/theme/color';
 import {
   buildCustom, customFrom, DARK_THEMES, isDarkShade, LIGHT_THEMES, presetId, shadeBg, shadeOf, THEMES, tooClose, type CustomTheme, type Theme,
 } from '@/theme/themes';
-import { Btn, Field, Row, Sheet, Txt, useDisplay } from './ui';
+import { Btn, Field, Row, Sheet, Txt } from './ui';
 
 /** The color theme sheet: dark and light presets, and Make your own. */
 export function ThemeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -106,27 +106,26 @@ function Maker({ draft, onChange, onSave, onCancel }: {
 
 /** A small mock of the app in the draft's colors: it changes as you pick. */
 function Preview({ th }: { th: Theme }) {
-  const font = useDisplay();
   return (
     <View accessibilityLabel="Preview" style={{ backgroundColor: th.bg, borderRadius: 16, borderWidth: 1, borderColor: th.line, padding: 10, gap: 8 }}>
-      <Text style={[{ color: th.ink, fontSize: 20, lineHeight: 24 }, font('700')]}>Push day</Text>
+      <Text style={{ color: th.ink, fontSize: 20, lineHeight: 24, fontWeight: '700' }}>Push day</Text>
       <View style={{ backgroundColor: th.s1, borderRadius: 12, borderWidth: 1, borderColor: th.line, padding: 10, gap: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={[{ color: th.ink, fontSize: 16 }, font('600')]}>Bench press</Text>
-          <Text style={[{ color: th.acc, fontSize: 16 }, font('700')]}>225 lb</Text>
+          <Text style={{ color: th.ink, fontSize: 16, fontWeight: '600' }}>Bench press</Text>
+          <Text style={{ color: th.acc, fontSize: 16, fontWeight: '700' }}>225 lb</Text>
         </Row>
         <Text style={{ color: th.mute, fontSize: 13 }}>3 sets of 5 · last time 220 lb</Text>
         <Svg width="100%" height={34} viewBox="0 0 200 44" preserveAspectRatio="none">
           <Path d="M0 38 L30 32 L60 34 L90 24 L120 26 L150 14 L200 6" stroke={th.acc} strokeWidth={2.5} fill="none" />
         </Svg>
         <Row gap={14}>
-          <Text style={[{ color: th.down, fontSize: 14 }, font('600')]}>+5 lb</Text>
-          <Text style={[{ color: th.up, fontSize: 14 }, font('600')]}>−2 lb</Text>
+          <Text style={{ color: th.down, fontSize: 14, fontWeight: '600' }}>+5 lb</Text>
+          <Text style={{ color: th.up, fontSize: 14, fontWeight: '600' }}>−2 lb</Text>
           <Text style={{ color: th.dim, fontSize: 13 }}>hint text</Text>
         </Row>
       </View>
       <View style={{ backgroundColor: th.acc, borderRadius: 12, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={[{ color: th.on, fontSize: 16 }, font('600')]}>Start workout</Text>
+        <Text style={{ color: th.on, fontSize: 16, fontWeight: '600' }}>Start workout</Text>
       </View>
     </View>
   );
