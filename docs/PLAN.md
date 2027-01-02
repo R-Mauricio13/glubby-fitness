@@ -133,6 +133,15 @@ First version (RJ, 2026-12-10): follow, feed, kudos. Comments, reports, photos, 
 - [ ] RJ: copy a program between two accounts on a phone
 - [x] Publish the web app and profile page (`build-site.mjs --publish`), after `0010` and with RJ's yes (2026-12-21)
 
+## 0.7.0 · RJ's list 2027-01-01 (design: PRD + DECISIONS 2027-01-01 "0.7.0 list")
+- [ ] Fixes: lb/kg flicker (exercise unit button), PC sideways scroll (workout pages, chip rows), units on charts
+- [ ] Active program hero card on Train
+- [ ] Warm-ups added in a workout (today only / keep in the program)
+- [ ] Saved workouts (presets) on Train: phone v11 + server 0014
+- [ ] Cardio: segments, fields, targets, totals on posts, Progress chart, Excel: phone v12 + server 0015
+- [ ] Themes: 6 dark + 6 light presets, Make your own with preview; Saira Semi Condensed font
+- [ ] RJ runs 0014 + 0015, then web app + APK 0.7.0 from the same commit
+
 ## Send to a friend, saved workouts, own reminders (design: PRD + DECISIONS 2027-01-01; not started, RJ parked it)
 - [ ] Saved workouts on Train: list, Start (own workout, no program), Edit, Add to a program, Delete; "Save as a workout" on your own days
 - [ ] Copy a day from a profile (beside Copy program) → saved workout

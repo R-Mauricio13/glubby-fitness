@@ -92,6 +92,9 @@ iPhones use the web build itself: for changes there, also run `node scripts/buil
 - Every push to `main` builds a signed release APK (~18 min), downloadable from the run's Artifacts.
 - RJ publishes a GitHub release (tag `vX.Y.Z`) → the workflow attaches `glubby-fitness-<version>-<sha>.apk`.
   Keep `expo.version` in app.json equal to the release version.
+- Version numbers (RJ, 2027-01-01): `x.Y.0` for major feature updates (0.6.0 → 0.7.0), `x.y.Z` for a small release of fixes
+  and little changes (0.6.0 → 0.6.1). Every web-app publish for iPhones that changes the app goes out on Android too, in the next
+  release at the latest: publish the web app and build the APK from the same commit.
 - Signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`,
   `ANDROID_KEY_ALIAS` (= `chaddify`, the app's working name when the key was made). RJ holds the keystore backup.
   Losing the key means users must uninstall to update.

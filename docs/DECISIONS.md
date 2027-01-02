@@ -271,3 +271,17 @@ Add new decisions at the bottom of the right section with the date; never silent
     Functions: send (checks mutual follow and blocks, caps recipients), inbox, dismiss. The copy reuses `copyProgram` and `cleanScheme`.
   - **Don't add sends to `activity_rows`:** `ActivitySheet` in 0.5.0 and older shows an unknown kind as "@rj undefined". Use a separate `sends()` call
     and let the new app merge it into the list and the dot count.
+
+## 2027-01-01 · RJ's 0.7.0 list (grilling session)
+- **Versions:** x.Y.0 major features, x.y.Z small fixes (CLAUDE.md). This whole list ships together as **0.7.0** (RJ picked one release over 0.6.1 + 0.7.0).
+- **Presets = saved workouts** as designed earlier, without Send or Copy a day (still parked), plus making one from scratch.
+- **Cardio:** an exercise kind with segments (rows like sets), default fields per exercise with toggles, plus user-named fields with their own unit (RJ:
+  "fully custom fields but there's default toggles at the start"). Optional targets in programs and presets. Posts show totals; Progress charts a chosen field.
+  Needs a synced column for segment data and a server migration; older APKs must not break on cardio rows (they may show them as empty sets).
+- **In-workout warm-ups:** add in the workout, then ask today only or keep in the program.
+- **Active program:** accent hero card (RJ picked it from three mock-ups).
+- **Themes:** 6 dark + 6 separate light presets, the most popular (GitHub's theme is the most installed on the VS Code Marketplace, then One Dark Pro,
+  Dracula, Tokyo Night, Catppuccin; popular light ones: GitHub Light, Atom One Light, Catppuccin Latte, Solarized Light). Ice stays as the app's default.
+  Custom themes: accent, background shade, up/down, live preview, contrast guard.
+- **Font:** Saira Semi Condensed for headings, labels and numbers (RJ: no common AI fonts; this one reads like a sports-watch display and suits cardio numbers).
+- **Fixes:** lb/kg flicker on an exercise's unit button in a workout; sideways scrolling on PC (workout pages, chip rows); chart units easier to tell apart.
