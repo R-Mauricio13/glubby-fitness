@@ -185,6 +185,21 @@ export async function migrate(db: SQLiteDatabase) {
     });
     v = 10;
   }
+  if (v < 12) {
+    // Cardio (lib/cardio.ts). A segment is a set row with its numbers in `data` (weight and reps empty); an exercise's
+    // fields are `exercises.cardio` (NULL = its defaults). Cardio exercises join the library. Both columns sync (server
+    // migration 0015). Only adds columns, so it doesn't matter whether v11 (saved workouts) ran before it. The sync cursor
+    // goes back to the start once, as in v9: an older version skipped these columns in rows from a phone that had them.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE session_sets ADD COLUMN data TEXT;
+        ALTER TABLE exercises ADD COLUMN cardio TEXT;
+        UPDATE settings SET value = json_set(value, '$.cursor', 0) WHERE key = 'sync' AND json_valid(value);`);
+      await addMissingLibrary(db);
+      await db.execAsync('PRAGMA user_version = 12');
+    });
+    v = 12;
+  }
 }
 
 /** Settings that follow the account. 'unit' stays for older versions of the app: it is the lifting unit. */

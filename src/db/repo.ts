@@ -12,6 +12,7 @@ export type Exercise = {
   id: string; name: string; muscle: string; equipment: string; is_custom: number; uses_plates: number;
   cue: string | null; note: string | null; plate_setup: string | null; rest_seconds: number | null;
   /** Its own lifting unit; NULL or '' = the lifting setting. See `exerciseUnit`. */ unit: string | null;
+  /** A cardio exercise's fields (`CardioConfig` in lib/cardio.ts); NULL = its defaults. */ cardio?: string | null;
 };
 export type Program = {
   id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null;
@@ -34,8 +35,8 @@ export type SessionExercise = {
  * the ones without a machine. `unit`: reserved for a unit per machine, not used yet.
  */
 export type Machine = { id: string; exercise_id: string; name: string; note: string | null; plate_setup: string | null; unit: string | null; position: number; deleted?: number };
-/** `unit`: what the weight was typed in. */
-export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null; unit: Unit };
+/** `unit`: what the weight was typed in. `data`: a cardio segment's numbers (`Segment` in lib/cardio.ts), weight and reps then empty. */
+export type SetRow = { id: string; session_exercise_id: string; set_index: number; kind: string; weight: number | null; reps: number | null; unit: Unit; data?: string | null };
 export type Weighin = { id: string; ts: number; weight: number; unit: Unit };
 
 /* ---------- settings ---------- */
@@ -64,7 +65,7 @@ export async function createCustomExercise(db: DB, name: string, muscle: string,
   );
   return id;
 }
-export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup' | 'rest_seconds' | 'unit'>>) {
+export async function updateExercise(db: DB, id: string, patch: Partial<Pick<Exercise, 'cue' | 'note' | 'uses_plates' | 'plate_setup' | 'rest_seconds' | 'unit' | 'cardio'>>) {
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (!keys.length) return;
   await db.runAsync(
@@ -373,16 +374,18 @@ export async function programProgress(db: DB, p: Program) {
 export const getOpenSession = (db: DB) =>
   db.getFirstAsync<Session>('SELECT * FROM sessions WHERE finished_at IS NULL AND deleted = 0 ORDER BY started_at DESC');
 
-/** Sets with reps in a workout. */
+/** SQL: a logged set (with reps) or cardio segment (with numbers). `a` is the session_sets alias. */
+const doneSql = (a: string) => `(${a}.reps > 0 OR ${a}.data IS NOT NULL)`;
+/** Sets with reps, and cardio segments, in a workout. */
 export const loggedSets = async (db: DB, id: string) => (await db.getFirstAsync<{ n: number }>(
   `SELECT COUNT(*) AS n FROM session_sets ss JOIN session_exercises se ON se.id = ss.session_exercise_id
-   WHERE se.session_id = ? AND se.deleted = 0 AND ss.deleted = 0 AND ss.reps > 0`, id))?.n ?? 0;
+   WHERE se.session_id = ? AND se.deleted = 0 AND ss.deleted = 0 AND ${doneSql('ss')}`, id))?.n ?? 0;
 /** Put away a workout that was left open: saved as of its last set and not posted, or removed when nothing was logged. */
 export async function closeSession(db: DB, id: string) {
   if (!(await loggedSets(db, id))) { await deleteSession(db, id); return; }
   await db.runAsync(
     `UPDATE sessions SET share = 0, updated_at = ?, finished_at = (SELECT MAX(ss.updated_at) FROM session_sets ss
-       JOIN session_exercises se ON se.id = ss.session_exercise_id WHERE se.session_id = sessions.id AND ss.deleted = 0 AND ss.reps > 0) WHERE id = ?`, now(), id);
+       JOIN session_exercises se ON se.id = ss.session_exercise_id WHERE se.session_id = sessions.id AND ss.deleted = 0 AND ${doneSql('ss')}) WHERE id = ?`, now(), id);
 }
 
 export async function startProgramSession(db: DB, program: Program, day: Day, week: number) {
@@ -455,6 +458,16 @@ export async function upsertSet(db: DB, seId: string, index: number, kind: strin
     `${seId}:${index}`, seId, index, kind, weight, reps, unit, now(),
   );
 }
+
+/**
+ * A cardio segment (same fixed id as a set). `data`: its numbers (`segmentData` in lib/cardio.ts), null when emptied.
+ * `unit` is only there for the column: the lifting unit the distance unit goes with (mi → lb), which older apps expect.
+ */
+export const upsertSegment = (db: DB, seId: string, index: number, data: string | null, unit: Unit) =>
+  db.runAsync(
+    `INSERT INTO session_sets (id,session_exercise_id,set_index,kind,weight,reps,unit,data,updated_at,deleted) VALUES (?,?,?,'work',NULL,NULL,?,?,?,0)
+     ON CONFLICT(id) DO UPDATE SET kind = 'work', weight = NULL, reps = NULL, unit = excluded.unit, data = excluded.data, updated_at = excluded.updated_at, deleted = 0`,
+    `${seId}:${index}`, seId, index, unit, data, now());
 
 /** `cue`: the exercise's own cue, or else the program's cue for this slot (not carried over to a swapped-in exercise). */
 export type FullSession = { session: Session; items: { se: SessionExercise; ex: Exercise; machine: Machine | null; scheme: Scheme; sets: SetRow[]; cue: string | null }[] };
@@ -530,11 +543,13 @@ export type ExportRow = {
   session_id: string; day_id: string | null; week: number | null; session_name: string; finished_at: number;
   se_id: string | null; scheme: string | null; exercise: string | null; cue: string | null; note: string | null;
   set_index: number | null; weight: number | null; reps: number | null; unit: Unit | null;
+  /** Cardio: the exercise's muscle ('cardio'), its fields, and each segment's numbers. */ muscle: string | null; ex_name: string | null; cardio: string | null; data: string | null;
 };
 export const exportRows = (db: DB, of: 'quick' | { programId: string; block: number }) =>
   db.getAllAsync<ExportRow>(
     `SELECT s.id AS session_id, s.day_id, s.week, s.name AS session_name, s.finished_at,
-       se.id AS se_id, se.scheme, e.name || COALESCE(' · ' || NULLIF(m.name, ''), '') AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps, ss.unit
+       se.id AS se_id, se.scheme, e.name || COALESCE(' · ' || NULLIF(m.name, ''), '') AS exercise, COALESCE(e.cue, pe.cue) AS cue, se.note, ss.set_index, ss.weight, ss.reps, ss.unit,
+       e.muscle, e.name AS ex_name, e.cardio, ss.data
      FROM sessions s
      LEFT JOIN session_exercises se ON se.session_id = s.id AND se.deleted = 0
      LEFT JOIN exercises e ON e.id = se.exercise_id
@@ -559,7 +574,7 @@ export async function lastTimeFor(db: DB, exerciseId: string, machineId: string 
      WHERE se.exercise_id = ? AND se.machine_id IS ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
      ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, machineId, excludeSession ?? '');
   if (!s) return { sets: [] as SetRow[], note: null };
-  const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
+  const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND (reps IS NOT NULL OR data IS NOT NULL) ORDER BY set_index', s.seid);
   return { sets, note: s.note };
 }
 
@@ -569,7 +584,7 @@ export async function bestSetSeries(db: DB, exerciseId: string, machineId: strin
     `SELECT ss.*, s.finished_at, s.id AS session_id, se.note FROM session_sets ss
      JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
      WHERE se.exercise_id = ? AND se.machine_id IS ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0
-       AND ss.reps > 0 AND ss.weight > 0 ORDER BY s.finished_at`, exerciseId, machineId);
+       AND ss.reps > 0 AND ss.weight > 0 AND ss.data IS NULL ORDER BY s.finished_at`, exerciseId, machineId);
   const by = new Map<string, LoggedSet & { exact: number }>();
   for (const r of rows) {
     const b = by.get(r.session_id), exact = convert(r.weight!, unitOr(r.unit, unit), unit);
@@ -589,7 +604,7 @@ export const liftsWithHistory = (db: DB) =>
      FROM exercises e
      JOIN session_exercises se ON se.exercise_id = e.id AND se.deleted = 0
      JOIN sessions s ON s.id = se.session_id AND s.finished_at IS NOT NULL AND s.deleted = 0
-     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0
+     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0 AND ss.data IS NULL
      LEFT JOIN machines m ON m.id = se.machine_id
      GROUP BY e.id, se.machine_id ORDER BY last DESC`);
 
@@ -599,8 +614,25 @@ export const exercisesWithHistory = (db: DB) =>
     `SELECT e.*, COUNT(DISTINCT s.id) AS n, MAX(s.finished_at) AS last FROM exercises e
      JOIN session_exercises se ON se.exercise_id = e.id AND se.deleted = 0
      JOIN sessions s ON s.id = se.session_id AND s.finished_at IS NOT NULL AND s.deleted = 0
-     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0
+     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.reps > 0 AND ss.data IS NULL
      GROUP BY e.id ORDER BY last DESC`);
+
+/* ---------- cardio history ---------- */
+/** Cardio exercises with logged segments, latest first (every machine together). */
+export const cardioWithHistory = (db: DB) =>
+  db.getAllAsync<Exercise & { n: number; last: number }>(
+    `SELECT e.*, COUNT(DISTINCT s.id) AS n, MAX(s.finished_at) AS last FROM exercises e
+     JOIN session_exercises se ON se.exercise_id = e.id AND se.deleted = 0
+     JOIN sessions s ON s.id = se.session_id AND s.finished_at IS NOT NULL AND s.deleted = 0
+     JOIN session_sets ss ON ss.session_exercise_id = se.id AND ss.deleted = 0 AND ss.data IS NOT NULL
+     GROUP BY e.id ORDER BY last DESC`);
+/** Every logged segment of one cardio exercise, oldest workout first: for its Progress chart. */
+export const cardioSegments = (db: DB, exerciseId: string) =>
+  db.getAllAsync<{ session_id: string; finished_at: number; data: string; note: string | null }>(
+    `SELECT s.id AS session_id, s.finished_at, ss.data, se.note FROM session_sets ss
+     JOIN session_exercises se ON se.id = ss.session_exercise_id JOIN sessions s ON s.id = se.session_id
+     WHERE se.exercise_id = ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND ss.deleted = 0 AND ss.data IS NOT NULL
+     ORDER BY s.finished_at, ss.set_index`, exerciseId);
 
 export const trainingDays = (db: DB, since: number) =>
   db.getAllAsync<{ finished_at: number }>('SELECT finished_at FROM sessions WHERE finished_at >= ? AND deleted = 0', since);

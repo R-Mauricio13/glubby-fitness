@@ -1,11 +1,14 @@
 export type Equipment = 'barbell' | 'smith' | 'plate-loaded' | 'machine' | 'cable' | 'dumbbell' | 'bodyweight';
 export type Muscle =
   | 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms'
-  | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'adductors' | 'abs';
+  | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'adductors' | 'abs' | 'cardio';
 
-type Seed = { name: string; muscle: Muscle; equipment: Equipment };
+/** `fields`: a cardio exercise's fields switched on at the start (keys of `FIELDS` in lib/cardio.ts). */
+type Seed = { name: string; muscle: Muscle; equipment: Equipment; fields?: string[] };
 
 const e = (name: string, muscle: Muscle, equipment: Equipment): Seed => ({ name, muscle, equipment });
+/** Cardio is the muscle 'cardio': older apps keep it as a plain label, so the exercise stays readable there. */
+const c = (name: string, equipment: Equipment, fields: string[]): Seed => ({ name, muscle: 'cardio', equipment, fields });
 
 /** Built-in library. Users add their own gym's machines as custom exercises. */
 export const EXERCISE_LIBRARY: Seed[] = [
@@ -117,6 +120,14 @@ export const EXERCISE_LIBRARY: Seed[] = [
   e('DB side bend', 'abs', 'dumbbell'), e('Russian twist', 'abs', 'dumbbell'), e('Hanging knee raises', 'abs', 'bodyweight'),
   e('Reverse crunch', 'abs', 'bodyweight'), e('Bicycle crunch', 'abs', 'bodyweight'), e('Sit ups', 'abs', 'bodyweight'),
   e('V ups', 'abs', 'bodyweight'), e('Side plank', 'abs', 'bodyweight'), e('Dead bug', 'abs', 'bodyweight'),
+  // Cardio (0.7.0): logged as segments with fields, not sets
+  c('Treadmill', 'machine', ['time', 'speed', 'incline', 'dist', 'hr']), c('Outdoor run', 'bodyweight', ['time', 'dist', 'pace', 'hr']),
+  c('Walk', 'bodyweight', ['time', 'dist', 'steps', 'hr']), c('Stationary bike', 'machine', ['time', 'res', 'dist', 'cadence', 'hr']),
+  c('Outdoor ride', 'bodyweight', ['time', 'dist', 'speed', 'elev', 'hr']), c('Rower', 'machine', ['time', 'dist', 'split', 'strokes', 'hr']),
+  c('Stairmaster', 'machine', ['time', 'level', 'floors', 'hr']), c('Elliptical', 'machine', ['time', 'res', 'incline', 'dist', 'hr']),
+  c('Jump rope', 'bodyweight', ['time', 'jumps', 'hr']), c('Swim', 'bodyweight', ['time', 'dist', 'laps', 'hr']),
+  c('Ski erg', 'machine', ['time', 'dist', 'split', 'hr']), c('Air bike', 'machine', ['time', 'cal', 'watts', 'hr']),
+  c('Hike', 'bodyweight', ['time', 'dist', 'elev', 'hr']),
 ];
 
 /** A built-in exercise's id: the same on every phone, so synced workouts point at the same exercise. Never change a name above. */
@@ -132,7 +143,10 @@ export const ALIASES: Record<string, string> = {
   'Supinated pulldowns': 'lat pulldown underhand', 'Neutral grip pulldowns': 'lat pulldown', 'Weighted hyperextensions': 'back extension',
   'Hip abduction machine': 'abductor', 'Seated lat row': 'cable row', 'Push ups': 'press ups', 'Glute ham raise': 'ghr', 'Goblet squat': 'kettlebell',
   Snatch: 'olympic weightlifting', 'Clean & Jerk': 'clean and jerk olympic weightlifting c&j',
+  Treadmill: 'run jog', 'Outdoor run': 'jog running', 'Stationary bike': 'cycling spin exercise bike', 'Outdoor ride': 'cycling bike',
+  Rower: 'rowing machine erg concept2', Stairmaster: 'stair climber stepmill', 'Air bike': 'assault bike echo fan bike',
+  'Ski erg': 'skierg', 'Jump rope': 'skipping', Swim: 'swimming pool', Hike: 'hiking', Walk: 'walking',
 };
 
-export const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abs'];
+export const MUSCLES: Muscle[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'abs', 'cardio'];
 export const EQUIPMENT: Equipment[] = ['barbell', 'smith', 'plate-loaded', 'machine', 'cable', 'dumbbell', 'bodyweight'];
