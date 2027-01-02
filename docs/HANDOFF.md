@@ -21,6 +21,8 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
     targets in the scheme, totals on posts (the feed sends raw segments), Progress Cardio tab, Excel Cardio tab.
   - **Themes** (v13): 6 dark + 6 light, old names mapped, Make your own (`ThemeSheet.tsx`, setting `theme_custom`), Saira Semi Condensed font.
 - **0.7.1** (same day): the workout page bar follows the finger while swiping (Reanimated scroll handler), instead of jumping when the swipe ends.
+- **0.7.2** (same day): chart labels in the app's font in browsers (they were the browser's serif); e1RM no longer shown anywhere (RJ: unnecessary),
+  changes count in best-set weight (e1RM still picks each workout's best set).
 - Phone steps: v11 saved, v12 cardio, v13 theme_custom (in that order). Old 0.6.0 APKs keep working (tested in PGlite: pushes without the new columns keep them).
 - **RJ must:** publish release `v0.7.0` with the APK; try cardio, saved workouts and themes on the phone. Not done: a friend's cardio charts, copying
   own cardio fields with a program.
