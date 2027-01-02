@@ -26,15 +26,15 @@ const RANGES = { '2W': 14, '1M': 31, '3M': 92, All: 1e5 } as const;
 /** The time when the card mounted; keeps render pure. */
 const useNow = () => useState(() => Date.now())[0];
 
-/** A change since some earlier point. `gain`: going up is good (a lift), so it's the green one. */
-export function Delta({ v, label, gain }: { v: number | null; label: string; gain?: boolean }) {
+/** A change since some earlier point. `gain`: going up is good (a lift), so it's the green one. `unit`: after the number. */
+export function Delta({ v, label, gain, unit }: { v: number | null; label: string; gain?: boolean; unit?: string }) {
   const { theme: t } = useApp();
   if (v == null) return null;
   const r = Math.round(v * 10) / 10;
   return (
     <View>
-      <Text style={[{ fontSize: 22, fontWeight: '700', color: !r ? t.ink : r > 0 === !!gain ? t.down : t.up }, NUM]}>{r > 0 ? '+' : ''}{fw(r)}</Text>
-      <Txt k="small">{label}</Txt>
+      <Text style={[{ fontSize: 22, fontWeight: '700', color: !r ? t.ink : r > 0 === !!gain ? t.down : t.up }, NUM]}>{r > 0 ? '+' : ''}{fw(r)}{unit ? <Text style={{ fontSize: 14, fontWeight: '600' }}> {unit}</Text> : null}</Text>
+      {label ? <Txt k="small">{label}</Txt> : null}
     </View>
   );
 }
@@ -60,25 +60,25 @@ export function WeighTrend({ rows, unit, empty }: { rows: Pick<Weighin, 'id' | '
   const shown = all.filter(x => x.ts >= now - RANGES[range] * DAY);
   return (
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}><Txt k="h3">Weigh-ins</Txt><Txt k="small">{unit}</Txt></Row>
+      <Txt k="h3">Weigh-ins · {unit}</Txt>
       {!L ? <Txt k="mute">{empty}</Txt> : (
         <>
           <Row gap={12} style={{ alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}><Txt k="big" num>{fw(L.weight)}</Txt><Txt k="small">Latest · {fmtDate(L.ts)}, {fmtTime(L.ts)}</Txt></View>
-            <View style={{ flex: 1 }}><Txt k="h2" num>{fw(Math.round(L.avg * 10) / 10)}</Txt><Txt k="small">7-day average</Txt></View>
+            <View style={{ flex: 1 }}><Txt k="big" num>{fw(L.weight)}<Txt k="mute"> {unit}</Txt></Txt><Txt k="small">Latest · {fmtDate(L.ts)}, {fmtTime(L.ts)}</Txt></View>
+            <View style={{ flex: 1 }}><Txt k="h2" num>{fw(Math.round(L.avg * 10) / 10)}<Txt k="mute"> {unit}</Txt></Txt><Txt k="small">7-day average</Txt></View>
           </Row>
           {week == null && month == null ? null : (
             <Row gap={12}>
-              {week == null ? null : <View style={{ flex: 1 }}><Delta v={week} label="vs a week ago" /></View>}
-              <View style={{ flex: 1 }}><Delta v={month} label="vs a month ago" /></View>
+              {week == null ? null : <View style={{ flex: 1 }}><Delta v={week} unit={unit} label="vs a week ago" /></View>}
+              <View style={{ flex: 1 }}><Delta v={month} unit={unit} label="vs a month ago" /></View>
             </Row>
           )}
           <Row style={{ flexWrap: 'wrap' }}>
             {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map(r => <Chip key={r} title={r} on={r === range} onPress={() => setRange(r)} />)}
           </Row>
           {shown.length ? (
-            <LineChart legend={['Weigh-in', '7-day average']}
-              points={shown.map(x => ({ t: x.ts, v: x.weight, v2: x.avg, label: `${fw(x.weight)} · avg ${fw(Math.round(x.avg * 10) / 10)}` }))} />
+            <LineChart legend={['Weigh-in', '7-day average']} unit={unit}
+              points={shown.map(x => ({ t: x.ts, v: x.weight, v2: x.avg, label: `${fw(x.weight)} ${unit} · avg ${fw(Math.round(x.avg * 10) / 10)} ${unit}` }))} />
           ) : <Txt k="mute">No weigh-ins in this range.</Txt>}
         </>
       )}
@@ -242,8 +242,8 @@ export function MoversCard() {
       {!data?.length ? <Txt k="mute">Log an exercise twice in a month to see it here.</Txt> : data.map(m => (
         <Row key={m.name} style={{ justifyContent: 'space-between' }}>
           <Txt style={{ flex: 1 }} numberOfLines={1}>{m.name}</Txt>
-          <Txt k="mute" num>{Math.round(m.now)} {m.unit} e1RM</Txt>
-          <Delta gain v={Math.round(m.gain)} label="" />
+          <Txt k="mute" num>e1RM {Math.round(m.now)} {m.unit}</Txt>
+          <Delta gain v={Math.round(m.gain)} unit={m.unit} label="" />
         </Row>
       ))}
     </Card>

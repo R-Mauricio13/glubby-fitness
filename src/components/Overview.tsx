@@ -41,9 +41,9 @@ export function Overview({ p, me, onReported }: { p: PublicProfile; /** Signed i
                 <View key={pin.id} style={{ gap: 6, paddingVertical: 12 }}>
                   <Txt k="label">★ {exerciseName(pin)}</Txt>
                   <Row style={{ flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 22, rowGap: 8 }}>
-                    <View><Txt k="h2" num>{fw(liftIn(best.w, p.unit, liftUnit))}<Txt k="mute"> × {best.r}</Txt></Txt><Txt k="small">Best set, {liftUnit}</Txt></View>
-                    <View><Txt k="h2" num>{Math.round(e(best))}</Txt><Txt k="small">Est. 1RM, {liftUnit}</Txt></View>
-                    {pin.series.length > 1 ? <Delta gain v={Math.round(e(best) - e(first))} label="since first" /> : null}
+                    <View><Txt k="h2" num>{fw(liftIn(best.w, p.unit, liftUnit))}<Txt k="mute"> {liftUnit} × {best.r}</Txt></Txt><Txt k="small">Best set</Txt></View>
+                    <View><Txt k="h2" num>{Math.round(e(best))}<Txt k="mute"> {liftUnit}</Txt></Txt><Txt k="small">Est. 1RM</Txt></View>
+                    {pin.series.length > 1 ? <Delta gain v={Math.round(e(best) - e(first))} unit={liftUnit} label="since first" /> : null}
                   </Row>
                 </View>
               );

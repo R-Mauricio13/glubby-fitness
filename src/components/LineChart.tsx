@@ -8,14 +8,14 @@ export type Pt = { t: number; v: number; v2?: number; label?: string };
 
 /**
  * Time-scaled line chart: solid points for the main series, dashed line for an optional second
- * series (a 7-day average or estimated 1RM). Tap or drag to read exact values.
+ * series (a 7-day average or estimated 1RM). Tap or drag to read exact values. `unit`: written above the value axis.
  */
-export function LineChart({ points, height = 200, legend }: { points: Pt[]; height?: number; legend?: [string, string?] }) {
+export function LineChart({ points, height = 200, legend, unit }: { points: Pt[]; height?: number; legend?: [string, string?]; unit?: string }) {
   const t = useTheme();
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   if (!points.length) return null;
-  const pl = 48, pr = 12, pt = 12, pb = 26;
+  const pl = 48, pr = 12, pt = unit ? 24 : 12, pb = 26;
   const vals = points.flatMap(p => (p.v2 != null ? [p.v, p.v2] : [p.v]));
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = Math.max((hi - lo) * 0.15, 1); lo -= pad; hi += pad;
@@ -52,6 +52,7 @@ export function LineChart({ points, height = 200, legend }: { points: Pt[]; heig
             {ticks.map((v, i) => (
               <SvgText key={`l${i}`} x={pl - 8} y={Y(v) + 4} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{v.toFixed(dec)}</SvgText>
             ))}
+            {unit ? <SvgText x={pl - 8} y={12} fill={t.ink} fontSize={12} fontWeight="700" textAnchor="end">{unit}</SvgText> : null}
             <SvgText x={pl} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500">{fmtDate(t0)}</SvgText>
             {t1 > t0 ? <SvgText x={w - pr} y={height - 6} fill={t.mute} fontSize={12} fontWeight="500" textAnchor="end">{fmtDate(t1)}</SvgText> : null}
             {points.some(p => p.v2 != null) ? <Path d={path('v2')} fill="none" stroke={t.mute} strokeWidth={1.5} strokeDasharray="4 3" /> : null}
