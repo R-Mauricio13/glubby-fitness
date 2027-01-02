@@ -2,13 +2,12 @@
 
 Update this at the end of every session: what changed, where things stand, what to do next.
 
-## Where things stand — 2026-12-21 (Toronto)
+## Where things stand — 2027-01-02 (Toronto)
 
-**In short:** phases 1a, 1b and 2 are built. The latest APK is 0.5.0 (`main` at f70ef7f), published on GitHub as release `v.0.5.0` (note the
-extra dot in the tag) with its APK attached. `live` is ahead of it: sign-up wording, wide screens, guest search and copying programs.
-Database updates 0001–0010 are live on the real project; **0011 (programs for followers) is waiting for RJ** (2026-12-21: 0007 turned out never to have run, found when 0010 failed on
-`pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
-GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
+**In short:** 0.7.2 is out everywhere, all from one commit (936f8d7): the APK is attached to GitHub release `v0.7.2` (Latest; `v0.7.0` and
+`v0.7.1` were never published, since 0.7.2 contains them), and the web app for iPhones is on GitHub Pages (sw version adb8b287e7e3). Database
+updates 0001–0015 are live on the real project. `live` = `main` (apart from docs). Version rule: `x.Y.0` features, `x.y.Z` fixes (CLAUDE.md).
+Most of 0.7.x has only been tested in a browser and Expo Go: RJ's time on a phone with the APK is what's missing.
 
 ### Latest session (2027-01-01, evening): 0.7.0 with four subagents
 - Built by four agents (fixes + Train, saved workouts, cardio, themes + font), merged in `.claude/worktrees/integrate`; pushed to `live` and `main`
@@ -25,8 +24,13 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
   changes count in best-set weight (e1RM still picks each workout's best set).
   Also in 0.7.2: the font is back to the phone's own (RJ didn't like Saira Semi Condensed; package and loading removed).
 - Phone steps: v11 saved, v12 cardio, v13 theme_custom (in that order). Old 0.6.0 APKs keep working (tested in PGlite: pushes without the new columns keep them).
-- **RJ must:** publish release `v0.7.0` with the APK; try cardio, saved workouts and themes on the phone. Not done: a friend's cardio charts, copying
-  own cardio fields with a program.
+- **Release:** RJ published `v0.7.2` at 3f8f871, then asked for the font change "as 0.7.2 overwritten": the release and tag were deleted and made again
+  at 936f8d7 with the same notes (minus the font line); its APK `glubby-fitness-0.7.2-936f8d7.apk` is attached. The old-commit build was cancelled.
+- **Integration worktree:** `.claude/worktrees/integrate` (branch `integrate`) has its `node_modules` junction pointing at the themes agent's worktree
+  (`agent-a440e54969c2697c1`); repoint it to the main folder before deleting that worktree. The main folder's `node_modules` is current (`npm install` done).
+- **Next for RJ:** try cardio, saved workouts, warm-ups in a workout, themes and Make your own on the phone (APK 0.7.2 and the iPhone web app).
+- **Still open:** EAS Update yes/no; confirm before a swap drops logged sets; public-profile pins per machine; per-machine unit UI; switch on program
+  sharing. Not built: a friend's cardio charts, copying own cardio fields with a program, removing a warm-up added in a workout (builder only).
 
 ### Latest session (2027-01-01, later): machines, units, APK 0.6.0
 - Built with subagents, merged in `.claude/worktrees/integrate` (branch `integrate`), pushed to `live` and `main` (APK 0.6.0):
