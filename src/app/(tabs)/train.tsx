@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { IconNext } from '@/components/icons';
+import { SavedWorkouts } from '@/components/SavedWorkouts';
 import { Btn, Card, ConfirmBtn, Field, Row, Screen, Seg, Sheet, Txt } from '@/components/ui';
 import {
   closeSession, createProgram, deleteSession, getOpenSession, listPrograms, loggedSets, programProgress, startProgramSession, startQuickSession, type Program,
@@ -117,6 +118,8 @@ export default function Train() {
         </Card>
       ))}
       {!programs.length ? <Txt k="mute">No programs yet. Create one, or import your RJ Program backup from Profile.</Txt> : null}
+
+      <SavedWorkouts open={open} start={start} />
 
       <Sheet open={!!waiting && !!open} onClose={() => setWaiting(null)} title={`${open?.name ?? 'A workout'} is still in progress`}>
         <Btn kind="primary" title={`Resume ${open?.name ?? ''}`} onPress={() => { setWaiting(null); if (open) void resume(open.id); }} />

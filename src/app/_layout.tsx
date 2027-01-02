@@ -38,6 +38,7 @@ function Nav() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="workout" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
+          <Stack.Screen name="saved/[id]" options={{ title: 'Saved workout' }} />
           <Stack.Screen name="account" options={{ title: 'Account' }} />
           <Stack.Screen name="people" options={{ title: 'People' }} />
           <Stack.Screen name="person/[id]" options={{ title: '' }} />

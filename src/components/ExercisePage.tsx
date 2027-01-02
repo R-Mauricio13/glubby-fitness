@@ -30,8 +30,10 @@ const valIn = (unit: Unit, w: number, u: string | null | undefined, r: string): 
  * Last time, the lasting note and the plate setup are the machine's (the exercise's own without one). The page is
  * mounted again when the machine changes.
  */
-export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, onSwap, onRemove, onScheme, onLogged, onMachine }: {
+export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved, sets, note: todayNote, slot = null, onSwap, onRemove, onScheme, onLogged, onMachine }: {
   seId: string; sessionId: string; ex: Exercise; machine: Machine | null; cue: string | null; scheme: Scheme; sets: SetRow[];
+  /** In a saved workout: its slot, so last time (and the weights it prefills) come from that saved workout first. */
+  slot?: string | null;
   /** The note for this exercise in this workout, as saved. */
   note: string | null;
   onSwap: () => void; onRemove: () => void;
@@ -48,7 +50,7 @@ export function ExercisePage({ seId, sessionId, ex, machine, cue, scheme: saved,
   const [scheme, setScheme] = useState(saved); // changed here first, so quick taps on add and remove all count
   const slots = slotsFor(scheme);
   const machineId = machine?.id ?? null;
-  const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId), [ex.id, machineId, sessionId]);
+  const lastTime = useData(d => lastTimeFor(d, ex.id, machineId, sessionId, slot), [ex.id, machineId, sessionId, slot]);
   const own = setupOf(ex, machine); // the lasting note and plate setup in use
   const last = lastTime?.sets;
   const [vals, setVals] = useState<Vals>(() => Object.fromEntries(sets.map(s => {

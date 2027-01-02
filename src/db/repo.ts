@@ -17,7 +17,8 @@ export type Program = {
   id: string; name: string; schedule: 'rotation' | 'weekdays'; weeks: number; block: number; active: number; notes: string | null;
   /** On a copy: whose it was, "@username". */ source: string | null;
 };
-export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null };
+/** `source`: on a saved workout copied from someone, whose it was ("@username"). */
+export type Day = { id: string; program_id: string; name: string; position: number; weekday: number | null; source?: string | null };
 /** `swaps`: JSON list of exercise ids, the slot's hand-picked swap options; NULL = never set (see `fillRJSwaps`). */
 export type ProgramExercise = { id: string; day_id: string; exercise_id: string; position: number; scheme: string; cue: string | null; swaps: string | null };
 export type Session = {
@@ -253,17 +254,68 @@ export async function getProgramFull(db: DB, id: string): Promise<FullProgram | 
   if (!program) return null;
   const days = await db.getAllAsync<Day>('SELECT * FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', id);
   const out: FullProgram['days'] = [];
-  for (const day of days) {
-    const rows = await db.getAllAsync<ProgramExercise & { x_id: string }>(
-      'SELECT pe.*, e.id AS x_id FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id WHERE pe.day_id = ? AND pe.deleted = 0 ORDER BY pe.position', day.id);
-    const items = [];
-    for (const pe of rows) {
-      const ex = await getExercise(db, pe.exercise_id);
-      if (ex) items.push({ pe, ex, scheme: parseScheme(pe.scheme) });
-    }
-    out.push({ day, items });
-  }
+  for (const day of days) out.push({ day, items: await dayItems(db, day.id) });
   return { program, days: out };
+}
+async function dayItems(db: DB, dayId: string) {
+  const rows = await db.getAllAsync<ProgramExercise & { x_id: string }>(
+    'SELECT pe.*, e.id AS x_id FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id WHERE pe.day_id = ? AND pe.deleted = 0 ORDER BY pe.position', dayId);
+  const items: FullProgram['days'][number]['items'] = [];
+  for (const pe of rows) {
+    const ex = await getExercise(db, pe.exercise_id);
+    if (ex) items.push({ pe, ex, scheme: parseScheme(pe.scheme) });
+  }
+  return items;
+}
+
+/* ---------- saved workouts ---------- */
+/**
+ * The program id saved workouts sit under: single days on Train, started any time. There is no programs row with this id,
+ * so older apps (which read days through their program) never list them, and copying or sharing programs never sees them.
+ */
+export const SAVED = 'saved';
+/** `names`: the first few exercises; `last`: when it was last finished. */
+export type SavedWorkout = Day & { exercises: number; names: string | null; last: number | null };
+export const listSavedWorkouts = (db: DB) =>
+  db.getAllAsync<SavedWorkout>(
+    `SELECT d.*,
+       (SELECT COUNT(*) FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id WHERE pe.day_id = d.id AND pe.deleted = 0) AS exercises,
+       (SELECT group_concat(name, ' · ') FROM (SELECT e.name FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id
+          WHERE pe.day_id = d.id AND pe.deleted = 0 ORDER BY pe.position LIMIT 4)) AS names,
+       (SELECT MAX(s.finished_at) FROM sessions s WHERE s.day_id = d.id AND s.program_id IS NULL AND s.deleted = 0) AS last
+     FROM program_days d WHERE d.program_id = '${SAVED}' AND d.deleted = 0 ORDER BY d.position, d.id`);
+export async function getSavedWorkout(db: DB, id: string) {
+  const day = await db.getFirstAsync<Day>(`SELECT * FROM program_days WHERE id = ? AND program_id = '${SAVED}' AND deleted = 0`, id);
+  if (!day) return null;
+  const last = await db.getFirstAsync<{ at: number | null }>(
+    'SELECT MAX(finished_at) AS at FROM sessions WHERE day_id = ? AND program_id IS NULL AND deleted = 0', id);
+  return { day, items: await dayItems(db, day.id), last: last?.at ?? null };
+}
+const nextDayPosition = `(SELECT COALESCE(MAX(position), -1) + 1 FROM program_days WHERE program_id = ?1 AND deleted = 0)`;
+/** An empty saved workout, last on the list. */
+export async function createSavedWorkout(db: DB, name: string) {
+  const id = uid();
+  await db.runAsync(`INSERT INTO program_days (id,program_id,name,position,updated_at) VALUES (?2,?1,?3,${nextDayPosition},?4)`,
+    SAVED, id, name.trim().slice(0, 80) || 'Workout', now());
+  return id;
+}
+/**
+ * A copy of a day as a new day at the end of `programId`: a program day saved as a workout (`SAVED`), or a saved workout
+ * added to a program. Same exercises, sets, cues and swap lists. The day goes in last, so an interrupted copy never shows.
+ */
+export async function copyDay(db: DB, dayId: string, programId: string) {
+  const from = await db.getFirstAsync<Day>('SELECT * FROM program_days WHERE id = ? AND deleted = 0', dayId);
+  if (!from) return null;
+  const id = uid(), t = now();
+  const items = (await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', dayId))
+    .map((pe, i) => ({ id: uid(), exercise_id: pe.exercise_id, position: i, scheme: pe.scheme, cue: pe.cue, swaps: pe.swaps }));
+  await db.runAsync(
+    `INSERT INTO program_exercises (id,day_id,exercise_id,position,scheme,cue,swaps,updated_at)
+     SELECT value->>'id', ?, value->>'exercise_id', value->>'position', value->>'scheme', value->>'cue', value->>'swaps', ? FROM json_each(?)`, id, t, JSON.stringify(items));
+  // A weekday belongs to its program; where a copied day came from stays with a saved workout.
+  await db.runAsync(`INSERT INTO program_days (id,program_id,name,position,source,updated_at) VALUES (?2,?1,?3,${nextDayPosition},?4,?5)`,
+    programId, id, from.name, programId === SAVED ? from.source ?? null : null, t);
+  return id;
 }
 
 /* ---------- copying a program ---------- */
@@ -385,14 +437,17 @@ export async function closeSession(db: DB, id: string) {
        JOIN session_exercises se ON se.id = ss.session_exercise_id WHERE se.session_id = sessions.id AND ss.deleted = 0 AND ss.reps > 0) WHERE id = ?`, now(), id);
 }
 
-export async function startProgramSession(db: DB, program: Program, day: Day, week: number) {
+export const startProgramSession = (db: DB, program: Program, day: Day, week: number) => startFromDay(db, day, program, week);
+/** A saved workout: its own workout under its name, with no program, so it never moves a program's next day. */
+export const startSavedSession = (db: DB, day: Day) => startFromDay(db, day, null, null);
+async function startFromDay(db: DB, day: Day, program: Program | null, week: number | null) {
   const id = uid(), t = now();
   const pes = await db.getAllAsync<ProgramExercise>('SELECT * FROM program_exercises WHERE day_id = ? AND deleted = 0 ORDER BY position', day.id);
   const machines = await Promise.all(pes.map(pe => defaultMachine(db, pe.exercise_id, pe.id)));
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       'INSERT INTO sessions (id,program_id,day_id,block,week,name,started_at,share,updated_at) VALUES (?,?,?,?,?,?,?,1,?)',
-      id, program.id, day.id, program.block, week, day.name, t, t,
+      id, program?.id ?? null, day.id, program?.block ?? null, week, day.name, t, t,
     );
     for (const [i, pe] of pes.entries())
       await db.runAsync(
@@ -552,12 +607,15 @@ export type LoggedSet = SetRow & { finished_at: number; session_id: string; note
  */
 export const liftKey = (exerciseId: string, machineId: string | null | undefined) => (machineId ? `${exerciseId}|${machineId}` : exerciseId);
 
-/** Sets and the note for today from the most recent finished session that included this exercise, on this machine. */
-export async function lastTimeFor(db: DB, exerciseId: string, machineId: string | null, excludeSession?: string) {
+/**
+ * Sets and the note for today from the most recent finished session that included this exercise, on this machine. With
+ * `slot` (a saved workout's exercise), the last time in that saved workout comes first.
+ */
+export async function lastTimeFor(db: DB, exerciseId: string, machineId: string | null, excludeSession?: string, slot?: string | null) {
   const s = await db.getFirstAsync<{ id: string; seid: string; note: string | null }>(
     `SELECT s.id, se.id AS seid, se.note FROM sessions s JOIN session_exercises se ON se.session_id = s.id
      WHERE se.exercise_id = ? AND se.machine_id IS ? AND s.finished_at IS NOT NULL AND s.deleted = 0 AND se.deleted = 0 AND s.id != ?
-     ORDER BY s.finished_at DESC LIMIT 1`, exerciseId, machineId, excludeSession ?? '');
+     ORDER BY CASE WHEN se.program_exercise_id = ? THEN 0 ELSE 1 END, s.finished_at DESC LIMIT 1`, exerciseId, machineId, excludeSession ?? '', slot ?? '');
   if (!s) return { sets: [] as SetRow[], note: null };
   const sets = await db.getAllAsync<SetRow>('SELECT * FROM session_sets WHERE session_exercise_id = ? AND deleted = 0 AND reps IS NOT NULL ORDER BY set_index', s.seid);
   return { sets, note: s.note };
