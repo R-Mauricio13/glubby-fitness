@@ -5,6 +5,7 @@ import { barFor, PLATES, stackTotal, type PlateSetup } from '@/lib/training';
 import type { Unit } from '@/lib/units';
 import { fw, parseNum } from '@/lib/util';
 import { Btn, Chip, NUM, Row, Seg, Sheet, Txt } from './ui';
+import { wheelSideways } from '@/lib/sideWheel';
 
 type Props = {
   /** `setup` and every weight here are in `unit`, the exercise's. */
@@ -49,7 +50,7 @@ function Body({ exName, setup, unit, onChange, target, onUse, all }: Props) {
 
       <View style={{ height: 100, justifyContent: 'center' }}>
         <View style={{ position: 'absolute', left: 0, right: 0, height: 6, borderRadius: 3, backgroundColor: t.line }} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        <ScrollView ref={wheelSideways} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ alignItems: 'center', gap: 2, paddingRight: 10 }}>
           <View style={{ width: 14, height: 26, borderRadius: 3, backgroundColor: t.dim, marginRight: 2 }} />
           {onBar.map(({ v, i }) => (

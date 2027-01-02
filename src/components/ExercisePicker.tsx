@@ -5,6 +5,7 @@ import { createCustomExercise, findExerciseByName, listExercises, type Exercise 
 import { PLATE_EQUIPMENT } from '@/db/schema';
 import { useApp, useData } from '@/lib/store';
 import { Btn, Chip, Field, Row, Rows, Sheet, Txt } from './ui';
+import { wheelSideways } from '@/lib/sideWheel';
 
 const SHOWN = 80; // rows drawn at once, to keep the sheet quick
 
@@ -56,7 +57,7 @@ export function ExercisePicker({ open, onClose, onPick, title = 'Choose an exerc
   return (
     <Sheet open={open} onClose={onClose} title={title} tall>
       <Field value={q} onChangeText={setQ} placeholder="Search or name a new exercise" autoCorrect={false} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      <ScrollView ref={wheelSideways} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         <Chip title="All" on={!muscle} onPress={() => setMuscle(null)} />
         {MUSCLES.map(m => <Chip key={m} title={m} on={muscle === m} onPress={() => setMuscle(m === muscle ? null : m)} />)}
       </ScrollView>

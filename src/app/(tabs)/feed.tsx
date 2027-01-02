@@ -11,6 +11,7 @@ import { sawActivity, useNewActivity } from '@/lib/activity';
 import { useData, useTheme } from '@/lib/store';
 import { useSyncStatus } from '@/lib/sync';
 import { fmtDate, fmtTime } from '@/lib/util';
+import { wheelSideways } from '@/lib/sideWheel';
 
 /** Workouts from you and the people you follow, or your own history. Without an account only the history. */
 export default function Feed() {
@@ -87,7 +88,7 @@ function Friends({ me }: { me: string }) {
   const friends = data?.following.filter(p => p.state === 'following');
   if (!friends?.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
+    <ScrollView ref={wheelSideways} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
       {friends.map(p => (
         <Pressable key={p.id} onPress={() => openPerson(p.id, p.handle)} accessibilityRole="button" accessibilityLabel={`@${p.handle}’s profile`}
           style={({ pressed }) => ({ width: 68, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
