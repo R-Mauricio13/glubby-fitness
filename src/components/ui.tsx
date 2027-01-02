@@ -14,9 +14,19 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets';
 import { pageHeight, useBrowserKeyboard } from '@/lib/browserKeyboard';
 import { useTheme } from '@/lib/store';
+import { displayFont, useFontsReady } from '@/theme/fonts';
 import { alpha } from '@/theme/themes';
 
 export const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
+
+/**
+ * Saira Semi Condensed at a weight, for headings, labels and big numbers (theme/fonts.ts); the phone's font until it has
+ * loaded. Its digits are proportional (it has no tabular figures): keep it off numbers that tick, like a countdown.
+ */
+export function useDisplay() {
+  const loaded = useFontsReady();
+  return (w: TextStyle['fontWeight']) => displayFont(w, loaded);
+}
 
 /** In a browser the app is a phone-width column, centred, so it doesn't stretch across a computer or iPad screen. */
 export const APP_MAX_WIDTH = Platform.OS === 'web' ? 480 : undefined;
@@ -67,22 +77,28 @@ export function Screen({ children, scroll = true, pad = true, onRefresh }: {
 }
 
 type TxtKind = 'h1' | 'h2' | 'h3' | 'body' | 'mute' | 'dim' | 'small' | 'big' | 'label';
+/** In the display font (the rest in the phone's font). */
+const DISPLAY: Partial<Record<TxtKind, TextStyle['fontWeight']>> = { h1: '700', h2: '700', h3: '600', big: '700', label: '500' };
 export function Txt({ k = 'body', style, children, num, numberOfLines }: {
   k?: TxtKind; style?: StyleProp<TextStyle>; children: ReactNode; num?: boolean; numberOfLines?: number;
 }) {
   const t = useTheme();
+  const font = useDisplay();
   const base: Record<TxtKind, TextStyle> = {
-    h1: { fontSize: 34, fontWeight: '700', color: t.ink, letterSpacing: -0.8 },
-    h2: { fontSize: 24, fontWeight: '700', color: t.ink, letterSpacing: -0.4 },
-    h3: { fontSize: 17, fontWeight: '600', color: t.ink },
+    h1: { fontSize: 34, color: t.ink, letterSpacing: -0.4 },
+    h2: { fontSize: 24, color: t.ink, letterSpacing: -0.2 },
+    h3: { fontSize: 17, color: t.ink },
     body: { fontSize: 16, color: t.ink },
     mute: { fontSize: 14, color: t.mute },
     dim: { fontSize: 13, color: t.mute },
     small: { fontSize: 12, color: t.mute },
-    big: { fontSize: 36, fontWeight: '700', color: t.ink, letterSpacing: -0.8 },
-    label: { fontSize: 13, color: t.mute, fontWeight: '500' },
+    big: { fontSize: 36, color: t.ink, letterSpacing: -0.4 },
+    label: { fontSize: 13, color: t.mute },
   };
-  return <Text numberOfLines={numberOfLines} style={[base[k], num && NUM, style]}>{children}</Text>;
+  const w = DISPLAY[k];
+  // A weight given by the screen picks that weight of the display font (asking the font itself to be bolder fakes it).
+  const own = w ? StyleSheet.flatten(style)?.fontWeight : undefined;
+  return <Text numberOfLines={numberOfLines} style={[base[k], w && font(w), num && NUM, style, own && font(own)]}>{children}</Text>;
 }
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
@@ -98,6 +114,7 @@ export function Btn({ title, label, onPress, kind = 'plain', small, style, disab
   style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
   const t = useTheme();
+  const font = useDisplay();
   const bg = kind === 'primary' ? t.acc : kind === 'ghost' ? 'transparent' : t.s2;
   const fg = kind === 'primary' ? t.on : kind === 'danger' ? t.up : t.ink;
   return (
@@ -108,18 +125,19 @@ export function Btn({ title, label, onPress, kind = 'plain', small, style, disab
         borderWidth: kind === 'primary' ? 0 : 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center',
         opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
       }, style]}>
-      <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 14 : 16 }}>{title}</Text>
+      <Text style={[{ color: fg, fontSize: small ? 15 : 17 }, font('600')]}>{title}</Text>
     </Pressable>
   );
 }
 
 export function Chip({ title, on, onPress }: { title: string; on?: boolean; onPress: () => void }) {
   const t = useTheme();
+  const font = useDisplay();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!on}
       style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center', borderWidth: 1,
         borderColor: on ? t.acc : t.line, backgroundColor: on ? alpha(t.acc, 0.13) : t.s1 }}>
-      <Text style={[{ color: on ? t.acc : t.mute, fontSize: 14, fontWeight: '500' }, NUM]}>{title}</Text>
+      <Text style={[{ color: on ? t.acc : t.mute, fontSize: 15 }, font('500'), NUM]}>{title}</Text>
     </Pressable>
   );
 }
@@ -136,11 +154,12 @@ export function Rows({ children, top }: { children: ReactNode; top?: boolean }) 
 
 export function Field(props: TextInputProps & { big?: boolean }) {
   const t = useTheme();
+  const font = useDisplay();
   const { big, style, ...rest } = props;
   return (
     <TextInput placeholderTextColor={t.dim} {...rest}
       style={[{ minWidth: 0, minHeight: big ? 60 : 48, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.well,
-        color: big ? t.acc : t.ink, paddingHorizontal: 14, fontSize: big ? 26 : 16, fontWeight: big ? '700' : '400' }, NUM, style]} />
+        color: big ? t.acc : t.ink, paddingHorizontal: 14, fontSize: big ? 28 : 16 }, big && font('700'), NUM, style]} />
   );
 }
 
@@ -162,6 +181,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
 
 export function Seg<T extends string>({ options, value, onChange }: { options: { v: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
+  const font = useDisplay();
   const at = options.findIndex(o => o.v === value);
   const pos = useGlide(Math.max(0, at));
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: `${pos.get() * 100}%` }] })); // % of its own width
@@ -169,12 +189,14 @@ export function Seg<T extends string>({ options, value, onChange }: { options: {
     <View style={{ backgroundColor: t.well, borderRadius: 12, borderWidth: 1, borderColor: t.line, padding: 3 }}>
       <View style={{ flexDirection: 'row' }}>
         {at >= 0 ? (
-          <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / options.length}%`, borderRadius: 9, backgroundColor: t.s2 }, pill]} />
+          <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / options.length}%`, borderRadius: 9,
+            // Light themes: a card-white pill with a border, since their button grey is close to the box.
+            backgroundColor: t.dark ? t.s2 : t.s1, borderWidth: t.dark ? 0 : 1, borderColor: t.line }, pill]} />
         ) : null}
         {options.map(o => (
           <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="button" aria-selected={o.v === value}
             style={{ flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: o.v === value ? t.ink : t.mute, fontWeight: '500' }}>{o.label}</Text>
+            <Text style={[{ color: o.v === value ? t.ink : t.mute, fontSize: 15 }, font('500')]}>{o.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -187,6 +209,7 @@ export function Stepper({ value, onChange, step, min = 0, label, placeholder, un
   value: string; onChange: (v: string) => void; step: number; /** Where − stops. */ min?: number; /** Read aloud. */ label?: string; placeholder?: string; unit?: string; accent?: boolean;
 }) {
   const t = useTheme();
+  const font = useDisplay();
   const bump = (d: number) => {
     const cur = value === '' ? (placeholder && !Number.isNaN(+placeholder) ? +placeholder - d * step : 0) : +value;
     onChange(String(Math.max(min, Math.round((cur + d * step) * 100) / 100)));
@@ -203,7 +226,7 @@ export function Stepper({ value, onChange, step, min = 0, label, placeholder, un
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <TextInput value={value} onChangeText={s => onChange(s.replace(',', '.').replace(/[^\d.]/g, ''))}
           keyboardType="decimal-pad" accessibilityLabel={label} placeholder={placeholder ?? '0'} placeholderTextColor={t.dim} selectTextOnFocus
-          style={[{ color: accent ? t.acc : t.ink, fontSize: 24, fontWeight: '700', textAlign: 'center', width: '100%', minWidth: 0, padding: 0 }, NUM]} />
+          style={[{ color: accent ? t.acc : t.ink, fontSize: 26, textAlign: 'center', width: '100%', minWidth: 0, padding: 0 }, font('700'), NUM]} />
         {unit ? <Text style={{ color: t.dim, fontSize: 11 }}>{unit}</Text> : null}
       </View>
       {btn(1, '+')}
@@ -229,8 +252,11 @@ const HIDDEN = 9999; // far enough down to be off any screen until the sheet has
  * sheet. The drag and the slide run on the UI thread, so a busy app can't make them stutter.
  * In a browser only the top bar drags it: on iPhones a gesture around the content kept it from scrolling.
  * `tall`: always full height, for a list that changes as you type (else the box you type in moves with it).
+ * `fixed`: under the title, staying in view while the rest scrolls (a preview of what the content changes).
  */
-export function Sheet({ open, onClose, title, tall, children }: { open: boolean; onClose: () => void; title?: string; tall?: boolean; children: ReactNode }) {
+export function Sheet({ open, onClose, title, tall, fixed, children }: {
+  open: boolean; onClose: () => void; title?: string; tall?: boolean; fixed?: ReactNode; children: ReactNode;
+}) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
   useWindowDimensions(); // measure again when the window changes
@@ -298,7 +324,7 @@ export function Sheet({ open, onClose, title, tall, children }: { open: boolean;
       <GestureHandlerRootView style={{ flex: 1, paddingBottom: room }}>
         {/* Lifts the sheet onto the keyboard; its content shrinks and scrolls to the focused box. The room for the navigation bar goes behind the keyboard. */}
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={-ins.bottom} style={{ flex: 1 }}>
-          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000a' }, dim]} />
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.dark ? '#000000aa' : '#00000066' }, dim]} />
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
           <Gesture pan={!WEB && pan}>
             <Animated.View
@@ -316,6 +342,7 @@ export function Sheet({ open, onClose, title, tall, children }: { open: boolean;
                     {title ? <Txt k="h3" style={{ marginTop: 12 }}>{title}</Txt> : null}
                   </View>
                 </Gesture>
+                {fixed ? <View style={{ paddingBottom: 10 }}>{fixed}</View> : null}
                 <Gesture scroll={!WEB && scrolling}>
                   <Animated.ScrollView ref={list} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never"
                     keyboardShouldPersistTaps="handled" keyboardDismissMode={tall && !WEB ? 'on-drag' : 'none'} contentContainerStyle={{ gap: 10 }}>{children}</Animated.ScrollView>

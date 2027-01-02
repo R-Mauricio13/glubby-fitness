@@ -1,25 +1,25 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { AccountCard } from '@/components/AccountCard';
 import { EraseSheet } from '@/components/EraseSheet';
 import { ExcelSheet } from '@/components/ExcelSheet';
 import { ImportSheet, type PickedBackup } from '@/components/ImportSheet';
 import { RemindersCard } from '@/components/RemindersCard';
-import { Btn, Card, Row, Screen, Sheet, Toggle, Txt } from '@/components/ui';
+import { ThemeSheet } from '@/components/ThemeSheet';
+import { Btn, Card, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { UnitSettings } from '@/components/UnitSettings';
 import { describeBackup, exportBackup } from '@/lib/backup';
 import { getSetting, setSetting } from '@/db/repo';
 import { shareFile, today } from '@/lib/shareFile';
 import { useApp, useData } from '@/lib/store';
-import { THEMES } from '@/theme/themes';
 
 // The web app (iPhones) can't schedule notifications or vibrate.
 const web = Platform.OS === 'web';
 
 export default function Profile() {
-  const { db, bump, themeId, setTheme, theme: t } = useApp();
+  const { db, bump, theme: t } = useApp();
   const [msg, setMsg] = useState('');
   const [theming, setTheming] = useState(false);
   const [excel, setExcel] = useState(false);
@@ -72,7 +72,7 @@ export default function Profile() {
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt k="h3">Color theme</Txt>
-          <Btn small title={THEMES[themeId]?.name ?? 'Choose'} onPress={() => setTheming(true)} />
+          <Btn small title={t.name} onPress={() => setTheming(true)} />
         </Row>
       </Card>
 
@@ -88,21 +88,7 @@ export default function Profile() {
       <ImportSheet picked={picked} open={importing} onClose={() => setImporting(false)} onDone={setMsg} />
       <EraseSheet open={erasing} onClose={() => setErasing(false)} onDone={setMsg} onExport={exportFile} />
       <ExcelSheet open={excel} onClose={() => setExcel(false)} />
-      <Sheet open={theming} onClose={() => setTheming(false)} title="Color theme">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {Object.entries(THEMES).map(([id, th]) => (
-            <Pressable key={id} onPress={() => setTheme(id)} accessibilityRole="button" aria-selected={id === themeId}
-              style={{ flexBasis: '45%', flexGrow: 1, borderRadius: 14, borderWidth: 2, borderColor: id === themeId ? th.acc : th.line, backgroundColor: th.bg, padding: 10, gap: 8 }}>
-              <View style={{ backgroundColor: th.s1, borderRadius: 8, borderWidth: 1, borderColor: th.line, padding: 8, gap: 5 }}>
-                <View style={{ height: 6, width: '60%', borderRadius: 3, backgroundColor: th.ink }} />
-                <View style={{ height: 6, width: '38%', borderRadius: 3, backgroundColor: th.mute }} />
-                <Row gap={5}>{[th.acc, th.up, th.down].map(c => <View key={c} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c }} />)}</Row>
-              </View>
-              <Txt style={{ color: th.ink, fontSize: 14 }}>{th.name}{id === themeId ? '  ✓' : ''}</Txt>
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
+      <ThemeSheet open={theming} onClose={() => setTheming(false)} />
     </Screen>
   );
 }

@@ -2,7 +2,8 @@ import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useIsFocused } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getSetting, setSetting } from '@/db/repo';
-import { themeOf, type Theme } from '@/theme/themes';
+import { fontsOrTimeout } from '@/theme/fonts';
+import { parseCustom, themeOf, type CustomTheme, type Theme } from '@/theme/themes';
 import { recoverPhoto } from './postPhotos';
 import { watchReminders } from './reminders';
 import { loadRest } from './restTimer';
@@ -29,7 +30,10 @@ type Ctx = {
   /** Body weight and lifting units (an exercise can have its own lifting unit: `exerciseUnit` in units.ts). */
   bodyUnit: Unit; setBodyUnit: (u: Unit) => void;
   liftUnit: Unit; setLiftUnit: (u: Unit) => void;
+  /** A preset's id, or 'custom' for Make your own. */
   themeId: string; theme: Theme; setTheme: (id: string) => void;
+  /** The saved Make your own theme (kept while a preset is picked). Saving it also switches to it. */
+  custom: CustomTheme | null; setCustom: (c: CustomTheme) => void;
   home: HomeCard[]; setHome: (h: HomeCard[]) => void;
   /** Call after a write: screens re-run their queries (hidden ones when they're shown again). */
   bump: () => void;
@@ -44,6 +48,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [bodyUnit, setBodyS] = useState<Unit>('lb');
   const [liftUnit, setLiftS] = useState<Unit>('lb');
   const [themeId, setThemeS] = useState('ice');
+  const [custom, setCustomS] = useState<CustomTheme | null>(null);
   const [home, setHomeS] = useState<HomeCard[]>(DEFAULT_HOME);
 
   const reload = useCallback(async () => {
@@ -51,7 +56,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const one = unitOr(await getSetting(db, 'unit', 'lb'), 'lb');
     setBodyS(unitOr(await getSetting(db, 'body_unit', one), one));
     setLiftS(unitOr(await getSetting(db, 'lift_unit', one), one));
-    setThemeS(await getSetting(db, 'theme', 'ice'));
+    const id = await getSetting<unknown>(db, 'theme', 'ice');
+    setThemeS(typeof id === 'string' ? id : 'ice');
+    // From another phone through sync: anything malformed means no custom theme (and Ice while 'custom' is picked).
+    setCustomS(parseCustom(await getSetting<unknown>(db, 'theme_custom', null)));
     const saved = await getSetting<HomeCard[]>(db, 'home', DEFAULT_HOME);
     // keep any card added in a later version
     const ids = new Set(saved.map(c => c.id));
@@ -61,7 +69,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      await reload();
+      // The heading font: wait a moment for it so the first screen doesn't change font, but never for long.
+      await Promise.all([reload(), fontsOrTimeout(1500)]);
       await loadRest(db);
       void recoverPhoto(db).then(bumpData).catch(e => console.log('Photo:', e));
       setReady(true);
@@ -72,15 +81,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => (ready ? watchSync(db, subscribe, reload) : undefined), [db, ready, reload]);
 
   // The data version is NOT in this context: a write must not re-render every themed component.
+  const theme = useMemo(() => themeOf(themeId, custom), [themeId, custom]);
   const value = useMemo<Ctx>(() => ({
-    db, bodyUnit, liftUnit, themeId, theme: themeOf(themeId), home, bump: bumpData,
+    db, bodyUnit, liftUnit, themeId, theme, custom, home, bump: bumpData,
     setBodyUnit: u => { setBodyS(u); setSetting(db, 'body_unit', u).then(bumpData); },
     // 'unit' too: what an older app on another phone (0.5.0) reads, and the unit the server shows others your numbers in.
     setLiftUnit: u => { setLiftS(u); Promise.all([setSetting(db, 'lift_unit', u), setSetting(db, 'unit', u)]).then(bumpData); },
     setTheme: id => { setThemeS(id); setSetting(db, 'theme', id).then(bumpData); },
+    setCustom: c => {
+      setCustomS(c); setThemeS('custom');
+      Promise.all([setSetting(db, 'theme_custom', c), setSetting(db, 'theme', 'custom')]).then(bumpData);
+    },
     setHome: h => { setHomeS(h); setSetting(db, 'home', h).then(bumpData); },
     reload,
-  }), [db, bodyUnit, liftUnit, themeId, home, reload]);
+  }), [db, bodyUnit, liftUnit, themeId, theme, custom, home, reload]);
 
   if (!ready) return null;
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

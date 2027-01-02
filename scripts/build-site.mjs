@@ -76,7 +76,9 @@ if (!process.argv.includes('--no-app')) {
     `<link rel="manifest" href="${BASE}/manifest.webmanifest" />`,
     `<link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png" />`,
     // No flash of white, no rubber-band scrolling of the whole page, no grey box on tap.
-    '<style>html,body{background:#0b0c0e;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}</style>',
+    '<style>html,body{background:var(--bg,#0b0c0e);overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}</style>',
+    // The theme's background from last time (the app saves it), so a light theme doesn't open on a dark page.
+    '<script>try{var b=localStorage.getItem("glubby-bg");if(/^#[0-9a-f]{6}$/i.test(b))document.documentElement.style.setProperty("--bg",b)}catch(e){}</script>',
   ].join('\n    ');
   const viewport = /<meta name="viewport"[^>]*>/;
   if (!viewport.test(index)) throw new Error('No viewport tag in index.html: has expo export changed?');
