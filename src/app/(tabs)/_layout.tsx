@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDisplay } from '@/components/ui';
 import { IconFeed, IconHome, IconProfile, IconProgress, IconTrain } from '@/components/icons';
 import { useActivityWatch, useNewActivity } from '@/lib/activity';
 import { useTheme } from '@/lib/store';
@@ -9,6 +10,7 @@ import { alpha } from '@/theme/themes';
 /** Feed · Train · Home · Progress · Profile, with Home in the center and opening first. */
 export default function TabsLayout() {
   const t = useTheme();
+  const font = useDisplay();
   useActivityWatch();
   const news = useNewActivity();
   // Room for the phone's own navigation bar (gesture pill or 3 buttons), which differs per phone.
@@ -20,7 +22,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: t.acc,
         tabBarInactiveTintColor: t.dim,
         tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line, height: 58 + bottom, paddingTop: 6, paddingBottom: bottom },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 15, ...font('500') },
         sceneStyle: { backgroundColor: t.bg },
       }}>
       <Tabs.Screen name="feed" options={{
