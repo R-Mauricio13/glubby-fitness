@@ -10,6 +10,20 @@ Database updates 0001–0010 are live on the real project; **0011 (programs for 
 `pe.swaps`; RJ ran 0007, then 0010, both fine). The web app for iPhones is on
 GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8b783c, so copying programs is in it). Most features have only been tested in a browser, so RJ's time on a phone is what's missing.
 
+### Latest session (2027-01-01, evening): 0.7.0 with four subagents
+- Built by four agents (fixes + Train, saved workouts, cardio, themes + font), merged in `.claude/worktrees/integrate`; pushed to `live` and `main`
+  (APK 0.7.0) and the web app published from the same commit. RJ ran `0014` and `0015` (checked live).
+  - **Fixes:** lb/kg button converts in place (the page key had the unit in it); PC: wheel scrolls chip rows sideways, ← → / Shift+wheel turn workout
+    pages (`lib/sideWheel.ts`); the unit on every chart value and title.
+  - **Train:** active program hero card; **Saved workouts** (`program_days` under `program_id = 'saved'`, no programs row; v11, 0014; `saved/[id].tsx`,
+    `SavedWorkouts.tsx`, shared `DayEditor.tsx` for program and saved days). **Warm-ups added in a workout**: today only / keep in the program or saved workout.
+  - **Cardio** (v12, 0015): `muscle = 'cardio'`, segments are `session_sets` rows with `data` JSON, fields on `exercises.cardio`, logic in `lib/cardio.ts`,
+    targets in the scheme, totals on posts (the feed sends raw segments), Progress Cardio tab, Excel Cardio tab.
+  - **Themes** (v13): 6 dark + 6 light, old names mapped, Make your own (`ThemeSheet.tsx`, setting `theme_custom`), Saira Semi Condensed font.
+- Phone steps: v11 saved, v12 cardio, v13 theme_custom (in that order). Old 0.6.0 APKs keep working (tested in PGlite: pushes without the new columns keep them).
+- **RJ must:** publish release `v0.7.0` with the APK; try cardio, saved workouts and themes on the phone. Not done: a friend's cardio charts, copying
+  own cardio fields with a program.
+
 ### Latest session (2027-01-01, later): machines, units, APK 0.6.0
 - Built with subagents, merged in `.claude/worktrees/integrate` (branch `integrate`), pushed to `live` and `main` (APK 0.6.0):
   - **Workout ✕** asks Keep / Finish now / Discard; Train's In progress card has **Discard workout**; Train days tappable with a filled ✓.
