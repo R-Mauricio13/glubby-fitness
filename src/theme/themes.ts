@@ -1,4 +1,4 @@
-import { contrast, fitContrast, fromHsl, hsl, isHex, mix, readableOn } from './color';
+import { contrast, fitContrast, fromHsl, hsl, mix, normHex, readableOn } from './color';
 
 export type Theme = {
   name: string;
@@ -132,9 +132,10 @@ export const customFrom = (id: string): CustomTheme => {
 export function parseCustom(v: unknown): CustomTheme | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  if (!isHex(o.acc) || !isHex(o.up) || !isHex(o.down)) return null;
+  const acc = normHex(o.acc), up = normHex(o.up), down = normHex(o.down);
+  if (!acc || !up || !down) return null;
   const shade = typeof o.shade === 'number' && Number.isFinite(o.shade) ? Math.max(0, Math.min(1, o.shade)) : null;
-  return { base: presetId(o.base), acc: o.acc.toLowerCase(), up: o.up.toLowerCase(), down: o.down.toLowerCase(), shade };
+  return { base: presetId(o.base), acc, up, down, shade };
 }
 
 /** The surfaces and text for a background lightness, in the hue of the preset's background. */
@@ -154,7 +155,8 @@ export function buildCustom(c: CustomTheme): Theme {
   const p = THEMES[presetId(c.base)];
   const { dark: dk, ...surfaces } = c.shade == null ? p : shaded(p, c.shade);
   const { bg, s1, s2, line, well, ink, mute, dim } = surfaces;
-  return finish('Your theme', dk, { bg, s1, s2, line, well, ink, mute, dim, acc: c.acc, up: c.up, down: c.down });
+  const hex = (x: string, or: string) => normHex(x) ?? or;
+  return finish('Your theme', dk, { bg, s1, s2, line, well, ink, mute, dim, acc: hex(c.acc, p.acc), up: hex(c.up, p.up), down: hex(c.down, p.down) });
 }
 
 /** Why a colour can't be used on this background, or null if it can. */

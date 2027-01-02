@@ -4,6 +4,18 @@ type RGB = [number, number, number];
 
 export const isHex = (s: unknown): s is string => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
 
+/**
+ * A colour as '#rrggbb' (lowercase), from '#rrggbb', '#rgb' or either without '#'; null for anything else. Every theme
+ * colour has this form: `alpha()` and code adding an alpha suffix depend on it.
+ */
+export function normHex(s: unknown): string | null {
+  if (typeof s !== 'string') return null;
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1];
+  return '#' + h.toLowerCase();
+}
+
 const rgb = (hex: string): RGB => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as RGB;
 const hexOf = ([r, g, b]: RGB) => '#' + [r, g, b].map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
 
