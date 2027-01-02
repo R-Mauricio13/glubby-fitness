@@ -313,6 +313,6 @@ Add new decisions at the bottom of the right section with the date; never silent
 - **Excel**: a Cardio tab, a row per segment, a column per field used (own fields by name), a total row; times in minutes, pace as 8:05.
 - Not done: a friend's cardio charts on their profile; copying a program doesn't bring the owner's own cardio fields (defaults are used).
 
-## 2027-01-01 · Font back to the phone's own (0.7.3)
+## 2027-01-01 · Font back to the phone's own (0.7.2)
 - RJ didn't like Saira Semi Condensed across the app: removed (package, loading, `useDisplay`); sizes and weights back to 0.6.0's.
   Chart labels keep the system font set in 0.7.2 for browsers (RJ: the axes are fine). Make your own and the light-theme fixes stay.

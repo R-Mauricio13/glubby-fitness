@@ -23,6 +23,7 @@ GitHub Pages (gh-pages 316a275, sw version df170c38d92b, built from `live` at b8
 - **0.7.1** (same day): the workout page bar follows the finger while swiping (Reanimated scroll handler), instead of jumping when the swipe ends.
 - **0.7.2** (same day): chart labels in the app's font in browsers (they were the browser's serif); e1RM no longer shown anywhere (RJ: unnecessary),
   changes count in best-set weight (e1RM still picks each workout's best set).
+  Also in 0.7.2: the font is back to the phone's own (RJ didn't like Saira Semi Condensed; package and loading removed).
 - Phone steps: v11 saved, v12 cardio, v13 theme_custom (in that order). Old 0.6.0 APKs keep working (tested in PGlite: pushes without the new columns keep them).
 - **RJ must:** publish release `v0.7.0` with the APK; try cardio, saved workouts and themes on the phone. Not done: a friend's cardio charts, copying
   own cardio fields with a program.
