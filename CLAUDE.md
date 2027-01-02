@@ -40,7 +40,7 @@ Use the `grill-me` skill before building anything the PRD doesn't already decide
 - `src/lib/excel.ts` Excel export layout, `xlsx.ts` the file writer; `shareFile.ts` hands files to the share sheet.
 - `src/components/TopBar.tsx` is the stack header on Android (back arrow + title); set titles through `options.title` as usual.
 - `src/components/` UI kit (`ui.tsx`), charts, plates, exercise picker, scheme editor, Home cards.
-- `src/data/exercises.ts` built-in library (226; new ones reach phones through `addMissingLibrary` in `schema.ts`), `src/data/rjProgram.ts` RJ Program for imports.
+- `src/data/exercises.ts` built-in library (239 with 13 cardio; new ones reach phones through `addMissingLibrary` in `schema.ts`), `src/data/rjProgram.ts` RJ Program for imports.
 - `plugins/withReleaseSigning.js` config plugin; `.github/workflows/android.yml` APK build.
 - Web app for iPhones (GitHub Pages, `app/`): `scripts/build-site.mjs`, `site/app/` (service worker, boot script), `app.config.js` (base path). Read `docs/WEB-APP.md` before touching it.
 
